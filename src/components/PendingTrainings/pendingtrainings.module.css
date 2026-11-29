@@ -80,3 +80,10 @@
     color: #b00020;
     font-size: 14px;
 }
+
+.aviso {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #eaf3fb;
+    font-size: 14px;
+}

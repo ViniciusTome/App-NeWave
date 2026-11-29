@@ -59,13 +59,27 @@ Com o feedback sem novo sorteio, o motivo passa a mexer na série principal **j�
   (`plan_changes`). Concluídos nunca são apagados.
 - **R13 (L-42):** tela do atleta "o que mudou no seu planejamento", no Perfil.
 
+## Faltas (Etapa 3)
+
+- **Falta** = treino que passou da data e não foi feito: marcado como falta ou **sem resposta** (falta provisória).
+  A mesma definição vale na regra de faltas, no Resumo e na sequência do Perfil. O cartão mostra "Falta provisória".
+- **Quando confere:** ao abrir o app (lista de sem resposta), ao marcar falta e ao concluir um treino.
+- **Prazo:** sem resposta há mais de 21 dias vira falta definitiva (`missed_at`).
+- **Regra:** iniciante e intermediário, mais de 3 faltas seguidas (mais de 4 para 4x ou mais por semana) → 2 próximos
+  treinos mais leves; avançado, 3 dias ou mais sem treinar → 1º treino da volta mais leve (qualquer frequência).
+- **Alívio:** adaptação temporária `alivio_faltas` (`dados.como`, `dados.total`), válida até fazer os treinos mais
+  leves; continua quando o app refaz os treinos. Cada treino guarda as intensidades de antes (`plano.antesDoAlivio`).
+- **"Fiz" desfaz:** se a regra deixa de valer antes de fazer um treino mais leve, o alívio sai e as intensidades voltam.
+- **Readaptação:** mais de 14 dias desde o último treino feito (ou o primeiro treino, se nunca fez) guarda
+  `athlete_profiles.readaptation_trigger_date`; um novo gatilho só depois de voltar a treinar.
+
 ## Etapas
 
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1 | Base de dados: `trainings.preparation_id` (com migração), `temporary_adaptations`, `plan_originals`, `plan_changes`, `athlete_profiles.readaptation_trigger_date`, `plano.cargaDoAtleta` | feita |
-| 2 | Carga sem acúmulo e feedback sem novo sorteio (R2, R9, R10) | feita (PR aguardando teste do usuário) |
-| 3 | Faltas (R3 a R8) | — |
+| 2 | Carga sem acúmulo e feedback sem novo sorteio (R2, R9, R10) | feita |
+| 3 | Faltas (R3 a R8) | feita (PR aguardando teste do usuário) |
 | 4 | "Fiz" em lote com nota (R1) | — |
 | 5 | Agendamento à mão e seed (R11) | — |
 | 6 | Histórico e tela do atleta (R12, R13) | — |

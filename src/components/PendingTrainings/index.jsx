@@ -8,9 +8,17 @@ import styles from './pendingtrainings.module.css'
 const WEEKDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const dayText = (iso) => `${WEEKDAY[new Date(`${iso}T12:00:00Z`).getUTCDay()]}, ${formatDate(iso)}`
 
-// Ao abrir o app: treinos que passaram da data sem resposta. O atleta diz se fez ou
-// não (às vezes ele só esqueceu de clicar em "Concluir treino"). Faltas seguidas
-// deixam os próximos treinos mais leves.
+// Ao abrir o app: treinos que passaram da data sem resposta (faltas provisórias). O atleta
+// diz se fez ou não (às vezes ele só esqueceu de clicar em "Concluir treino"). Faltas
+// seguidas, com ou sem resposta, deixam os próximos treinos mais leves; "Fiz" desfaz.
+// Treino sem resposta já conta como falta: avisa que os próximos ficaram mais leves
+const Aviso = () => (
+    <p className={styles.aviso}>
+        Como você ficou alguns treinos sem nadar, deixamos os próximos <strong>um pouco mais leves</strong>.
+        Se você fez algum destes, marque "Fiz" que eles voltam ao normal.
+    </p>
+)
+
 export const PendingTrainings = () => {
     const [pending, setPending] = useState([])
     const [answers, setAnswers] = useState({}) // id -> 'fiz' | 'nao'
@@ -19,19 +27,24 @@ export const PendingTrainings = () => {
     const [error, setError] = useState('')
     const [lighter, setLighter] = useState(false)
     const [open, setOpen] = useState(false)
+    const [jaMaisLeves, setJaMaisLeves] = useState(false) // ficaram mais leves ao abrir o app
 
     useEffect(() => {
         api(`/trainings/pending?today=${todayIso()}`)
-            .then(({ trainings }) => {
+            .then(({ trainings, maisLeves }) => {
                 setPending(trainings)
                 setOpen(trainings.length > 0)
+                if (maisLeves > 0) {
+                    setJaMaisLeves(true)
+                    notifyTrainingsChanged()
+                }
             })
             .catch(() => {})
     }, [])
 
     const finish = (maisLeves) => {
         notifyTrainingsChanged()
-        if (maisLeves > 0) setLighter(true)
+        if (maisLeves > 0 && !jaMaisLeves) setLighter(true)
         else setOpen(false)
     }
 
@@ -45,7 +58,7 @@ export const PendingTrainings = () => {
         setSaving(true)
         setError('')
         try {
-            await api(`/trainings/${feedbackFor.id}/complete`, { method: 'POST', body: feedback })
+            await api(`/trainings/${feedbackFor.id}/complete?today=${todayIso()}`, { method: 'POST', body: feedback })
             finish(0)
         } catch (err) {
             setError(err.message)
@@ -61,7 +74,7 @@ export const PendingTrainings = () => {
         try {
             let maisLeves = 0
             for (const t of pending) {
-                if (answers[t.id] === 'fiz') await api(`/trainings/${t.id}/complete`, { method: 'POST' })
+                if (answers[t.id] === 'fiz') await api(`/trainings/${t.id}/complete?today=${todayIso()}`, { method: 'POST' })
                 else maisLeves += await missed(t)
             }
             finish(maisLeves)
@@ -102,6 +115,7 @@ export const PendingTrainings = () => {
                 <CompleteTraining training={feedbackFor} onSubmit={completeOne} submitting={saving} error={error} />
             ) : one ? (
                 <div className={styles.box}>
+                    {jaMaisLeves && <Aviso />}
                     <p><strong>{pending[0].title}</strong> · {dayText(pending[0].date)}</p>
                     {error && <p className={styles.error} role='alert'>{error}</p>}
                     <button type='button' className={styles.primary} disabled={saving} onClick={() => setFeedbackFor(pending[0])}>
@@ -113,6 +127,7 @@ export const PendingTrainings = () => {
                 </div>
             ) : (
                 <div className={styles.box}>
+                    {jaMaisLeves && <Aviso />}
                     <p>Esses treinos passaram da data sem resposta. Marque os que você fez:</p>
                     <ul className={styles.list}>
                         {pending.map((t) => (

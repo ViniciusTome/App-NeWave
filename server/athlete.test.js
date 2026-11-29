@@ -623,34 +623,52 @@ test('tempo novo com teste planejado: pergunta se vai fazer; sem tempos de novo,
 
 // ---------- Treinos sem resposta e faltas ----------
 
-test('treinos que passaram sem resposta: a lista, a falta e o "fiz"', async () => {
+test('treinos que passaram sem resposta: falta provisória, alívio temporário e o "fiz" que desfaz', async () => {
   const cookie = await userFor('feedback')
   const { user } = (await api('/api/auth/me', { cookie })).body
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(join(dir, 'test.db'))
   db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  db.prepare('DELETE FROM temporary_adaptations WHERE user_id = ?').run(user.id)
+  db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = NULL WHERE user_id = ?').run(user.id)
   await saveProfile(cookie, { ...sampleProfile, continuousDistance: '200_400', trainingDays: [1, 3, 5], reported400Hundredths: 42000 })
   await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
   const hoje = daysFromToday(0)
-  // Treinos montados há 3 semanas: os que passaram ficam sem resposta
-  await api(`/api/trainings/generate?today=${daysFromToday(-21)}`, { method: 'POST', cookie })
-  const pendentes = (await api(`/api/trainings/pending?today=${hoje}`, { cookie })).body.trainings
+  // Treinos montados há 4 semanas: os que passaram ficam sem resposta
+  await api(`/api/trainings/generate?today=${daysFromToday(-28)}`, { method: 'POST', cookie })
+  const futuros = () => db.prepare('SELECT id, parts, plan FROM trainings WHERE user_id = ? AND date >= ? AND completed_at IS NULL ORDER BY date, id')
+    .all(user.id, hoje).map((r) => ({ id: r.id, partes: JSON.parse(r.parts), plano: JSON.parse(r.plan) }))
+  const antes = futuros()
+  // Ao abrir o app: sem resposta já é falta (provisória) -> os 2 próximos ficam mais leves
+  const aberto = (await api(`/api/trainings/pending?today=${hoje}`, { cookie })).body
+  assert.equal(aberto.maisLeves, 2)
+  const pendentes = aberto.trainings
   assert.ok(pendentes.length >= 8)
-  assert.ok(pendentes.every((t) => t.date < hoje && !t.completed && !t.missed))
-  // "Fiz" no primeiro (concluir funciona para treino que passou)
-  const fiz = await api(`/api/trainings/${pendentes[0].id}/complete`, { method: 'POST', cookie, body: { difficulty: 5 } })
-  assert.equal(fiz.status, 200)
-  // Faltas seguidas: até 3 nada muda; a 4ª deixa os próximos 2 treinos mais leves
-  const faltas = []
-  for (const t of pendentes.slice(-4)) {
-    faltas.push((await api(`/api/trainings/${t.id}/missed?today=${hoje}`, { method: 'POST', cookie })).body)
-  }
-  assert.deepEqual(faltas.map((f) => f.maisLeves), [0, 0, 0, 2])
-  assert.ok(faltas.every((f) => f.training.missed))
-  const planos = db.prepare(`SELECT plan FROM trainings WHERE user_id = ? AND date >= ? ORDER BY date`).all(user.id, hoje)
-    .map((r) => JSON.parse(r.plan))
+  assert.ok(pendentes.every((t) => t.date < hoje && t.date >= daysFromToday(-21) && !t.completed && !t.missed))
+  // Mais de 21 dias sem resposta: falta definitiva
+  const velhos = db.prepare('SELECT missed_at FROM trainings WHERE user_id = ? AND date < ?').all(user.id, daysFromToday(-21))
+  assert.ok(velhos.length > 0 && velhos.every((r) => r.missed_at))
+  // Mais de 2 semanas sem treinar: guarda a data do gatilho da readaptação
+  assert.equal(db.prepare('SELECT readaptation_trigger_date AS d FROM athlete_profiles WHERE user_id = ?').get(user.id).d, hoje)
+  let planos = futuros().map((t) => t.plano)
   assert.ok(planos[0].maisLeve && planos[1].maisLeve && !planos[2].maisLeve)
-  assert.ok(planos.slice(0, 2).every((p) => p.intensidade !== 'A3'))
+  assert.ok(planos.slice(0, 2).every((p) => p.intensidade !== 'A3' && p.alivioFaltas))
+  const [alivio] = db.prepare("SELECT * FROM temporary_adaptations WHERE user_id = ? AND tipo = 'alivio_faltas' AND ended_at IS NULL").all(user.id)
+  assert.equal(alivio.treinos_restantes, 2)
+  // Abrir de novo ou marcar falta não deixa mais leve outra vez
+  assert.equal((await api(`/api/trainings/pending?today=${hoje}`, { cookie })).body.maisLeves, 0)
+  const falta = await api(`/api/trainings/${pendentes[0].id}/missed?today=${hoje}`, { method: 'POST', cookie })
+  assert.equal(falta.body.maisLeves, 0)
+  assert.ok(falta.body.training.missed)
+  // "Fiz" nos 4 mais recentes: a regra deixa de valer e o alívio sai (as intensidades voltam)
+  for (const t of pendentes.slice(-4)) {
+    assert.equal((await api(`/api/trainings/${t.id}/complete?today=${hoje}`, { method: 'POST', cookie })).status, 200)
+  }
+  assert.deepEqual(futuros().slice(0, 2).map((t) => t.partes), antes.slice(0, 2).map((t) => t.partes))
+  assert.ok(futuros().every((t) => !t.plano.maisLeve && !t.plano.alivioFaltas))
+  assert.ok(db.prepare('SELECT ended_at FROM temporary_adaptations WHERE id = ?').get(alivio.id).ended_at)
+  // Gatilho fica (já tinha passado das 2 semanas)
+  assert.equal(db.prepare('SELECT readaptation_trigger_date AS d FROM athlete_profiles WHERE user_id = ?').get(user.id).d, hoje)
   // Não lista mais os respondidos; não deixa marcar falta em treino de hoje em diante
   const depois = (await api(`/api/trainings/pending?today=${hoje}`, { cookie })).body.trainings
   assert.equal(depois.length, pendentes.length - 5)
@@ -659,25 +677,86 @@ test('treinos que passaram sem resposta: a lista, a falta e o "fiz"', async () =
   db.close()
 })
 
-test('avançado que treina pouco: 3 dias ou mais sem treinar deixam o 1º treino da volta mais leve', async () => {
+test('alívio por faltas: sobrevive a gerar os treinos de novo e acaba depois de 2 treinos feitos', async () => {
+  const cookie = await userFor('feedback')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  db.prepare('DELETE FROM temporary_adaptations WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, continuousDistance: '200_400', trainingDays: [1, 3, 5], reported400Hundredths: 42000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+  const hoje = daysFromToday(0)
+  await api(`/api/trainings/generate?today=${daysFromToday(-14)}`, { method: 'POST', cookie })
+  assert.equal((await api(`/api/trainings/pending?today=${hoje}`, { cookie })).body.maisLeves, 2)
+  const futuros = () => db.prepare('SELECT id, plan FROM trainings WHERE user_id = ? AND date >= ? AND completed_at IS NULL ORDER BY date, id')
+    .all(user.id, hoje).map((r) => ({ id: r.id, plano: JSON.parse(r.plan) }))
+  // Gerar os treinos de novo: os 2 próximos continuam mais leves
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  let lista = futuros()
+  assert.ok(lista[0].plano.maisLeve && lista[1].plano.maisLeve && !lista[2].plano.maisLeve)
+  // Fez o 1º mais leve: falta 1
+  await api(`/api/trainings/${lista[0].id}/complete?today=${hoje}`, { method: 'POST', cookie })
+  const alivio = () => db.prepare("SELECT treinos_restantes, ended_at FROM temporary_adaptations WHERE user_id = ? AND tipo = 'alivio_faltas'").get(user.id)
+  assert.equal(alivio().treinos_restantes, 1)
+  assert.equal(alivio().ended_at, null)
+  lista = futuros()
+  assert.ok(lista[0].plano.maisLeve && !lista[1].plano.maisLeve)
+  // Fez o 2º: o alívio acaba
+  await api(`/api/trainings/${lista[0].id}/complete?today=${hoje}`, { method: 'POST', cookie })
+  assert.ok(alivio().ended_at)
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  assert.ok(futuros().every((t) => !t.plano.maisLeve))
+  db.close()
+})
+
+test('faltas de quem treina 4 vezes ou mais: só mais de 4 seguidas deixam mais leve', async () => {
+  const cookie = await userFor('feedback')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  db.prepare('DELETE FROM temporary_adaptations WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, continuousDistance: '200_400', trainingDays: [1, 2, 3, 4, 5], reported400Hundredths: 42000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+  const hoje = daysFromToday(0)
+  await api(`/api/trainings/generate?today=${daysFromToday(-14)}`, { method: 'POST', cookie })
+  const aberto = (await api(`/api/trainings/pending?today=${hoje}`, { cookie })).body
+  assert.equal(aberto.maisLeves, 2)
+  const maisLeve = () => JSON.parse(db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND date >= ? AND completed_at IS NULL ORDER BY date, id LIMIT 1')
+    .get(user.id, hoje).plan).maisLeve
+  // Fez todos menos os 5 últimos: 5 faltas seguidas, continua mais leve
+  const pendentes = aberto.trainings
+  for (const t of pendentes.slice(0, -5)) await api(`/api/trainings/${t.id}/complete?today=${hoje}`, { method: 'POST', cookie })
+  assert.ok(maisLeve())
+  // Com 4 seguidas, não vale mais (3x por semana valeria)
+  await api(`/api/trainings/${pendentes.at(-5).id}/complete?today=${hoje}`, { method: 'POST', cookie })
+  assert.ok(!maisLeve())
+  db.close()
+})
+
+test('avançado: 3 dias ou mais sem treinar (sem resposta também) deixam o 1º treino da volta mais leve', async () => {
   const cookie = await userFor('periodizacao')
   const { user } = (await api('/api/auth/me', { cookie })).body
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(join(dir, 'test.db'))
   db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
   db.prepare('DELETE FROM tests WHERE user_id = ?').run(user.id)
-  await saveProfile(cookie, {
-    ...sampleProfile, swimmingSince: 'mais_5a', continuousDistance: 'mais_2000', trainingDays: [1, 3, 5], reported400Hundredths: 30000,
-  })
-  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
-  const hoje = daysFromToday(0)
-  await api(`/api/trainings/generate?today=${daysFromToday(-10)}`, { method: 'POST', cookie })
-  const [ultimo] = (await api(`/api/trainings/pending?today=${hoje}`, { cookie })).body.trainings.slice(-1)
-  const falta = await api(`/api/trainings/${ultimo.id}/missed?today=${hoje}`, { method: 'POST', cookie })
-  assert.equal(falta.body.maisLeves, 1)
-  const planos = db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND date >= ? ORDER BY date').all(user.id, hoje)
-    .map((r) => JSON.parse(r.plan))
-  assert.ok(planos[0].maisLeve && !planos[1].maisLeve)
+  db.prepare('DELETE FROM temporary_adaptations WHERE user_id = ?').run(user.id)
+  for (const dias of [[1, 3, 5], [1, 2, 3, 4, 5]]) {
+    db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+    db.prepare('DELETE FROM temporary_adaptations WHERE user_id = ?').run(user.id)
+    await saveProfile(cookie, {
+      ...sampleProfile, swimmingSince: 'mais_5a', continuousDistance: 'mais_2000', trainingDays: dias, reported400Hundredths: 30000,
+    })
+    await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+    const hoje = daysFromToday(0)
+    await api(`/api/trainings/generate?today=${daysFromToday(-10)}`, { method: 'POST', cookie })
+    assert.equal((await api(`/api/trainings/pending?today=${hoje}`, { cookie })).body.maisLeves, 1)
+    const planos = db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND date >= ? ORDER BY date').all(user.id, hoje)
+      .map((r) => JSON.parse(r.plan))
+    assert.ok(planos[0].maisLeve && !planos[1].maisLeve)
+  }
   db.close()
 })
 

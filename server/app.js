@@ -376,8 +376,8 @@ export function createApp({
     // Tempo novo (teste de 400 m): os treinos não feitos ganham os tempos, sem mudar as séries
     onTimesChanged: (userId) => athlete.refreshTrainingTimes(userId),
     plannedTest: (userId) => athlete.plannedTest(userId),
-    // Falta: muitas seguidas deixam os próximos treinos mais leves
-    onTrainingMissed: (userId, today) => athlete.applyAbsenceRule(userId, today),
+    // Faltas (ao abrir o app, ao marcar falta e ao concluir): muitas seguidas deixam os próximos treinos mais leves
+    onAbsencesChanged: (userId, today) => athlete.checkAbsences(userId, today),
     askAboutLastDays: rules.faltas?.perguntarDosUltimosDias ?? 21,
   })
   const athlete = createAthleteRoutes({ db, requireUser, library: loadLibrary(), rules })
