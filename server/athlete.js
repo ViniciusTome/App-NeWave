@@ -88,6 +88,8 @@ const SUBNIVEIS_A_DESCER = { '6m_1a': 1, mais_6m: 1, '1_2a': 2, mais_2a: 2 }
 
 // `tests` = todos os tempos do atleta ({ distance, stroke, hundredths, poolLength }), incluindo o
 // 400 m informado (`time400`). `provaAlvo` = distância da prova alvo (velocista: 50 ou 100 m).
+export const breakStartsReadaptation = (recentBreak) => READAPTACAO.includes(recentBreak)
+
 export function computeLevel(profile, time400, { tests = [], provaAlvo = null } = {}) {
   const tempos = [...tests]
   if (time400 && !tempos.some((t) => t.distance === 400 && (t.stroke ?? 'crawl') === 'crawl' && t.hundredths === time400.hundredths)) {
@@ -573,7 +575,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const trainingTime400 = time400 && profile ? forTrainingPool(time400, profile.poolLength) : time400
     // Tabela de tempos (A1, A2, A3 de cada distância), pelo teste de 400 m
     const tempos = trainingTime400 && rules ? timeTable(rules, trainingTime400.hundredths / 100) : null
-    const level = profile ? computeLevel(profile, time400, { tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
+    const calculado = profile ? computeLevel(profile, time400, { tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
+    // Em readaptação: pela anamnese ou pelas faltas, até o app ver que terminou (DEC-L21). O
+    // subnível perdido na parada não volta sozinho (volta por teste).
+    const readaptacao = profile ? readaptationState(userId) : null
+    const level = calculado && { ...calculado, returning: readaptacao.ativa, readaptacao }
     return { profile, time400, trainingTime400, level, tempos, informedTimes: profile ? informedTimesOf(userId) : [] }
   }
 
@@ -684,6 +690,51 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   const firstPastTraining = db.prepare('SELECT MIN(date) AS date FROM trainings WHERE user_id = ? AND date < ?')
   const readTrigger = db.prepare('SELECT readaptation_trigger_date FROM athlete_profiles WHERE user_id = ?')
   const setTrigger = db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = ? WHERE user_id = ?')
+
+  // ---------- Readaptação (DEC-L21) ----------
+  const readaptationRow = db.prepare(`
+    SELECT recent_break, recent_break_date, readaptation_trigger_date, readaptation_end_date FROM athlete_profiles WHERE user_id = ?
+  `)
+  const setReadaptationEnd = db.prepare('UPDATE athlete_profiles SET readaptation_end_date = ? WHERE user_id = ?')
+  const firstDoneFrom = db.prepare('SELECT MIN(date) AS date FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND date >= ?')
+  // Os treinos desde o início (feitos ou que já passaram), do mais recente
+  const recentSince = db.prepare(`
+    SELECT date, completed_at, difficulty FROM trainings
+    WHERE user_id = ? AND date >= ? AND (completed_at IS NOT NULL OR date < ?) ORDER BY date DESC, id DESC LIMIT ?
+  `)
+  // Estado: começa pela resposta da anamnese (1 mês ou mais parado, com a data da resposta) ou
+  // pelas faltas (mais de 2 semanas sem continuidade, DEC-C36); o mais recente vale. Conta do 1º
+  // treino feito depois disso. Termina quando o app vê que acabou (readaptation_end_date).
+  function readaptationState(userId) {
+    const row = readaptationRow.get(userId)
+    if (!row) return { ativa: false, desde: null, primeiroTreino: null, terminouEm: null, motivo: null }
+    const pelaAnamnese = breakStartsReadaptation(row.recent_break) ? (row.recent_break_date ?? '0000-01-01') : null
+    const pelasFaltas = row.readaptation_trigger_date
+    const desde = [pelaAnamnese, pelasFaltas].filter(Boolean).sort().at(-1) ?? null
+    if (!desde) return { ativa: false, desde: null, primeiroTreino: null, terminouEm: row.readaptation_end_date ?? null, motivo: null }
+    const terminouEm = row.readaptation_end_date && row.readaptation_end_date >= desde ? row.readaptation_end_date : null
+    return {
+      ativa: !terminouEm,
+      desde: desde === '0000-01-01' ? null : desde,
+      primeiroTreino: firstDoneFrom.get(userId, desde).date ?? null,
+      terminouEm,
+      motivo: desde === pelasFaltas ? 'faltas' : 'anamnese',
+    }
+  }
+  // Fim (DEC-C67, resposta do usuário): os 3 últimos treinos desde a volta foram feitos, sem
+  // falta entre eles, com nota abaixo do "pesado" do nível. Devolve true se terminou agora.
+  function checkReadaptationEnd(userId, today, athlete) {
+    const estado = readaptationState(userId)
+    if (!estado.ativa || !estado.primeiroTreino) return false
+    const cfg = rules.feedback ?? {}
+    const n = rules.readaptacao?.treinosParaTerminar ?? 3
+    const pesado = cfg.pesadoAPartirDe?.[athlete.level] ?? cfg.pesadoAPartirDe?.padrao ?? 8
+    const ultimos = recentSince.all(userId, estado.primeiroTreino, today, n)
+    if (ultimos.length < n || !ultimos.every((t) => t.completed_at && Number.isInteger(t.difficulty) && t.difficulty < pesado)) return false
+    setReadaptationEnd.run(today, userId)
+    logChange(userId, today, 'Readaptação concluída', `${n} treinos seguidos sem nota pesada: volta à carga normal do nível`)
+    return true
+  }
   // Sem resposta há mais de 21 dias: a falta provisória vira definitiva
   const markOldMissed = db.prepare(`
     UPDATE trainings SET missed_at = ? WHERE user_id = ? AND date < ? AND completed_at IS NULL AND missed_at IS NULL
@@ -778,6 +829,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (desde && diasEntre(desde, today) > (cfg.readaptacaoDepoisDeDias ?? 14) && (!gatilho || gatilho <= desde)) {
         setTrigger.run(today, userId)
       }
+      // Readaptação: terminou? (a cada treino concluído com nota)
+      checkReadaptationEnd(userId, today, athlete)
       const regra = absenceRule(userId, today, athlete)
       let a = reliefOf(userId)
       if (a && !regra) {

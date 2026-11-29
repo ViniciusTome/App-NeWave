@@ -85,6 +85,12 @@ export const AthleteSummary = () => {
                             <span className={styles.value}>{levelText(athlete.level)}</span>
                         </div>
                     </div>
+                    {athlete.level?.returning && (
+                        <p className={`${styles.modelHint} ${styles.readaptacao}`}>
+                            Readaptação {athlete.level.readaptacao?.motivo === 'faltas' ? 'depois de mais de 2 semanas sem treinar' : 'depois da parada'}:
+                            termina sozinha quando você fizer 3 treinos seguidos sem achar a série principal pesada.
+                        </p>
+                    )}
                     {preparation?.active && preparation.competition && (
                         <div className={styles.model}>
                             <span className={styles.label}>Modelo de treino</span>
