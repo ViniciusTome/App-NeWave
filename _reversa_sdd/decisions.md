@@ -1060,6 +1060,8 @@ Nenhuma no momento. (L-11 foi decidida em 2026-11-28: DEC-L11.)
 
 Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência só de leitura em 2026-11-28.
 
+> **Atualização 2026-11-29:** DV-53 a DV-58 e DV-62 resolvidas pelo tema Carga e regeneração (`forward/carga-e-regeneracao.md`, PRs #25 a #30). Marcadas na coluna Evidência.
+
 | ID | Decisão | Código atual | Evidência |
 |---|---|---|---|
 | DV-01 | DEC-L12 (sem A3 que comprometa recuperação/etapa) | Dia de saúde em `acumulacao2` recebe séries A3 e bloqueia o A3 do dia seguinte | achado S-02, G-07 |
@@ -1112,16 +1114,16 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-49 | DEC-L21 item 5 (progressão de estilos na volta, todos os níveis) | Só borboleta do avançado, 30/60 dias contados do 1º treino no app | Achado A-02; `generator.js:308-328`; `regras.json → borboleta.voltandoDaParada` |
 | DV-51 | DEC-L27 (base por distância; acréscimo só no iniciante; tempo = card) | Iniciante e `intermediarioInicio`: descanso só por intensidade (A1 10 · A2 15 · A3 30 s), sem distância; tempo estimado usa a tabela por distância e o card o descanso por intensidade | Achado M-07; `generator.js:63-81`; `regras.json:342-347` |
 | DV-52 | DEC-L28 (outras partes pela aula real; divisão 50–70% entre as principais) | Peso da principal entra duas vezes (Σ 150 hoje; 160 com a DEC-L01): todas as partes encolhem e as duas principais ficam iguais | Achado M-15; `generator.js:1081-1083` |
-| DV-53 | DEC-L29 (nota no "Fiz" em lote; pular os sem nota, janela de 21 dias) | "Fiz" em lote conclui sem nota; o ajuste exige nota nos 3 últimos e trava | Achado F-01; `PendingTrainings/index.jsx:58-73`; `generator.js:1568-1570` |
-| DV-54 | DEC-L30 (falta provisória, definição única, regra para 4x+) | Sem resposta não é falta na regra de faltas (e quebra a contagem), é falta no Resumo e quebra a sequência; depois de 21 dias fica "sem resposta"; regra de faltas só até 3x/semana (`ateTreinosPorSemana: 3`) | Achados F-04, F-05, C-08; `regras.json → faltas` |
-| DV-55 | DEC-L31 item 1 (alívio sobrevive) | Alívio fica no plano dos 2 próximos treinos e some na regeneração | Achado F-06 |
-| DV-56 | DEC-L31 item 2 (feedback só ajusta carga) | Feedback regenera a periodização inteira, sorteando todas as séries futuras | Achado F-07 |
-| DV-57 | DEC-L31 item 3 (carga sem etapa/prova) | `fatorPrincipal` gravado inclui volume da etapa e redução da prova e vira a base da geração seguinte (acúmulo, inferido) | Achado G-01; `generator.js:1565-1566, 1939-1941` |
-| DV-58 | DEC-L31 item 4 (sem agendamento à mão; seed pelo gerador) | `POST /api/trainings` com `planned: true`; `seed.js` grava treinos agendados à mão; regeneração os apaga | Achado F-08; `swimming.js:386-388`; `seed.js:47-115`; `athlete.js:326` |
+| DV-53 | DEC-L29 (nota no "Fiz" em lote; pular os sem nota, janela de 21 dias) | "Fiz" em lote conclui sem nota; o ajuste exige nota nos 3 últimos e trava | Achado F-01; `PendingTrainings/index.jsx:58-73`; `generator.js:1568-1570` · **Resolvida em 2026-11-29** (PRs #26 e #28, tema Carga e regeneração) |
+| DV-54 | DEC-L30 (falta provisória, definição única, regra para 4x+) | Sem resposta não é falta na regra de faltas (e quebra a contagem), é falta no Resumo e quebra a sequência; depois de 21 dias fica "sem resposta"; regra de faltas só até 3x/semana (`ateTreinosPorSemana: 3`) | Achados F-04, F-05, C-08; `regras.json → faltas` · **Resolvida em 2026-11-29** (PR #27, tema Carga e regeneração) |
+| DV-55 | DEC-L31 item 1 (alívio sobrevive) | Alívio fica no plano dos 2 próximos treinos e some na regeneração | Achado F-06 · **Resolvida em 2026-11-29** (PR #27, tema Carga e regeneração) |
+| DV-56 | DEC-L31 item 2 (feedback só ajusta carga) | Feedback regenera a periodização inteira, sorteando todas as séries futuras | Achado F-07 · **Resolvida em 2026-11-29** (PR #26, tema Carga e regeneração) |
+| DV-57 | DEC-L31 item 3 (carga sem etapa/prova) | `fatorPrincipal` gravado inclui volume da etapa e redução da prova e vira a base da geração seguinte (acúmulo, inferido) | Achado G-01; `generator.js:1565-1566, 1939-1941` · **Resolvida em 2026-11-29** (PR #26, tema Carga e regeneração) |
+| DV-58 | DEC-L31 item 4 (sem agendamento à mão; seed pelo gerador) | `POST /api/trainings` com `planned: true`; `seed.js` grava treinos agendados à mão; regeneração os apaga | Achado F-08; `swimming.js:386-388`; `seed.js:47-115`; `athlete.js:326` · **Resolvida em 2026-11-29** (PR #29, tema Carga e regeneração) |
 | DV-59 | DEC-L32 itens 1 a 3 (testes de 50/100/200 nos ritmos, estimativas, só 4 distâncias) | Testes de 25 a 1.500 m guardados; só o de 400 m é usado; sem estimativa entre distâncias | Achado F-09; `swimming.js` |
 | DV-60 | DEC-L32 item 4 (discrepância 3,3% / 5%, revisão progressiva) | Não há comparação do teste com o esperado | DEC-C52 |
 | DV-61 | DEC-L39 (escolha continuar/nova; modelo mantido; teste pela DEC-L16) | "Tornar prova alvo" cria preparação nova sem perguntar (reinicia o ATR), não manda o modelo (`model ?? 'geral'`) e herda a resposta do teste | Achados U-03, P-09; `CompetitionCalendar/index.jsx:50-130` |
-| DV-62 | DEC-L42 (original + registro de alterações; tela do atleta) | Regenerar apaga as linhas de vez; sem histórico dos planos nem tela de alterações | Achados D-05, F-08; `athlete.js:326,542` |
+| DV-62 | DEC-L42 (original + registro de alterações; tela do atleta) | Regenerar apaga as linhas de vez; sem histórico dos planos nem tela de alterações | Achados D-05, F-08; `athlete.js:326,542` · **Resolvida em 2026-11-29** (PR #30, tema Carga e regeneração) |
 | DV-50 | DEC-L20 L20.8 item 3 (+10 s mesclado) | `descansoExtra` em toda `acumulacao1`, sem olhar nível, promoção nem readaptação | `regras.json → etapas.acumulacao1` (ver DV-44) |
 | VR-03 | DEC-C53 (tabela esforço × tempo) | **Conferido em 2026-11-28:** é a tabela de percentuais (`docs/tabela-de-percentuais.md`); regra de uso na DEC-L25 | Localizar a tabela no código antes de implementar |
 | VR-01 | DEC-C22 (ordem de montagem) | Não conferido | Verificar no código antes de implementar (só leitura) |
