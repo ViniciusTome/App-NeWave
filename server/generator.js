@@ -1936,9 +1936,12 @@ export function generateTrainings({
         if (deSaude && volSaude) fatorDeSaude = Math.max(rules.feedback?.fatorMinimo ?? 0.5, Math.min(volSaude.fatorMaximo, fatorDeSaude + volSaude.aumentoPorTreino))
         const fatorDaSaude = deSaude ? fatorDeSaude : 1
         // (no dia de saúde, o Geral monta com o tempo cheio: o volume é o da saúde, `fatorDaSaude`)
-        const fatorPrincipal = Math.round((deSaude ? 1 : condicionamento
+        // Carga do atleta (DEC-L31 item 3): só o que vem dele (feedback e progressão do
+        // condicionamento), sem o volume da etapa nem a redução da prova, que entram aqui uma vez
+        const cargaDoAtleta = Math.round((deSaude ? 1 : condicionamento
             ? Math.min(cond.fatorMaximo, ajuste.fatorPrincipal + i * cond.aumentoPorTreino)
-            : ajuste.fatorPrincipal) * (deSaude ? 1 : volume) * volumeDaProva(date) * 100) / 100
+            : ajuste.fatorPrincipal) * 100) / 100
+        const fatorPrincipal = Math.round(cargaDoAtleta * (deSaude ? 1 : volume) * volumeDaProva(date) * 100) / 100
         // (no dia de saúde, o aumento vai para a série de saúde, não para a do Geral)
         const fatorSaude = Math.round(fatorDaSaude * 100) / 100
         // Teste de quem não tem tempo (depois de 1 mês) e o teste da periodização (no
@@ -2027,6 +2030,7 @@ export function generateTrainings({
                 recuperacao: Boolean(recuperacao),
                 material: [...new Set(principais.flatMap((p) => p.material ?? []))],
                 fatorPrincipal,
+                cargaDoAtleta,
                 ...(deSaude && { fatorSaude }),
                 carga: ajuste.carga,
                 ...(deSaude && { saude: true, tipoSaude: principais.find((p) => p.saude)?.saude ?? null }),

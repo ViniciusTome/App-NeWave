@@ -1,0 +1,55 @@
+# Forward · Carga e regeneração (L-29, L-30, L-31, L-42)
+
+> Requisitos e plano aprovados pelo usuário em 2026-11-29. Fonte: `decisions.md` (DEC-L29, DEC-L30,
+> DEC-L31, DEC-L42; DV-53 a DV-58, DV-62). Reversa não instalado neste repositório: plano escrito à mão.
+> Um PR por etapa.
+
+## Respostas do usuário (2026-11-29)
+
+1. **Gatilho de readaptação (R7):** só guardar a **data** do gatilho; a readaptação (DEC-L21) usa depois.
+2. **DEC-L41:** nesta rodada, só a **ligação do treino com a preparação** (item 1). As situações
+   (ativa/encerrada/substituída) ficam para o tema de competições.
+3. **Ajuste de carga sem novo sorteio (R9):** escolher a mudança que chegar **mais perto do volume alvo
+   (±10%)**, mexendo **primeiro nas repetições** e só depois no número de blocos, nunca abaixo de 1.
+   - Ex.: (3x) 4 × 100 com −10% vira algo como (3x) 4 × 100 com **uma repetição a menos no último bloco**,
+     e não (2x), que corta 33%.
+   - A subida (feedback fácil) segue a mesma regra.
+   - Só a série principal muda.
+4. **Tela do atleta (R13):** no Perfil, perto de "Meu treino". A tela do admin fica para depois.
+5. **PRs:** um por etapa.
+
+## Requisitos
+
+- **R1 (L-29):** "Fiz" em lote com nota 1–10 opcional, com um toque. O motivo só aparece com nota alta.
+- **R2 (L-29):** o ajuste pula os treinos sem nota. Usa os 3 últimos com nota dos últimos 21 dias;
+  com menos de 3, a carga não muda.
+- **R3 (L-30):** sem resposta = falta provisória, com a mesma definição na regra de faltas, no Resumo e na
+  sequência do Perfil. "Fiz" dentro do prazo desfaz.
+- **R4 (L-30):** depois de 21 dias, a falta provisória vira definitiva.
+- **R5 (L-30):** até 3x por semana, a regra atual continua.
+- **R6 (L-30):** 4x ou mais por semana:
+  - iniciante e intermediário: mais de 4 faltas seguidas → 2 próximos treinos mais leves;
+  - avançado: a mesma regra de dias sem treinar.
+- **R7 (L-30):** mais de 2 semanas sem continuidade → guarda a data do gatilho
+  (`athlete_profiles.readaptation_trigger_date`).
+- **R8 (L-31.1):** alívio por faltas = adaptação temporária (`temporary_adaptations`) para os 2 próximos
+  treinos feitos; sobrevive a qualquer nova geração dos treinos.
+- **R9 (L-31.2):** feedback só ajusta a carga dos treinos futuros, mantendo as séries (regra do item 3).
+- **R10 (L-31.3):** carga guardada = só a do atleta (`plano.cargaDoAtleta`). Etapa e redução da prova
+  entram uma vez, ao montar.
+- **R11 (L-31.4):** sem `planned: true` em `POST /api/trainings`; o seed usa o gerador.
+- **R12 (L-42):** planejamento original por periodização (`plan_originals`) + registro de alterações
+  (`plan_changes`). Concluídos nunca são apagados.
+- **R13 (L-42):** tela do atleta "o que mudou no seu planejamento", no Perfil.
+
+## Etapas
+
+| Etapa | Conteúdo | Situação |
+|---|---|---|
+| 1 | Base de dados: `trainings.preparation_id` (com migração), `temporary_adaptations`, `plan_originals`, `plan_changes`, `athlete_profiles.readaptation_trigger_date`, `plano.cargaDoAtleta` | feita |
+| 2 | Carga sem acúmulo e feedback sem novo sorteio (R2, R9, R10) | — |
+| 3 | Faltas (R3 a R8) | — |
+| 4 | "Fiz" em lote com nota (R1) | — |
+| 5 | Agendamento à mão e seed (R11) | — |
+| 6 | Histórico e tela do atleta (R12, R13) | — |
+| 7 | Fechamento: estresse, DV marcadas em `decisions.md` | — |

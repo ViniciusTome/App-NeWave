@@ -920,3 +920,24 @@ test('regras da nota (explicação ao concluir) e resumo dos treinos pela API', 
   assert.ok(['notas', 'motivos', 'semana', 'frequencia'].every((k) => resumo.body.summary[k]))
   assert.equal((await api('/api/trainings/summary')).status, 401)
 })
+
+test('treinos gerados ficam ligados à preparação e guardam a carga do atleta (sem etapa nem prova)', async () => {
+  const cookie = await userFor('periodizacao') // (o limite de cadastros por hora: reaproveita um usuário)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  const prep = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'condicionamento', withTest: false } })
+  const hoje = daysFromToday(0)
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  const linhas = db.prepare('SELECT preparation_id, plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND date >= ?').all(user.id, hoje)
+  db.close()
+  assert.ok(linhas.length > 0)
+  assert.ok(linhas.every((r) => r.preparation_id === prep.body.preparation.id))
+  for (const r of linhas) {
+    const plano = JSON.parse(r.plan)
+    assert.equal(typeof plano.cargaDoAtleta, 'number')
+    // Na Transição o fator aplicado é menor que a carga do atleta (volume da etapa): a carga não leva a etapa junto
+    if (plano.fase === 'transicao') assert.ok(plano.fatorPrincipal < plano.cargaDoAtleta, `${plano.fatorPrincipal} x ${plano.cargaDoAtleta}`)
+  }
+})
