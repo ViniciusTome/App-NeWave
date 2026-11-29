@@ -177,6 +177,7 @@ A API fica em `server/` e guarda os dados em um banco SQLite (`server/data/newav
 | `GET /api/competitions?today=AAAA-MM-DD` | Calendário: competições de hoje em diante |
 | `POST /api/competitions` | Cadastra competição (`name`, `date`, `modality`, `events` = `[{ distance, stroke, goalHundredths? }]` (a 1ª é a principal; ou uma só com `distance`, `stroke`, `goalHundredths`), `priority` A/B/C) |
 | `GET /api/preparations/current?today=AAAA-MM-DD` | Preparação atual (objetivo, prova alvo, `model` e se o Específico pode: `especifico`) |
+| `GET /api/plan-changes` | O que mudou no planejamento da preparação atual: o original × o atual (treinos e metros, no total e por fase) e as alterações (data, motivo, o que mudou) |
 | `PATCH /api/preparations/current` | Troca o modelo de treino (`model`: `geral` ou `especifico`) e refaz os treinos que ainda não foram feitos |
 | `POST /api/trainings/generate?today=AAAA-MM-DD` | Gera os treinos das próximas duas semanas e substitui os agendados que não foram feitos |
 | `POST /api/preparations` | Nova preparação: `goal` e `competitionId` (prova do calendário) ou `competition` (prova nova), e `model` (`geral` ou `especifico`), e `withTest` (quer o teste de 400 m na periodização: true/false). Objetivo `misto` (condicionamento + saúde): `mix` = `{ modo: 'dias', dias: [1, 4] }` ou `{ modo: 'alternar', condicionamento: 2, saude: 1 }` |

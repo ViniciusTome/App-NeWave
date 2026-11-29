@@ -1,0 +1,86 @@
+.container {
+    padding: 0 14px 16px;
+    color: #ffffff;
+}
+
+.message {
+    color: #bfe9ff;
+    font-size: 14px;
+    padding: 0 14px 14px;
+}
+
+.container .message {
+    padding: 0;
+}
+
+.tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.tabela caption {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9EDDFF;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+}
+
+.tabela th,
+.tabela td {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(158, 221, 255, 0.25);
+    text-align: right;
+}
+
+.tabela th[scope='row'] {
+    text-align: left;
+    font-weight: 600;
+}
+
+.tabela thead th {
+    font-size: 12px;
+    color: #9EDDFF;
+}
+
+.mudou {
+    font-weight: 700;
+    color: #ffc93c;
+}
+
+.feitos {
+    font-size: 13px;
+    color: #bfe9ff;
+    margin: 8px 0 14px;
+}
+
+.subtitulo {
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.lista {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.lista li {
+    display: flex;
+    gap: 10px;
+    padding: 8px 10px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(158, 221, 255, 0.3);
+    border-radius: 10px;
+}
+
+.data {
+    flex: none;
+    font-weight: 700;
+    color: #9EDDFF;
+}
