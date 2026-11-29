@@ -170,7 +170,7 @@ A API fica em `server/` e guarda os dados em um banco SQLite (`server/data/newav
 | `DELETE /api/tests/:id` | Apaga um teste |
 | `GET /api/trainings?limit=10&today=AAAA-MM-DD` | Histórico: treinos concluídos e os que passaram da data (`completed: false`), do mais recente |
 | `GET /api/trainings/upcoming?today=AAAA-MM-DD` | Próximos treinos (de hoje em diante, não concluídos), do mais próximo |
-| `POST /api/trainings` | Registra um treino realizado (`date`, `title`, `warmUp`, `speed`, `mainSeries`, `release`, `notes`); com `planned: true`, agenda um treino (até um ano à frente) |
+| `POST /api/trainings` | Registra um treino realizado (`date` até hoje, `title`, `warmUp`, `speed`, `mainSeries`, `release`, `notes`). Treino agendado só vem do gerador |
 | `POST /api/trainings/:id/complete` | Marca um treino agendado como concluído (`difficulty` 1 a 10, `reason`, e `nonstop` true/false quando o treino tem o nado contínuo) |
 | `GET /api/athlete-profile` | Anamnese do atleta (ou `null`), tempo nos 400 m e nível calculado |
 | `PUT /api/athlete-profile` | Salva ou atualiza a anamnese |
@@ -204,7 +204,7 @@ Variáveis de ambiente (todas opcionais): `PORT` (padrão 3001), `HOST` (padrão
 
 ### Vendo o Dashboard com dados
 
-Crie uma conta no app e rode `npm run seed -- seu@email.com` (com o email dessa conta). Isso coloca alguns testes, treinos realizados, treinos agendados, a anamnese e duas competições de exemplo, para ver o carrossel, o gráfico, o histórico e o Perfil preenchidos. Para testar a anamnese desde o início, use uma conta sem `seed`. Testes também podem ser registrados pelo próprio app, no botão "+ Teste".
+Crie uma conta no app e rode `npm run seed -- seu@email.com` (com o email dessa conta). Isso coloca alguns testes, a anamnese, duas competições e os treinos montados pelo próprio gerador (a partir de 3 semanas atrás: os que passaram ficam feitos, com nota, e o último fica sem resposta), para ver o carrossel, o gráfico, o histórico e o Perfil preenchidos. Para testar a anamnese desde o início, use uma conta sem `seed`. Testes também podem ser registrados pelo próprio app, no botão "+ Teste".
 
 O botão "Gerar treinos" faz a anamnese, salva a prova alvo e gera os treinos das próximas duas semanas. É a **primeira versão** do gerador: o tempo de cada série, a divisão do tempo entre as partes e o descanso usado ainda são estimativas (marcadas como PROVISÓRIO em `server/generator.js`), e a intensidade e as fases da temporada ainda não entram. Concluir um treino já dá para fazer pelo carrossel da Home.
 
