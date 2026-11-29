@@ -44,5 +44,5 @@
 | Etapa | Conteúdo | Muda treino/tela? |
 |---|---|---|
 | 1 | Faixas novas na anamnese, −1/−2 subníveis, data da resposta (RA1, RA2) | treino e tela · feita |
-| 2 | Estado da readaptação: início no 1º treino depois da volta, fim conferido pelos treinos, gatilho pelas faltas (RA2 a RA4) | tela · feita (PR aguardando teste do usuário) |
-| 3 | Estilos na volta (RA5) | treino |
+| 2 | Estado da readaptação: início no 1º treino depois da volta, fim conferido pelos treinos, gatilho pelas faltas (RA2 a RA4) | tela · feita |
+| 3 | Estilos na volta (RA5) | treino · feita (PR aguardando teste do usuário) |

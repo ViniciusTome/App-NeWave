@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp } from './app.js'
 import {
-  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, emAdaptacaoDaBorboleta, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
+  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
   saidaVelocidade, setOptions, strokeFactor, trainingDates, withMeters,
 } from './generator.js'
 import { loadLibrary } from './series/index.js'
@@ -1330,59 +1330,37 @@ test('regra da borboleta na principal: até 100 m, de preferência com pé de pa
   assert.ok(comPe / comBorboleta > 0.4, `${comPe} de ${comBorboleta} com pé de pato`)
 })
 
-test('avançado voltando de parada: borboleta da principal bem rara e curta nos primeiros meses', () => {
-  const contar = (athlete, inicio) => {
-    let linhas = 0
-    let longas = 0
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const treinos = generateTrainings({ rules, library, athlete, today: '2026-11-23', inicioDosTreinos: inicio, random: seeded(seed) })
-      for (const t of treinos.filter((x) => x.date < '2026-12-20')) {
-        for (const p of t.partes.filter((x) => x.parte === 'principal' && /\bBO\b(?!\/)/.test(x.texto))) {
-          linhas += (p.texto.match(/\bBO\b/g) ?? []).length
-          const maior = Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1])))
-          if (maior > 50) longas++
+test('volta de 1 mês ou mais (DEC-L21 item 5): borboleta, costas e peito começam curtos e sobem um degrau a cada 2 semanas', () => {
+  const volta = { ...avancado, voltaDosEstilos: '2026-11-02' }
+  // Avançado começa em 50 m; a cada 2 semanas sem nota pesada sobe: 100, 200 (o teto da borboleta do avançado)
+  assert.deepEqual(limitesNaVolta(rules, volta, '2026-11-10'), { borboleta: 50, costas: 50, peito: 50 })
+  assert.deepEqual(limitesNaVolta(rules, volta, '2026-11-20'), { borboleta: 100, costas: 100, peito: 100 })
+  assert.equal(limitesNaVolta(rules, volta, '2026-12-05'), null) // 200 m: livre (a série manda)
+  // Nota pesada no 1º bloco de 2 semanas: esse bloco não sobe
+  const pesada = [{ date: '2026-11-05', difficulty: 9 }]
+  assert.deepEqual(limitesNaVolta(rules, volta, '2026-11-20', pesada), { borboleta: 50, costas: 50, peito: 50 })
+  // Iniciante começa em 25 m e a borboleta para em 50 m (costas e peito seguem subindo)
+  const ini = { ...volta, level: 'iniciante' }
+  assert.deepEqual(limitesNaVolta(rules, ini, '2026-11-10'), { borboleta: 25, costas: 25, peito: 25 })
+  assert.deepEqual(limitesNaVolta(rules, ini, '2026-12-05'), { borboleta: 50, costas: 100, peito: 100 })
+  // Sem volta (ou antes dela): sem limite
+  assert.equal(limitesNaVolta(rules, avancado, '2026-11-10'), null)
+  assert.equal(limitesNaVolta(rules, volta, '2026-11-01'), null)
+  // Nos treinos: no começo da volta, nenhuma repetição de borboleta, costas ou peito acima de 50 m na principal
+  let comEstilo = 0
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    for (const t of generateTrainings({ rules, library, athlete: { ...volta, bestStroke: 'costas', strokes: ['crawl', 'costas', 'peito', 'borboleta'], sessionMinutes: 90 },
+      today: '2026-11-02', random: seeded(seed) }).filter((x) => x.date < '2026-11-16')) {
+      for (const p of t.partes.filter((x) => x.parte === 'principal')) {
+        const maior = Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1])), 0)
+        if (/\b(BO|CO|PE|ME)\b/.test(p.texto)) {
+          comEstilo++
+          assert.ok(maior <= 50, `${p.serieTexto} | ${p.texto}`)
         }
       }
     }
-    return { linhas, longas }
   }
-  const base = { ...avancado, sessionMinutes: 90 }
-  const normal = contar({ ...base, recentBreak: 'nao' }, '2026-11-23')
-  const voltando = contar({ ...base, recentBreak: '1_3m' }, '2026-11-23')
-  const depois = contar({ ...base, recentBreak: '4_6m' }, '2026-09-01')
-  const inicio2meses = '2026-10-22'
-  assert.equal(voltando.longas, 0, 'nada de borboleta acima de 50 m')
-  assert.ok(voltando.linhas < normal.linhas / 2, `voltando ${voltando.linhas} x normal ${normal.linhas}`)
-  assert.ok(depois.linhas > voltando.linhas, 'depois da adaptação a borboleta volta')
-  // Quem caiu de nível (parado mais de 6 meses) também conta como avançado voltando: 2 meses
-  assert.equal(contar({ ...base, level: 'intermediario', nivelAntesDaParada: 'avancado', recentBreak: 'mais_6m' }, inicio2meses).longas, 0)
-})
-
-test('avançado voltando com borboleta de melhor estilo: um pouco menos de borboleta só no primeiro mês', () => {
-  const contar = (athlete, inicio) => {
-    let reps = 0
-    let longas = 0
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      for (const t of generateTrainings({ rules, library, athlete, today: '2026-11-23', inicioDosTreinos: inicio, random: seeded(seed) }).filter((x) => x.date < '2026-12-20')) {
-        for (const p of t.partes.filter((x) => x.parte === 'principal' && /\b(BO|ME)\b(?!\/)/.test(x.texto))) {
-          reps += (p.texto.match(/\b(BO|ME)\b/g) ?? []).length
-          if (Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1]))) > 100) longas++
-        }
-      }
-    }
-    return { reps, longas }
-  }
-  const base = { ...avancado, bestStroke: 'borboleta', sessionMinutes: 90 }
-  const normal = contar({ ...base, recentBreak: 'nao' }, '2026-11-23')
-  const voltando = contar({ ...base, recentBreak: 'mais_6m', nivelAntesDaParada: 'avancado' }, '2026-11-23')
-  assert.equal(voltando.longas, 0)
-  assert.ok(voltando.reps < normal.reps * 0.8, `voltando ${voltando.reps} x normal ${normal.reps}`)
-  assert.ok(voltando.reps > 0, 'continua tendo um pouco de borboleta')
-  // Passado o primeiro mês, volta ao normal (mesmo parado mais de 6 meses)
-  const generator = { rules, athlete: { ...base, recentBreak: 'mais_6m', nivelAntesDaParada: 'avancado' } }
-  assert.equal(emAdaptacaoDaBorboleta(generator.rules, generator.athlete, '2026-11-01', '2026-11-29'), true)
-  assert.equal(emAdaptacaoDaBorboleta(generator.rules, generator.athlete, '2026-11-01', '2026-12-02'), false)
-  assert.equal(emAdaptacaoDaBorboleta(generator.rules, { ...generator.athlete, bestStroke: 'costas' }, '2026-11-01', '2026-12-02'), true)
+  assert.ok(comEstilo > 0, 'continua tendo os outros estilos, em repetições curtas')
 })
 
 test('borboleta dividida no card: "BO/CO T/100" na repetição de 200', () => {

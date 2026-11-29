@@ -308,27 +308,55 @@ export function sorteiaSaidaPorIntensidade(rules, athlete, random = Math.random)
 // Borboleta na série principal (regra do treinador): de preferência com pé de pato;
 // com palmar + pull buoy, bem rara; só em repetições curtas (até 100 m) e mais rara
 // que os outros estilos. Na velocidade pode à vontade.
-// Avançado voltando de uma parada: nos primeiros 1 ou 2 meses (regras.borboleta.voltandoDaParada)
-// a borboleta da principal fica bem rara e só em repetições curtas, para o corpo se acostumar.
-export function emAdaptacaoDaBorboleta(rules, athlete, inicioDosTreinos, date) {
-    const cfg = adaptacaoDaBorboleta(rules, athlete)
-    const dias = cfg?.diasDeAdaptacao?.[athlete.recentBreak]
-    if (!dias || !rules.borboleta.voltandoDaParada.niveis.includes(athlete.nivelAntesDaParada ?? athlete.level)) return false
-    return daysBetween(inicioDosTreinos, date) < dias
+// Volta de 1 mês ou mais parado (DEC-L21 item 5, DEC-L15 · L15.10 item 5): borboleta, costas e
+// peito na série principal começam em repetições curtas (25 m iniciante, 50 m intermediário e
+// avançado) e sobem um degrau (25 -> 50 -> 100 -> 200 m) a cada 2 semanas de treino sem nota
+// pesada (resposta do usuário), até a distância da série ou o teto da borboleta (50/100/200 m
+// por nível). Contado do 1º treino depois da volta (`athlete.voltaDosEstilos`). Devolve
+// { borboleta, costas, peito } (maior repetição em cada estilo) ou null (sem limite).
+export function limitesNaVolta(rules, athlete, date, historico = []) {
+    const cfg = rules.voltaDosEstilos
+    const inicio = athlete.voltaDosEstilos
+    if (!cfg || !inicio || date < inicio) return null
+    const degraus = cfg.degraus
+    const pesado = rules.feedback?.pesadoAPartirDe?.[athlete.level] ?? rules.feedback?.pesadoAPartirDe?.padrao ?? 8
+    const dias = cfg.semanasPorDegrau * 7
+    // Cada bloco de 2 semanas já fechado sem nota pesada sobe um degrau (os que ainda vão
+    // acontecer contam como sem nota pesada: refeitos quando o app gerar de novo)
+    let degrau = degraus.indexOf(cfg.comeca[athlete.level] ?? degraus[1])
+    for (let b = 0; ; b++) {
+        const de = addDays(inicio, b * dias)
+        const ate = addDays(inicio, (b + 1) * dias)
+        if (ate > date) break
+        const pesada = historico.some((t) => t.date >= de && t.date < ate && Number.isInteger(t.difficulty) && t.difficulty >= pesado)
+        if (!pesada) degrau = Math.min(degrau + 1, degraus.length - 1)
+    }
+    const maior = degraus[degrau]
+    // (no último degrau, só o teto da borboleta; costas e peito ficam livres)
+    if (degrau === degraus.length - 1 && maior >= (cfg.tetoBorboleta[athlete.level] ?? Infinity)) return null
+    return {
+        borboleta: Math.min(maior, cfg.tetoBorboleta[athlete.level] ?? Infinity),
+        costas: degrau === degraus.length - 1 ? Infinity : maior,
+        peito: degrau === degraus.length - 1 ? Infinity : maior,
+    }
 }
-// Borboleta como melhor estilo: adaptação mais leve e só no primeiro mês
-const adaptacaoDaBorboleta = (rules, athlete) => {
-    const cfg = rules.borboleta?.voltandoDaParada
-    return athlete.bestStroke === 'borboleta' && cfg?.seForOMelhorEstilo ? cfg.seForOMelhorEstilo : cfg
+function rulesVoltando(rules, athlete, date, historico) {
+    const limites = limitesNaVolta(rules, athlete, date, historico)
+    return limites ? { ...rules, limitesNaVolta: limites } : rules
 }
-function rulesVoltando(rules, athlete, inicioDosTreinos, date) {
-    if (!emAdaptacaoDaBorboleta(rules, athlete, inicioDosTreinos, date)) return rules
-    const { pesoNaPrincipal, maiorRepeticaoNaPrincipal } = adaptacaoDaBorboleta(rules, athlete)
-    return { ...rules, borboleta: { ...rules.borboleta, pesoNaPrincipal, maiorRepeticaoNaPrincipal } }
-}
+// O estilo aparece nessa variação (inteiro ou dividido, ex.: BO/CO)?
+const temEstilo = (v, estilo) => v.nado === estilo || v.nados?.includes(estilo) ||
+    v.porSerie?.flat().some((n) => n === estilo || n.startsWith(`${estilo}/`) || n.endsWith(`/${estilo}`))
 
 const temBorboletaInteira = (v) => v.nado === 'borboleta' || v.nados?.includes('borboleta') || v.porSerie?.flat().includes('borboleta')
 const temBorboleta = (v) => v.nado === 'borboleta' || v.nados?.includes('borboleta') || v.porSerie?.flat().some((n) => n === 'borboleta' || n.startsWith('borboleta/'))
+// Volta da parada: cada estilo só até a maior repetição do degrau em que o atleta está
+// (vale para todas as variações da principal, inclusive a mistura de estilos)
+function returnStrokeLimits(rules, serie, variations) {
+    const limites = rules.limitesNaVolta
+    if (!limites) return variations
+    return variations.filter((v) => Object.entries(limites).every(([estilo, maior]) => !temEstilo(v, estilo) || serie.maiorDistancia <= maior))
+}
 function butterflyRule(rules, serie, variations) {
     const cfg = rules.borboleta
     if (!cfg) return variations
@@ -989,6 +1017,7 @@ function pickAmong({ rules, library, parte, budget, athlete, pace, random, recen
             variations = variations.filter((variation) =>
                 allowedAsSecondMain(rules, primeiraPrincipal, { serie, variation }, athlete.strokes))
         }
+        if (parte === 'principal') variations = returnStrokeLimits(rules, serie, variations)
         if (variations.length === 0) continue
         // Tempo da série: o da variação sem material (o material muda pouco o tempo)
         const segundos = estimateSeconds(rules, parte, serie, variations[0], athlete, pace)
@@ -2252,7 +2281,7 @@ export function generateTrainings({
         const doGeral = testeSemTempo || testeNaTransicao
             ? buildTestTraining({ rules, library, athlete: doDia, pace, random, recentes })
             : buildTraining({
-                rules: rulesVoltando(rules, athlete, inicioDosTreinos, date), library, athlete: doDia, pace, random, recentes, proibidas, bloqueadas,
+                rules: rulesVoltando(rules, athlete, date, historico), library, athlete: doDia, pace, random, recentes, proibidas, bloqueadas,
                 fatorPrincipal, tecnica, estadoTecnica, focoDoEstilo: deSaude ? null : focoDoDia,
             })
         // Específico da prova: na Transição e na Realização, a série principal é a da prova

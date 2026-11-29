@@ -44,20 +44,14 @@
     "_comentario": "Na série principal a borboleta é mais rara ('pesoNaPrincipal') e só em repetições de até 'maiorRepeticaoNaPrincipal' m; de preferência com pé de pato e quase nunca com palmar + pull buoy. Na velocidade pode à vontade.",
     "pesoNaPrincipal": 0.4,
     "maiorRepeticaoNaPrincipal": 100,
-    "evitarMaterial": [["palmar", "pull_buoy"]],
-    "voltandoDaParada": {
-      "_comentario": "Avançado que ficou parado: o corpo se acostuma primeiro. Nos primeiros dias de treino (por tempo parado), borboleta bem rara na principal e só em repetições curtas. Na velocidade continua livre.",
-      "niveis": ["avancado"],
-      "diasDeAdaptacao": { "1_3m": 30, "4_6m": 30, "1_6m": 30, "mais_6m": 60, "6m_1a": 60, "1_2a": 60, "mais_2a": 60 },
-      "pesoNaPrincipal": 0.1,
-      "maiorRepeticaoNaPrincipal": 50,
-      "seForOMelhorEstilo": {
-        "_comentario": "Borboleta é o melhor estilo: aguenta mais, mas no retorno ainda pode ser demais. Só no primeiro mês, um pouco menos de borboleta (metade do normal) e repetições de até 100 m.",
-        "diasDeAdaptacao": { "1_3m": 30, "4_6m": 30, "1_6m": 30, "mais_6m": 30, "6m_1a": 30, "1_2a": 30, "mais_2a": 30 },
-        "pesoNaPrincipal": 0.2,
-        "maiorRepeticaoNaPrincipal": 100
-      }
-    }
+    "evitarMaterial": [["palmar", "pull_buoy"]]
+  },
+  "voltaDosEstilos": {
+    "_comentario": "Volta de 1 mês ou mais parado (DEC-L21 item 5, L15.10 item 5): borboleta, costas e peito na série principal começam em 'comeca' m (por nível) e sobem um degrau a cada 'semanasPorDegrau' semanas de treino sem nota pesada, até a distância da série. A borboleta para no 'tetoBorboleta' do nível; costas e peito ficam livres no último degrau. Contado do 1º treino depois da volta. Substitui a adaptação antiga da borboleta do avançado (30/60 dias).",
+    "comeca": { "iniciante": 25, "intermediario": 50, "avancado": 50 },
+    "degraus": [25, 50, 100, 200],
+    "semanasPorDegrau": 2,
+    "tetoBorboleta": { "iniciante": 50, "intermediario": 100, "avancado": 200 }
   },
   "estiloDaProva": {
     "_comentario": "Regra do treinador: prova num estilo (alvo e as importantes) entra na preparação toda, não só na Transição. Série principal: 'prova' dos treinos com a série inteira no estilo da prova, 'crawl' de crawl e 'outros' em outros estilos (série num estilo ou misturados), se o atleta nada outros (senão a parte dos outros vai para a prova). Velocidade e perna: o estilo da prova com 'pesoDaProva' vezes a chance de um estilo qualquer (crawl tem 2). Prova de peito ou medley: perna de preferência sem pé de pato ('bonusSemPeDePato' segundos de vantagem na escolha da série), já que com ele não dá a pernada de peito. No Específico, a Transição e a Realização continuam com a série da prova.",
