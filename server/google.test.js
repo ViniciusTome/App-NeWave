@@ -67,7 +67,11 @@ test('Google: o front recebe o client ID para mostrar o botão', async () => {
 })
 
 test('Google: conta nova na hora, sem senha (pode criar uma); entrar de novo usa a mesma conta', async () => {
-  const primeira = await api('/api/auth/google', { method: 'POST', body: { credential: token() } })
+  // Conta nova sem a declaração de 18 anos ou mais (DEC-L37): não cria
+  const semDeclarar = await api('/api/auth/google', { method: 'POST', body: { credential: token() } })
+  assert.equal(semDeclarar.status, 409)
+  assert.equal(semDeclarar.body.code, 'MAIORIDADE')
+  const primeira = await api('/api/auth/google', { method: 'POST', body: { credential: token(), adult: true } })
   assert.equal(primeira.status, 200)
   assert.equal(primeira.body.user.email, 'nadadora@gmail.com')
   assert.equal(primeira.body.user.name, 'Nadadora Teste')
@@ -83,7 +87,7 @@ test('Google: conta nova na hora, sem senha (pode criar uma); entrar de novo usa
 })
 
 test('Google: email que já tem conta no app é ligado à conta Google', async () => {
-  await api('/api/auth/register', { method: 'POST', body: { name: 'Ana Prado', email: 'ana@gmail.com', password: 'senha-forte-123' } })
+  await api('/api/auth/register', { method: 'POST', body: { name: 'Ana Prado', email: 'ana@gmail.com', password: 'senha-forte-123', adult: true } })
   const r = await api('/api/auth/google', { method: 'POST', body: { credential: token({ sub: '999', email: 'ana@gmail.com', name: 'Ana P.' }) } })
   assert.equal(r.status, 200)
   assert.equal(r.body.user.name, 'Ana Prado') // a conta que já existia
@@ -94,7 +98,7 @@ test('Google: email que já tem conta no app é ligado à conta Google', async (
 
 test('Google: token inválido não entra; conta só do Google exclui escrevendo EXCLUIR', async () => {
   assert.equal((await api('/api/auth/google', { method: 'POST', body: { credential: token({ aud: 'outro' }) } })).status, 401)
-  const r = await api('/api/auth/google', { method: 'POST', body: { credential: token({ sub: '555', email: 'sosenha@gmail.com' }) } })
+  const r = await api('/api/auth/google', { method: 'POST', body: { credential: token({ sub: '555', email: 'sosenha@gmail.com' }), adult: true } })
   assert.equal((await api('/api/account', { method: 'DELETE', cookie: r.cookie, body: { confirm: 'nao' } })).status, 400)
   assert.equal((await api('/api/account', { method: 'DELETE', cookie: r.cookie, body: { confirm: 'EXCLUIR' } })).status, 204)
   assert.equal((await api('/api/auth/me', { cookie: r.cookie })).status, 401)

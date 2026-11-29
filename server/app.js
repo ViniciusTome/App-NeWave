@@ -46,7 +46,10 @@ function isValidPassword(password) {
   return typeof password === 'string' && password.length >= 8 && password.length <= 128
 }
 
-function validateRegistration({ name, email, password }) {
+// Primeira versão só para maiores de 18 (DEC-L37 item 2): a caixa "Declaro ter 18 anos ou mais"
+const ADULT_REQUIRED = 'Para criar a conta, confirme que você tem 18 anos ou mais.'
+
+function validateRegistration({ name, email, password, adult }) {
   if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100) {
     return 'Informe seu nome (de 2 a 100 caracteres).'
   }
@@ -56,6 +59,7 @@ function validateRegistration({ name, email, password }) {
   if (!isValidPassword(password)) {
     return 'A senha deve ter de 8 a 128 caracteres.'
   }
+  if (adult !== true) return ADULT_REQUIRED
   return null
 }
 
@@ -74,7 +78,7 @@ export function createApp({
     'SELECT id, name, email, password_hash, created_at, tutorial_seen_at FROM users WHERE email = ?',
   )
   const insertUser = db.prepare(
-    'INSERT INTO users (name, email, password_hash, created_at) VALUES (?, ?, ?, ?)',
+    'INSERT INTO users (name, email, password_hash, created_at, adult_declared_at) VALUES (?, ?, ?, ?, ?)',
   )
   const insertSession = db.prepare(
     'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
@@ -103,7 +107,7 @@ export function createApp({
   const findUserByGoogle = db.prepare('SELECT id, name, email, password_hash, created_at, tutorial_seen_at FROM users WHERE google_sub = ?')
   const linkGoogle = db.prepare('UPDATE users SET google_sub = ? WHERE id = ?')
   const insertGoogleUser = db.prepare(
-    'INSERT INTO users (name, email, password_hash, created_at, google_sub, password_set) VALUES (?, ?, ?, ?, ?, 0)',
+    'INSERT INTO users (name, email, password_hash, created_at, google_sub, password_set, adult_declared_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
   )
 
   // Limites de tentativas
@@ -162,7 +166,7 @@ export function createApp({
 
     let id
     try {
-      id = insertUser.run(name, email, passwordHash, createdAt).lastInsertRowid
+      id = insertUser.run(name, email, passwordHash, createdAt, createdAt).lastInsertRowid
     } catch (err) {
       // duas requisições ao mesmo tempo com o mesmo email
       if (String(err.message).includes('UNIQUE')) throw emailTaken
@@ -248,11 +252,15 @@ export function createApp({
       row = findUserByEmail.get(google.email)
       if (row) linkGoogle.run(google.sub, row.id)
       else {
+        // Conta nova: precisa da declaração de 18 anos ou mais (na tela de cadastro)
+        if (body.adult !== true) {
+          throw new HttpError(409, 'Para criar uma conta nova, marque "Declaro ter 18 anos ou mais" na tela de cadastro.', {}, 'MAIORIDADE')
+        }
         // Conta nova: sem senha no app (pode criar uma depois, no Perfil)
         const name = google.name.length >= 2 ? google.name.slice(0, 100) : google.email.split('@')[0]
         const createdAt = new Date().toISOString()
         const semSenha = await hashPassword(generateToken())
-        const id = Number(insertGoogleUser.run(name, google.email, semSenha, createdAt, google.sub).lastInsertRowid)
+        const id = Number(insertGoogleUser.run(name, google.email, semSenha, createdAt, google.sub, createdAt).lastInsertRowid)
         row = { id, name, email: google.email, created_at: createdAt }
       }
     }

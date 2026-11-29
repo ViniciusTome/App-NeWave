@@ -49,7 +49,7 @@ async function newUser() {
   counter += 1
   const email = `atleta${counter}@example.com`
   const password = 'senha-forte-123'
-  await api('/api/auth/register', { method: 'POST', body: { name: `Atleta ${counter}`, email, password } })
+  await api('/api/auth/register', { method: 'POST', body: { name: `Atleta ${counter}`, email, password, adult: true } })
   const login = await api('/api/auth/login', { method: 'POST', body: { email, password } })
   return login.setCookie.split(';')[0]
 }

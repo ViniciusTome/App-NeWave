@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useAccount } from '../../hooks/useAccount'
-import { formatDate } from '../../utils/format'
 import { ChangePassword, EditPersonalData } from '../AccountForms'
 import { Modal } from '../Modal'
 import styles from './personaldata.module.css'
@@ -14,7 +13,6 @@ export const PersonalData = () => {
     if (error) return <p className={styles.message} role='alert'>{error}</p>
     if (!conta) return <p className={styles.message}>Carregando...</p>
 
-    const naoInformado = <span className={styles.empty}>não informado</span>
     return (
         <div className={styles.profile}>
             <div className={styles.description}>
@@ -29,10 +27,6 @@ export const PersonalData = () => {
                 <div className={styles.password}>
                     <label>Senha</label>
                     <p>{conta.hasPassword ? '••••••••' : <span className={styles.empty}>sem senha (você entra com o Google)</span>}</p>
-                </div>
-                <div className={styles.birth}>
-                    <label>Data de nascimento</label>
-                    <p>{conta.birthDate ? formatDate(conta.birthDate) : naoInformado}</p>
                 </div>
             </div>
             <div className={styles.buttons}>

@@ -169,6 +169,11 @@ export function openDatabase(path) {
   const userColumns = db.prepare('PRAGMA table_info(users)').all().map((col) => col.name)
   if (!userColumns.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT')
   if (!userColumns.includes('birth_date')) db.exec('ALTER TABLE users ADD COLUMN birth_date TEXT')
+  // A idade não influencia o treino (DEC-L37 item 1): a data de nascimento saiu do app e as
+  // que já estavam guardadas são apagadas
+  db.exec('UPDATE users SET birth_date = NULL WHERE birth_date IS NOT NULL')
+  // Declaração "tenho 18 anos ou mais" no cadastro (DEC-L37 item 2): a data em que declarou
+  if (!userColumns.includes('adult_declared_at')) db.exec('ALTER TABLE users ADD COLUMN adult_declared_at TEXT')
   // Entrar com o Google: o id da conta Google e se a pessoa já criou uma senha no app
   if (!userColumns.includes('google_sub')) db.exec('ALTER TABLE users ADD COLUMN google_sub TEXT')
   // Tutorial do app: quando a pessoa viu (ou pulou); null = ainda não viu

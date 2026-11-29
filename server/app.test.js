@@ -68,7 +68,7 @@ async function api(path, { method = 'GET', body, cookie, headers = {}, raw, base
 
 const cookieFrom = (setCookie) => setCookie.split(';')[0]
 
-const validUser = { name: 'Ana Souza', email: 'ana@example.com', password: 'senha-forte-123' }
+const validUser = { name: 'Ana Souza', email: 'ana@example.com', password: 'senha-forte-123', adult: true }
 
 test('cadastro cria a conta e não devolve a senha', async () => {
   const res = await api('/api/auth/register', { method: 'POST', body: validUser })
@@ -95,13 +95,16 @@ test('cadastro recusa email repetido (mesmo com maiúsculas)', async () => {
   assert.equal(res.status, 409)
 })
 
-test('cadastro valida nome, email e senha', async () => {
+test('cadastro valida nome, email, senha e a declaração de 18 anos ou mais', async () => {
   const cases = [
     { ...validUser, email: 'v1@example.com', name: '' },
     { ...validUser, email: 'sem-arroba' },
     { ...validUser, email: 'v2@example.com', password: 'curta' },
     { ...validUser, email: 'v3@example.com', password: 12345678 },
     { name: 'Sem Campos' },
+    // Sem a declaração de 18 anos ou mais (DEC-L37)
+    { ...validUser, email: 'v4@example.com', adult: undefined },
+    { ...validUser, email: 'v5@example.com', adult: 'sim' },
   ]
   for (const body of cases) {
     const res = await api('/api/auth/register', { method: 'POST', body })
@@ -223,7 +226,7 @@ test('rota inexistente dá 404 em JSON', async () => {
 test('bloqueia depois de 10 senhas erradas, até para a senha certa', async () => {
   await api('/api/auth/register', {
     method: 'POST',
-    body: { name: 'Bruno Lima', email: 'bruno@example.com', password: 'outra-senha-123' },
+    body: { name: 'Bruno Lima', email: 'bruno@example.com', password: 'outra-senha-123', adult: true },
   })
 
   for (let i = 0; i < 10; i++) {
@@ -257,7 +260,7 @@ const forgot = (c, email) => post(c, '/api/auth/forgot-password', { email })
 const reset = (c, token, password) => post(c, '/api/auth/reset-password', { token, password })
 const login = (c, email, password) => post(c, '/api/auth/login', { email, password })
 const signUp = (c, name, email, password) =>
-  post(c, '/api/auth/register', { name, email, password })
+  post(c, '/api/auth/register', { name, email, password, adult: true })
 const tokenFrom = (mail) =>
   new URL(mail.text.match(/https?:\/\/\S+/)[0]).searchParams.get('token')
 const lastToken = (c) => tokenFrom(c.mails.at(-1))

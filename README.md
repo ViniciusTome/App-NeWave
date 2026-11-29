@@ -152,7 +152,7 @@ A API fica em `server/` e guarda os dados em um banco SQLite (`server/data/newav
 
 | Método e rota | O que faz |
 | --- | --- |
-| `POST /api/auth/register` | Cria a conta (`name`, `email`, `password`) |
+| `POST /api/auth/register` | Cria a conta (`name`, `email`, `password` e `adult: true`, a declaração de 18 anos ou mais). Entrar com o Google pela primeira vez também pede `adult: true` |
 | `POST /api/auth/login` | Entra (`email`, `password`, `remember` opcional) |
 | `POST /api/auth/logout` | Encerra a sessão |
 | `GET /api/auth/me` | Devolve o usuário logado (com `tutorialSeen`: já viu o tutorial), ou 401 |

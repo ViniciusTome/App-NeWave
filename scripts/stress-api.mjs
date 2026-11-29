@@ -49,7 +49,7 @@ async function atleta(base, i) {
     const quem = `atleta ${i + 1} (${nivel}, ${continuousDistance})`
     const email = `estresse${i}@example.com`
     const password = 'senha-forte-123'
-    await api('/api/auth/register', { method: 'POST', body: { name: `Atleta ${i + 1}`, email, password } })
+    await api('/api/auth/register', { method: 'POST', body: { name: `Atleta ${i + 1}`, email, password, adult: true } })
     const login = await api('/api/auth/login', { method: 'POST', body: { email, password } })
     const cookie = login.setCookie?.split(';')[0]
     confere('Cadastro e login', login.status === 200 && cookie, `${quem}: ${login.status}`)

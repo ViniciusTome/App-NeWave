@@ -6,16 +6,6 @@ import { createRateLimiter, hashPassword, verifyPassword } from './security.js'
 const DATA = /^\d{4}-\d{2}-\d{2}$/
 
 // Nascimento: data válida, entre 1900 e 3 anos atrás. Vazio apaga.
-function readBirthDate(value, today) {
-  if (value === undefined) return undefined
-  if (value === null || value === '') return null
-  const valida = typeof value === 'string' && DATA.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`)) &&
-    new Date(`${value}T12:00:00Z`).toISOString().slice(0, 10) === value
-  const limite = `${Number(today.slice(0, 4)) - 3}${today.slice(4)}`
-  if (!valida || value < '1900-01-01' || value > limite) throw new HttpError(400, 'Informe uma data de nascimento válida.')
-  return value
-}
-
 // Sequência sem falhar: do treino mais recente para trás (os que já passaram da data
 // ou foram feitos), quantos seguidos foram feitos. Para na primeira falta ou no primeiro
 // treino que passou sem resposta. O de hoje ainda não feito não quebra a sequência.
@@ -32,8 +22,8 @@ export function trainingStats(rows, today) {
 // `sessionTokenHash(req)`: o hash da sessão atual (ela continua aberta ao trocar a senha);
 // `logoutCookie()`: o cookie que encerra a sessão (ao excluir a conta)
 export function createAccountRoutes({ db, requireUser, mailer, supportEmail = null, sessionTokenHash, logoutCookie }) {
-  const findUser = db.prepare('SELECT id, name, email, birth_date, created_at, password_hash, password_set, google_sub FROM users WHERE id = ?')
-  const updateUser = db.prepare('UPDATE users SET name = ?, birth_date = ? WHERE id = ?')
+  const findUser = db.prepare('SELECT id, name, email, created_at, password_hash, password_set, google_sub FROM users WHERE id = ?')
+  const updateUser = db.prepare('UPDATE users SET name = ? WHERE id = ?')
   const updatePassword = db.prepare('UPDATE users SET password_hash = ?, password_set = 1 WHERE id = ?')
   const deleteOtherSessions = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
   const deleteUser = db.prepare('DELETE FROM users WHERE id = ?')
@@ -45,7 +35,7 @@ export function createAccountRoutes({ db, requireUser, mailer, supportEmail = nu
 
   const publicAccount = (row) => ({
     id: row.id, name: row.name, email: row.email,
-    birthDate: row.birth_date ?? null, createdAt: row.created_at,
+    createdAt: row.created_at,
     // Quem entrou só pelo Google não tem senha no app (pode criar uma)
     hasPassword: row.password_set !== 0, google: Boolean(row.google_sub),
   })
@@ -77,7 +67,7 @@ export function createAccountRoutes({ db, requireUser, mailer, supportEmail = nu
       })
     },
 
-    // PATCH /api/account { name?, birthDate? } (o telefone saiu: não é preciso)
+    // PATCH /api/account { name? } (o telefone e a data de nascimento saíram: não são precisos, DEC-L37)
     async updateAccount(req, res) {
       const user = requireUser(req)
       const body = await readJson(req)
@@ -89,8 +79,7 @@ export function createAccountRoutes({ db, requireUser, mailer, supportEmail = nu
         }
         name = body.name.trim()
       }
-      const birthDate = readBirthDate(body.birthDate, readToday(req))
-      updateUser.run(name, birthDate === undefined ? row.birth_date : birthDate, user.id)
+      updateUser.run(name, user.id)
       sendJson(res, 200, { account: publicAccount(findUser.get(user.id)) })
     },
 
