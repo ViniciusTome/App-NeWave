@@ -49,5 +49,5 @@
 | Etapa | Conteúdo | Muda treino/tela? |
 |---|---|---|
 | 1 | Testes com estilo e piscina; anamnese com 50/100/200/400 m e estilo (N1) | tela · feita |
-| 2 | Subníveis: pontos, tabela de tempos, piscina, requisitos, velocista, parada, Elite; Intermediário 1 no lugar do recém-intermediário; Perfil com o subnível (N2 a N7, N9) | treino e tela · feita (PR aguardando teste do usuário) |
-| 3 | Treino pela piscina em que treina (N8) | treino |
+| 2 | Subníveis: pontos, tabela de tempos, piscina, requisitos, velocista, parada, Elite; Intermediário 1 no lugar do recém-intermediário; Perfil com o subnível (N2 a N7, N9) | treino e tela · feita |
+| 3 | Treino pela piscina em que treina (N8) | treino · feita (PR aguardando teste do usuário) |

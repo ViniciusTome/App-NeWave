@@ -104,7 +104,7 @@ test('antes de responder, a anamnese vem vazia', async () => {
   const cookie = await userFor('semAnamnese')
   const res = await api('/api/athlete-profile', { cookie })
   assert.equal(res.status, 200)
-  assert.deepEqual(res.body, { profile: null, time400: null, level: null, tempos: null, informedTimes: [] })
+  assert.deepEqual(res.body, { profile: null, time400: null, trainingTime400: null, level: null, tempos: null, informedTimes: [] })
 })
 
 test('anamnese com os tempos de 50, 100 e 200 m (com o estilo): entram na evolução dos tempos', async () => {
@@ -202,7 +202,7 @@ test('o tempo nos 400 m vem do último teste; sem teste, do tempo informado', as
   const cookie = await userFor('tempo400')
   const informed = await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 40000 })
   // O tempo da anamnese também entra na evolução dos tempos (com a data de hoje)
-  assert.deepEqual(informed.body.time400, { hundredths: 40000, source: 'informado', date: daysFromToday(0) })
+  assert.deepEqual(informed.body.time400, { hundredths: 40000, source: 'informado', date: daysFromToday(0), poolLength: 25 })
   const evolucao = (await api('/api/tests', { cookie })).body.tests
   assert.deepEqual(evolucao.map((t) => [t.distance, t.timeHundredths, t.origin]), [[400, 40000, 'anamnese']])
 
@@ -216,6 +216,16 @@ test('o tempo nos 400 m vem do último teste; sem teste, do tempo informado', as
   assert.equal(res.body.time400.hundredths, 33245)
   // A tabela de tempos vem calculada pelo teste: A1 do 100 = teste ÷ 4
   assert.deepEqual(res.body.tempos['100'].A1, [83.1125, 83.1125])
+
+  // Piscina (DEC-L04 item 9): teste em piscina de 50 m e treino em 25 m -> o ritmo de treino desconta 2,5%
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 34000, date: daysFromToday(-1), poolLength: 50 } })
+  const p50 = (await api('/api/athlete-profile', { cookie })).body
+  assert.equal(p50.time400.hundredths, 34000) // o tempo do teste, como foi feito
+  assert.equal(p50.trainingTime400.hundredths, 33150) // 34000 × 0,975
+  assert.deepEqual(p50.tempos['100'].A1, [82.875, 82.875])
+  // Treina em piscina de 50 m e o teste foi em 50 m: sem ajuste
+  const em50 = (await saveProfile(cookie, { ...sampleProfile, poolLength: 50, reported400Hundredths: 40000 })).body
+  assert.equal(em50.trainingTime400.hundredths, 34000)
 })
 
 test('cálculo do nível: subníveis pelos pontos, tabela de tempos, requisitos, velocista, parada e Elite (DEC-L04)', () => {

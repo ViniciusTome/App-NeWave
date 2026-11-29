@@ -214,7 +214,8 @@ export const levelText = (level) =>
 export const time400Text = (time400) => {
     if (!time400) return 'Ainda sem tempo (o primeiro treino pode ser o teste)'
     const origin = time400.source === 'teste' ? `teste de ${formatDate(time400.date)}` : 'informado por você'
-    return `${formatSwimTime(time400.hundredths)} (${origin})`
+    const piscina = time400.poolLength === 50 ? ', piscina de 50 m' : ''
+    return `${formatSwimTime(time400.hundredths)} (${origin}${piscina})`
 }
 
 // Melhor estilo: quem só nada crawl não tem; quem respondeu a anamnese antes
