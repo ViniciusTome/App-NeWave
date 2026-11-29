@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp } from './app.js'
-import { computeLevel } from './athlete.js'
+import { computeLevel, testLevelPoints } from './athlete.js'
 
 let app
 let base
@@ -142,7 +142,9 @@ test('salva a anamnese, organiza as listas e calcula o nível', async () => {
   assert.equal(profile.bestStroke, 'peito')
   // (o pé de pato de peito saiu do app: some da lista)
   assert.deepEqual(profile.equipment, ['pe_de_pato', 'palmar', 'paraquedas'])
-  assert.equal(level.level, 'avancado')
+  // (sem nenhum tempo: teto no Intermediário 3, DEC-L04)
+  assert.equal(level.level, 'intermediario')
+  assert.equal(level.subnivel, 'intermediario3')
   assert.equal(level.returning, false)
 
   // Fica guardada: na próxima vez não precisa responder de novo
@@ -216,33 +218,48 @@ test('o tempo nos 400 m vem do último teste; sem teste, do tempo informado', as
   assert.deepEqual(res.body.tempos['100'].A1, [83.1125, 83.1125])
 })
 
-test('cálculo do nível', () => {
+test('cálculo do nível: subníveis pelos pontos, tabela de tempos, requisitos, velocista, parada e Elite (DEC-L04)', () => {
   const base = { swimmingSince: 'mais_5a', recentBreak: 'nao', continuousDistance: 'mais_2000' }
-  const fast = { hundredths: 4 * 6000 }
-  const slow = { hundredths: 10 * 6000 }
+  const t400 = (min, seg = 0) => ({ hundredths: (min * 60 + seg) * 100 })
+  const sub = (perfil, time400, extra) => computeLevel(perfil, time400, extra).subnivel
 
-  assert.equal(computeLevel(base, fast).level, 'avancado')
-  assert.equal(computeLevel({ ...base, swimmingSince: 'menos_6m', continuousDistance: '200_400' }, slow).level, 'iniciante')
-  // Quem nada até 100 m sem parar (ou só 50 m) é sempre iniciante
-  assert.equal(computeLevel({ ...base, continuousDistance: '50_100' }, fast).level, 'iniciante')
-  assert.equal(computeLevel({ ...base, continuousDistance: 'ate_50' }, fast).level, 'iniciante')
-  // De 100 a 400 m sem parar: no máximo intermediário
-  assert.equal(computeLevel({ ...base, continuousDistance: '100_200' }, fast).level, 'intermediario')
-  assert.equal(computeLevel({ ...base, continuousDistance: '200_400' }, fast).level, 'intermediario')
-  // Parado há mais de 6 meses: um nível abaixo, em readaptação
-  assert.deepEqual(computeLevel({ ...base, recentBreak: 'mais_6m' }, fast), {
-    level: 'intermediario',
-    returning: true,
-    recemIntermediario: false, // caiu de avançado: não é recém intermediário
-    nivelAntesDaParada: 'avancado', // para a adaptação da borboleta
+  // 400 m em 5'00": exatamente no limite = 6 pontos (faixa de baixo) -> 15/17 = Avançado 2
+  assert.equal(sub(base, t400(5)), 'avancado2')
+  assert.equal(computeLevel(base, t400(5)).level, 'avancado')
+  // 4'00" (abaixo do Elite, 4'30") com Avançado 2 -> Elite (treina como avançado)
+  assert.equal(sub(base, t400(4)), 'elite')
+  assert.equal(computeLevel(base, t400(4)).level, 'avancado')
+  // Sem nenhum tempo: teto no Intermediário 3 (Avançado exige teste)
+  assert.equal(sub(base, null), 'intermediario3')
+  // Requisitos: até 100 m sem parar -> Iniciante 1; até 400 m -> no máximo Iniciante 2
+  assert.equal(sub({ ...base, continuousDistance: '50_100' }, t400(4)), 'iniciante1')
+  assert.equal(sub({ ...base, continuousDistance: '200_400' }, t400(4)), 'iniciante2')
+  // Faixas: 6m_2a (1) + 400_1000 (4) + 8'00" (2) = 7/17 = 41% -> Intermediário 1 (o antigo "recém-intermediário")
+  const int1 = computeLevel({ swimmingSince: '6m_2a', recentBreak: 'nao', continuousDistance: '400_1000' }, t400(8))
+  assert.equal(int1.subnivel, 'intermediario1')
+  assert.equal(int1.recemIntermediario, true)
+  // ...com 6'30" (4) = 9/17 = 53% -> Intermediário 2
+  assert.equal(sub({ swimmingSince: '6m_2a', recentBreak: 'nao', continuousDistance: '400_1000' }, t400(6, 30)), 'intermediario2')
+  // O melhor teste vale, em qualquer estilo da tabela: 100 m costas em 1'10" (8 pontos) -> 13/17 = 76% = Avançado 1
+  const tests = [{ distance: 100, stroke: 'costas', hundredths: 7000, poolLength: 25 }]
+  assert.equal(sub({ swimmingSince: '6m_2a', recentBreak: 'nao', continuousDistance: '400_1000' }, t400(8), { tests }), 'avancado1')
+  // Piscina de 50 m: desconto de 2,5% para classificar (5'05" -> 4'57,4": 8 pontos em vez de 6)
+  assert.equal(testLevelPoints({ distance: 400, stroke: 'crawl', hundredths: 30500, poolLength: 50 }).pontos, 8)
+  assert.equal(testLevelPoints({ distance: 400, stroke: 'crawl', hundredths: 30500, poolLength: 25 }).pontos, 6)
+  // Fora da tabela: costas 400, medley 100 em piscina de 50
+  assert.equal(testLevelPoints({ distance: 400, stroke: 'costas', hundredths: 40000 }), null)
+  assert.equal(testLevelPoints({ distance: 100, stroke: 'medley', hundredths: 9000, poolLength: 50 }), null)
+  // Velocista com teste de 50 m: chega a avançado sem o mínimo sem parar (3 + 1 + 8 = 12/17 = 71%)
+  const curto = [{ distance: 50, stroke: 'crawl', hundredths: 2900, poolLength: 25 }]
+  assert.equal(sub({ ...base, continuousDistance: '50_100' }, null, { tests: curto }), 'avancado1')
+  // Velocista (prova alvo de 50 m) sem teste: Iniciante 2, salvo se nadar mais de 400 m sem parar
+  assert.equal(sub({ ...base, continuousDistance: 'ate_50' }, null, { provaAlvo: 50 }), 'iniciante2')
+  assert.equal(sub(base, null, { provaAlvo: 50 }), 'intermediario3')
+  // Parado há mais de 6 meses: um subnível abaixo (do Elite, Avançado 1), em readaptação; piso no Iniciante 1
+  assert.deepEqual(computeLevel({ ...base, recentBreak: 'mais_6m' }, t400(4)), {
+    level: 'avancado', subnivel: 'avancado1', returning: true, recemIntermediario: false, nivelAntesDaParada: 'avancado',
   })
-  // Recém intermediário: na metade de baixo da faixa do intermediário
-  const recem = computeLevel({ swimmingSince: '6m_2a', recentBreak: 'nao', continuousDistance: '200_400' }, { hundredths: 8 * 6000 })
-  assert.equal(recem.level, 'intermediario')
-  assert.equal(recem.recemIntermediario, true)
-  const bom = computeLevel({ swimmingSince: 'mais_5a', recentBreak: 'nao', continuousDistance: '400_1000' }, { hundredths: 7 * 6000 })
-  assert.equal(bom.level, 'intermediario')
-  assert.equal(bom.recemIntermediario, false)
+  assert.equal(sub({ ...base, recentBreak: 'mais_6m', continuousDistance: 'ate_50' }, t400(4)), 'iniciante1')
 })
 
 // ---------- Competições ----------

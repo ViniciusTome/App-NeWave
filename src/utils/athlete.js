@@ -200,9 +200,16 @@ export const daysUntil = (isoDate, today) =>
 export const daysUntilText = (days) =>
     days === 0 ? 'é hoje!' : days === 1 ? 'falta 1 dia' : `faltam ${days} dias`
 
-// Nível calculado, com o aviso de readaptação
+// Subnível (DEC-L04): oito dentro dos três níveis
+const SUBLEVEL = {
+    iniciante1: 'Iniciante 1', iniciante2: 'Iniciante 2',
+    intermediario1: 'Intermediário 1', intermediario2: 'Intermediário 2', intermediario3: 'Intermediário 3',
+    avancado1: 'Avançado 1', avancado2: 'Avançado 2', elite: 'Elite',
+}
+
+// Nível calculado (o subnível), com o aviso de readaptação
 export const levelText = (level) =>
-    level ? `${LEVEL[level.level]}${level.returning ? ' (em readaptação)' : ''}` : '—'
+    level ? `${SUBLEVEL[level.subnivel] ?? LEVEL[level.level]}${level.returning ? ' (em readaptação)' : ''}` : '—'
 
 export const time400Text = (time400) => {
     if (!time400) return 'Ainda sem tempo (o primeiro treino pode ser o teste)'
