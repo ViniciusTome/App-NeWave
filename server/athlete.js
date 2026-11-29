@@ -156,20 +156,28 @@ function validateProfile(body) {
   }
 }
 
-// Outros tempos da anamnese (DEC-L04 item 8): 50, 100 e 200 m, cada um com o estilo, opcionais
-const OTHER_TIME_DISTANCES = [50, 100, 200]
+// Outros tempos da anamnese (DEC-L04 item 8), opcionais: as distâncias e estilos da tabela de
+// pontos do nível. Vários por distância (ex.: 200 m crawl e 200 m borboleta), um por distância e estilo.
+// (o 400 m de crawl é a pergunta principal; medley não tem 50 m; costas, peito e borboleta não têm 400 m)
 const OTHER_TIME_STROKES = ['crawl', 'costas', 'peito', 'borboleta', 'medley']
+export const OTHER_TIME_OPTIONS = {
+  50: ['crawl', 'costas', 'peito', 'borboleta'],
+  100: OTHER_TIME_STROKES,
+  200: OTHER_TIME_STROKES,
+  400: ['medley'],
+}
 function validateOtherTimes(lista) {
   if (lista === undefined || lista === null) return null // (sem o campo: não mexe nos tempos)
-  if (!Array.isArray(lista) || lista.length > OTHER_TIME_DISTANCES.length) throw new HttpError(400, 'Tempos inválidos.')
+  if (!Array.isArray(lista) || lista.length > 15) throw new HttpError(400, 'Tempos inválidos.')
   const vistos = new Set()
   return lista.map((t) => {
-    if (!OTHER_TIME_DISTANCES.includes(t?.distance) || vistos.has(t.distance)) throw new HttpError(400, 'Informe os tempos de 50, 100 ou 200 m.')
-    vistos.add(t.distance)
-    if (!OTHER_TIME_STROKES.includes(t.stroke)) throw new HttpError(400, `Escolha o estilo do tempo de ${t.distance} m.`)
-    // (medley de 50 m não existe)
-    if (t.stroke === 'medley' && t.distance === 50) throw new HttpError(400, 'Medley não tem 50 m.')
-    // De 15 segundos (50 m) a 15 minutos (200 m)
+    const estilos = OTHER_TIME_OPTIONS[t?.distance]
+    if (!estilos) throw new HttpError(400, 'Informe tempos de 50, 100, 200 ou 400 m.')
+    if (!estilos.includes(t.stroke)) throw new HttpError(400, `Esse estilo não vale para os ${t.distance} m.`)
+    const chave = `${t.distance}|${t.stroke}`
+    if (vistos.has(chave)) throw new HttpError(400, `O tempo de ${t.distance} m ${t.stroke} apareceu duas vezes.`)
+    vistos.add(chave)
+    // De 30 centésimos por metro (15" nos 50 m) a 4,5 segundos por metro
     if (!Number.isSafeInteger(t.hundredths) || t.hundredths < t.distance * 30 || t.hundredths > t.distance * 450) {
       throw new HttpError(400, `Informe um tempo válido nos ${t.distance} m.`)
     }
@@ -339,12 +347,13 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   `)
   const latestInformed = db.prepare(`
     SELECT distance, stroke, time_hundredths FROM tests
-    WHERE user_id = ? AND origin = 'anamnese' AND distance IN (50, 100, 200) ORDER BY date, id
+    WHERE user_id = ? AND origin = 'anamnese' AND NOT (distance = 400 AND stroke = 'crawl') ORDER BY date, id
   `)
+  // O mais recente de cada distância e estilo (ex.: 200 m crawl e 200 m borboleta)
   const informedTimesOf = (userId) => {
-    const porDistancia = new Map()
-    for (const r of latestInformed.all(userId)) porDistancia.set(r.distance, { distance: r.distance, stroke: r.stroke, hundredths: r.time_hundredths })
-    return [...porDistancia.values()].sort((a, b) => a.distance - b.distance)
+    const porProva = new Map()
+    for (const r of latestInformed.all(userId)) porProva.set(`${r.distance}|${r.stroke}`, { distance: r.distance, stroke: r.stroke, hundredths: r.time_hundredths })
+    return [...porProva.values()].sort((a, b) => a.distance - b.distance || OTHER_TIME_STROKES.indexOf(a.stroke) - OTHER_TIME_STROKES.indexOf(b.stroke))
   }
 
   const listUpcomingCompetitions = db.prepare(`

@@ -9,9 +9,17 @@ import { formatDate, formatSwimTime, todayIso } from '../../utils/format'
 import styles from './wizard.module.css'
 
 const YES_NO = [{ value: false, label: 'Não' }, { value: true, label: 'Sim' }]
-// Outros tempos (opcionais, DEC-L04): entram no nível; os tempos de treino vêm do 400 m de crawl
-const OUTRAS_DISTANCIAS = [50, 100, 200]
-const ESTILOS_DO_TEMPO = TEST_STROKES
+// Outros tempos (opcionais, DEC-L04): entram no nível; os tempos de treino vêm do 400 m de crawl.
+// Distâncias e estilos da tabela de pontos (o mesmo de server/athlete.js, OTHER_TIME_OPTIONS)
+const ESTILOS_POR_DISTANCIA = {
+    50: ['crawl', 'costas', 'peito', 'borboleta'],
+    100: ['crawl', 'costas', 'peito', 'borboleta', 'medley'],
+    200: ['crawl', 'costas', 'peito', 'borboleta', 'medley'],
+    400: ['medley'],
+}
+const OUTRAS_DISTANCIAS = Object.keys(ESTILOS_POR_DISTANCIA).map(Number)
+const nomeDoEstilo = (v) => TEST_STROKES.find(([x]) => x === v)?.[1] ?? v
+const linhaVazia = (distance) => ({ distance, stroke: ESTILOS_POR_DISTANCIA[distance][0], minutes: '', seconds: '' })
 
 // '5', '32,45' -> 33245 centésimos (ou null se não der para entender)
 function parseTime(minutes, seconds) {
@@ -63,20 +71,26 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
         injuries: profile?.injuries ?? '',
         neverTested: profile ? profile.reported400Hundredths === null : false,
         ...splitTime(profile?.reported400Hundredths),
-        // { 50: { minutes, seconds, stroke }, ... }
-        outros: Object.fromEntries(OUTRAS_DISTANCIAS.map((d) => {
-            const t = informedTimes.find((x) => x.distance === d)
-            return [d, { ...splitTime(t?.hundredths), stroke: t?.stroke ?? 'crawl' }]
-        })),
+        // [{ distance, stroke, minutes, seconds }]: os já informados, ou 50, 100 e 200 m em branco
+        outros: informedTimes.length > 0
+            ? informedTimes.map((t) => ({ distance: t.distance, stroke: t.stroke, ...splitTime(t.hundredths) }))
+            : [50, 100, 200].map(linhaVazia),
     }))
-    const setOutro = (d, campo) => (value) => {
-        setAnswers((current) => ({ ...current, outros: { ...current.outros, [d]: { ...current.outros[d], [campo]: value } } }))
+    const setOutros = (mudar) => {
+        setAnswers((current) => ({ ...current, outros: mudar(current.outros) }))
         setError('')
     }
+    const setOutro = (i, campo) => (value) => setOutros((lista) => lista.map((t, j) => {
+        if (j !== i) return t
+        const novo = { ...t, [campo]: value }
+        // Trocou a distância: o estilo precisa existir nela (ex.: medley não tem 50 m)
+        if (campo === 'distance' && !ESTILOS_POR_DISTANCIA[value].includes(t.stroke)) novo.stroke = ESTILOS_POR_DISTANCIA[value][0]
+        return novo
+    }))
     // Os outros tempos preenchidos (vazio = não informou; incompleto = erro)
-    const outrosTempos = () => OUTRAS_DISTANCIAS
-        .filter((d) => answers.outros[d].minutes !== '' || answers.outros[d].seconds !== '')
-        .map((d) => ({ distance: d, stroke: answers.outros[d].stroke, hundredths: parseTime(answers.outros[d].minutes || '0', answers.outros[d].seconds) }))
+    const outrosTempos = () => answers.outros
+        .filter((t) => t.minutes !== '' || t.seconds !== '')
+        .map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: parseTime(t.minutes || '0', t.seconds) }))
     const [step, setStep] = useState(0)
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
@@ -195,30 +209,47 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
 
     const outrosCampos = (
         <>
-            <p className={`${styles.question} ${styles.outrosTitulo}`}>Tem tempo em outras distâncias? <span className={styles.hint}>(opcional)</span></p>
-            <p className={styles.hint}>Em qualquer estilo. Eles ajudam a calcular o seu nível.</p>
-            {OUTRAS_DISTANCIAS.map((d) => (
-                <div key={d} className={`${styles.timeRow} ${styles.timeRowCompact}`}>
-                    <span className={styles.timeLabel}>{d} m</span>
+            <p className={`${styles.question} ${styles.outrosTitulo}`}>Tem tempo em outras distâncias ou estilos? <span className={styles.hint}>(opcional)</span></p>
+            <p className={styles.hint}>Ex.: 200 m crawl e 200 m borboleta. Eles ajudam a calcular o seu nível.</p>
+            {answers.outros.map((t, i) => (
+                <div key={i} className={styles.outroTempo}>
+                    <select className={styles.timeStroke} value={t.distance} aria-label={`Tempo ${i + 1}: distância`}
+                        onChange={(e) => setOutro(i, 'distance')(Number(e.target.value))}>
+                        {OUTRAS_DISTANCIAS.map((d) => <option key={d} value={d}>{d} m</option>)}
+                    </select>
+                    <select className={styles.timeStroke} value={t.stroke} aria-label={`Tempo ${i + 1}: estilo`}
+                        onChange={(e) => setOutro(i, 'stroke')(e.target.value)}>
+                        {ESTILOS_POR_DISTANCIA[t.distance].map((v) => <option key={v} value={v}>{nomeDoEstilo(v)}</option>)}
+                    </select>
+                    <div className={styles.tempoCampos}>
                     <label className={styles.timeField}>
-                        <input inputMode='numeric' value={answers.outros[d].minutes} onChange={(e) => setOutro(d, 'minutes')(e.target.value)}
-                            aria-label={`${d} m: minutos`} placeholder='0' />
+                        <input inputMode='numeric' value={t.minutes} onChange={(e) => setOutro(i, 'minutes')(e.target.value)}
+                            aria-label={`Tempo ${i + 1}: minutos`} placeholder='0' />
                         <span>min</span>
                     </label>
                     <label className={styles.timeField}>
-                        <input inputMode='decimal' value={answers.outros[d].seconds} onChange={(e) => setOutro(d, 'seconds')(e.target.value)}
-                            aria-label={`${d} m: segundos`} placeholder='45,20' />
+                        <input inputMode='decimal' value={t.seconds} onChange={(e) => setOutro(i, 'seconds')(e.target.value)}
+                            aria-label={`Tempo ${i + 1}: segundos`} placeholder='45,20' />
                         <span>s</span>
                     </label>
-                    <select className={styles.timeStroke} value={answers.outros[d].stroke} aria-label={`${d} m: estilo`}
-                        onChange={(e) => setOutro(d, 'stroke')(e.target.value)}>
-                        {ESTILOS_DO_TEMPO.filter(([v]) => v !== 'medley' || d !== 50).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                    </select>
+                    </div>
+                    <button type='button' className={styles.removerTempo} aria-label={`Tirar o tempo ${i + 1}`}
+                        onClick={() => setOutros((lista) => lista.filter((_, j) => j !== i))}>×</button>
                 </div>
             ))}
+            {answers.outros.length < 15 && (
+                <button type='button' className={styles.maisTempo} onClick={() => setOutros((lista) => [...lista, linhaVazia(100)])}>
+                    + Outro tempo
+                </button>
+            )}
         </>
     )
-    const outrosOk = () => (outrosTempos().some((t) => t.hundredths === null) ? 'Confira os outros tempos (minutos e segundos).' : '')
+    const outrosOk = () => {
+        const tempos = outrosTempos()
+        if (tempos.some((t) => t.hundredths === null)) return 'Confira os outros tempos (minutos e segundos).'
+        const repetido = tempos.find((t, i) => tempos.findIndex((x) => x.distance === t.distance && x.stroke === t.stroke) !== i)
+        return repetido ? `O tempo de ${repetido.distance} m ${nomeDoEstilo(repetido.stroke).toLowerCase()} aparece duas vezes.` : ''
+    }
 
     if (hasTestTime) {
         steps.push({ title: 'Outros tempos', check: outrosOk, fields: outrosCampos })
