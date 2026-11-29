@@ -237,24 +237,26 @@ test('cada usuário só vê os próprios treinos', async () => {
 
 // Data a N dias de hoje (negativo = passado), no formato AAAA-MM-DD
 const daysFromToday = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)
-const plan = (cookie, date, title) =>
-  addTraining(cookie, { date, title, mainSeries: '5 x 400 crawl', planned: true })
+// Treino agendado: só o gerador cria (DEC-L31 item 4); aqui, direto no banco
+async function plan(cookie, date, title) {
+  const { DatabaseSync } = await import('node:sqlite')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  const id = db.prepare(`
+    INSERT INTO trainings (user_id, date, title, warm_up, speed, main_series, release, notes, created_at, completed_at)
+    VALUES (?, ?, ?, '', '', '5 x 400 crawl', '', '', ?, NULL)
+  `).run(user.id, date, title, new Date().toISOString()).lastInsertRowid
+  db.close()
+  return { body: { training: { id: Number(id) } } }
+}
 
-test('agenda um treino no futuro, ainda não concluído', async () => {
-  const res = await plan(bia, daysFromToday(3), 'Agendado')
-  assert.equal(res.status, 201)
-  assert.equal(res.body.training.completed, false)
-
-  // Treino realizado (sem `planned`) já nasce concluído
-  const done = await addTraining(bia, { date: today(), warmUp: '200 crawl' })
-  assert.equal(done.body.training.completed, true)
-})
-
-test('valida a data do treino agendado', async () => {
-  for (const date of ['2026-02-30', 'amanhã', daysFromToday(400)]) {
-    const res = await plan(bia, date, 'Inválido')
-    assert.equal(res.status, 400, date)
-  }
+test('não agenda mais treino à mão: "planned" não existe, só registra treino já feito', async () => {
+  // (agendado é só pelo gerador)
+  const futuro = await addTraining(bia, { date: daysFromToday(3), mainSeries: '5 x 400 crawl', planned: true })
+  assert.equal(futuro.status, 400)
+  const feito = await addTraining(bia, { date: today(), warmUp: '200 crawl', planned: true })
+  assert.equal(feito.status, 201)
+  assert.equal(feito.body.training.completed, true)
 })
 
 test('próximos treinos: só os não concluídos, de hoje em diante, do mais próximo', async () => {

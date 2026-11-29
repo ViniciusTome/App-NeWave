@@ -970,6 +970,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       sendJson(res, 201, { trainings: resultado.trainings.map(semPlano), replaced: resultado.replaced })
     },
 
+    // Gera a periodização sem uma requisição (o seed de exemplo usa o gerador, DEC-L31 item 4)
+    generateFor(userId, today) {
+      return buildPeriodization(userId, today)
+    },
+
     // Tempo novo (teste de 400 m): reescreve os treinos que ainda não foram feitos com
     // os tempos atuais (cd, ritmo, velocidade). As séries e as intensidades não mudam.
     // Devolve quantos treinos foram atualizados.

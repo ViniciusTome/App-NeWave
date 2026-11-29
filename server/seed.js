@@ -1,9 +1,12 @@
-// Coloca dados de exemplo (testes e treinos) na conta de um usuário,
+// Coloca dados de exemplo (testes, anamnese, competições e treinos do gerador) na conta de um usuário,
 // para ver o Dashboard preenchido durante o desenvolvimento.
 //
 // Uso:  npm run seed -- seu@email.com
 import { fileURLToPath } from 'node:url'
 import { openDatabase } from './db.js'
+import { createAthleteRoutes } from './athlete.js'
+import { loadLibrary } from './series/index.js'
+import { loadRules } from './series/regras.js'
 
 const email = process.argv[2]?.trim().toLowerCase()
 if (!email) {
@@ -33,28 +36,11 @@ const tests = [
   [50, [3420, 3380, 3310], [75, 40, 12]],
 ]
 
-const trainings = [
-  [3, 'Treino de resistência', '400 crawl', '(2x) 4 x 25 crawl forte', '5 x 400 crawl A2 com pp + palmar', '200 costas', 'Mantive o ritmo nas 5 séries.'],
-  [5, 'Treino de velocidade', '300 crawl + 100 pernada', '8 x 25 crawl máximo, saída do bloco', '10 x 50 crawl A3', '200 livre leve', 'Saídas melhores que na semana passada.'],
-  [8, 'Treino técnico', '200 crawl + 200 medley', '(2x) 4 x 25 educativo de braçada', '4 x 200 crawl A1 focando na respiração bilateral', '200 costas', ''],
-  [10, 'Treino de limiar', '400 livre', '6 x 25 crawl forte', '3 x 600 crawl A2', '200 peito', 'Cansaço na última série.'],
-  [12, 'Treino misto', '300 crawl', '4 x 50 borboleta + crawl', '8 x 100 medley A2', '200 costas', ''],
-  [15, 'Treino de resistência', '400 crawl', '(2x) 4 x 25\n1ª série com pp\n2ª série nadando', '5 x 400 crawl A3 com pp + palmar', '200 crawl', ''],
-  [17, 'Treino regenerativo', '200 crawl', '', '1.500 crawl contínuo leve', '200 costas', 'Recuperação depois da competição.'],
-  [19, 'Treino de velocidade', '300 crawl', '12 x 25 crawl máximo', '6 x 100 crawl A3', '200 livre', ''],
-]
-
-// Treinos agendados (ainda não feitos), para o carrossel da Home.
-// [dias a partir de hoje, título, aquecimento, velocidade, série principal, soltura]
-// O de -1 dia passou da data sem ser feito: vai para o histórico como "não realizado".
-const planned = [
-  [-1, 'Treino aeróbico', '400 crawl', '', '6 x 300 crawl A1', '200 costas'],
-  [0, 'Treino de resistência', '200 crawl', '(2x) 4 x 25\n1ª série com pp\n2ª série nadando', '5 x 400 crawl A3 com pp + palmar', '200 br crawl'],
-  [2, 'Treino de velocidade', '300 crawl + 100 pernada', '8 x 25 crawl máximo', '10 x 50 crawl A3', '200 livre leve'],
-  [4, 'Treino técnico', '200 crawl + 200 medley', '(2x) 4 x 25 educativo', '4 x 200 crawl A1 respiração bilateral', '200 costas'],
-  [6, 'Treino de limiar', '400 livre', '6 x 25 crawl forte', '3 x 600 crawl A2', '200 peito'],
-  [9, 'Treino misto', '300 crawl', '4 x 50 borboleta + crawl', '8 x 100 medley A2', '200 costas'],
-]
+// Treinos: montados pelo próprio gerador (DEC-L31 item 4), a partir de 3 semanas atrás.
+// Os que já passaram ficam feitos, com nota (alguns sem); o último que passou fica sem resposta
+// (falta provisória). Nota de cada treino feito, na ordem (null = sem nota).
+const notas = [5, 6, null, 7, 8, 6, 5, null, 7, 6]
+const motivo = { 8: 'respiracao' }
 
 // Anamnese e calendário de exemplo: uma prova alvo (A) e uma de teste (C) no meio da preparação
 const competitions = [
@@ -65,10 +51,8 @@ const competitions = [
 const insertTest = db.prepare(
   'INSERT INTO tests (user_id, distance, time_hundredths, date, created_at) VALUES (?, ?, ?, ?, ?)',
 )
-const insertTraining = db.prepare(`
-  INSERT INTO trainings
-    (user_id, date, title, warm_up, speed, main_series, release, notes, created_at, completed_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+const completeTraining = db.prepare(`
+  UPDATE trainings SET completed_at = ?, difficulty = ?, difficulty_reason = ? WHERE id = ?
 `)
 
 const upsertProfile = db.prepare(`
@@ -96,22 +80,26 @@ try {
   for (const [distance, times, days] of tests) {
     times.forEach((time, i) => insertTest.run(user.id, distance, time, daysAgo(days[i]), now))
   }
-  for (const [days, title, warmUp, speed, mainSeries, release, notes] of trainings) {
-    insertTraining.run(user.id, daysAgo(days), title, warmUp, speed, mainSeries, release, notes, now, now)
-  }
-  for (const [days, title, warmUp, speed, mainSeries, release] of planned) {
-    insertTraining.run(user.id, daysAhead(days), title, warmUp, speed, mainSeries, release, '', now, null)
-  }
   db.exec('COMMIT')
 } catch (err) {
   db.exec('ROLLBACK')
   throw err
-} finally {
-  db.close()
 }
+
+// O gerador (o mesmo do botão "Gerar treinos"), começando 3 semanas atrás
+const athlete = createAthleteRoutes({ db, requireUser: () => user, library: loadLibrary(), rules: loadRules() })
+athlete.generateFor(user.id, daysAgo(21))
+const passados = db.prepare('SELECT id FROM trainings WHERE user_id = ? AND date < ? ORDER BY date, id').all(user.id, daysAgo(0))
+const feitos = passados.slice(0, -1)
+feitos.forEach(({ id }, i) => {
+  const nota = notas[i % notas.length]
+  completeTraining.run(now, nota, motivo[nota] ?? null, id)
+})
+const agendados = db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND date >= ?').get(user.id, daysAgo(0)).n
+db.close()
 
 const testCount = tests.reduce((sum, [, times]) => sum + times.length, 0)
 console.log(
-  `Pronto! ${testCount} testes, ${trainings.length} treinos realizados, ${planned.length} agendados, ` +
+  `Pronto! ${testCount} testes, ${feitos.length} treinos realizados, 1 sem resposta, ${agendados} agendados, ` +
     `anamnese e ${competitions.length} competições adicionados para ${user.name}.`,
 )

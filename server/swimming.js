@@ -8,7 +8,6 @@ const MAX_TIME_HUNDREDTHS = 2 * 60 * 60 * 100 // 2 horas
 const MAX_SECTION_LENGTH = 2000
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const DAY_MS = 24 * 60 * 60 * 1000
-const MAX_PLAN_DAYS = 366 // até quanto tempo à frente dá para agendar um treino
 const MAX_UPCOMING = 50
 // Feedback ao concluir: dificuldade da série principal de 1 (muito fácil) a 10 (muito
 // difícil); a partir de 8, o motivo (o mesmo de server/series/regras.json, "feedback")
@@ -26,11 +25,6 @@ function isRealDate(value) {
 // diferente entre aparelho e servidor).
 function isValidDate(value) {
   return isRealDate(value) && Date.parse(`${value}T00:00:00Z`) <= Date.now() + DAY_MS
-}
-
-// Datas de treino agendado: até um ano à frente.
-function isValidPlanDate(value) {
-  return isRealDate(value) && Date.parse(`${value}T00:00:00Z`) <= Date.now() + MAX_PLAN_DAYS * DAY_MS
 }
 
 // "Hoje" no fuso do aparelho do atleta, enviado pelo front em ?today=AAAA-MM-DD.
@@ -388,18 +382,13 @@ export function createSwimmingRoutes({
       sendJson(res, 200, { training: publicTraining(findTraining.get(trainingId, user.id)), reformulados })
     },
 
-    // POST /api/trainings  { date, title?, warmUp?, speed?, mainSeries?, release?, notes?, planned? }
-    // Sem `planned`: registra um treino já realizado (data até hoje).
-    // Com `planned: true`: agenda um treino (data até um ano à frente), ainda não concluído.
+    // POST /api/trainings  { date, title?, warmUp?, speed?, mainSeries?, release?, notes? }
+    // Registra um treino já realizado (data até hoje). Treino agendado só vem do gerador
+    // (DEC-L31 item 4: o agendamento à mão saiu).
     async createTraining(req, res) {
       const user = requireUser(req)
       const body = await readJson(req)
-      const planned = body.planned === true
-
-      if (planned && !isValidPlanDate(body.date)) {
-        throw new HttpError(400, 'Informe uma data válida, de até um ano à frente.')
-      }
-      if (!planned && !isValidDate(body.date)) {
+      if (!isValidDate(body.date)) {
         throw new HttpError(400, 'Informe uma data válida, que não esteja no futuro.')
       }
 
@@ -431,11 +420,11 @@ export function createSwimmingRoutes({
         fields.release,
         fields.notes,
         now,
-        planned ? null : now,
+        now,
       ).lastInsertRowid
 
       sendJson(res, 201, {
-        training: { id: Number(id), date: body.date, ...fields, completed: !planned },
+        training: { id: Number(id), date: body.date, ...fields, completed: true },
       })
     },
   }
