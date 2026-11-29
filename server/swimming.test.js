@@ -79,9 +79,19 @@ test('registra um teste e devolve os dados', async () => {
   assert.equal(res.status, 201)
   assert.deepEqual(
     { ...res.body.test, id: undefined },
-    { id: undefined, distance: 400, timeHundredths: 33245, date: '2025-10-01' },
+    { id: undefined, distance: 400, timeHundredths: 33245, date: '2025-10-01', origin: 'teste', stroke: 'crawl', poolLength: null },
   )
   assert.ok(res.body.test.id > 0)
+})
+
+test('teste com estilo e piscina (DEC-L04); estilo ou piscina inválidos não', async () => {
+  const res = await addTest(ana, { distance: 100, timeHundredths: 8120, date: '2025-10-02', stroke: 'costas', poolLength: 50 })
+  assert.equal(res.status, 201)
+  assert.equal(res.body.test.stroke, 'costas')
+  assert.equal(res.body.test.poolLength, 50)
+  assert.equal((await addTest(ana, { distance: 100, timeHundredths: 8120, date: '2025-10-02', stroke: 'nado' })).status, 400)
+  assert.equal((await addTest(ana, { distance: 100, timeHundredths: 8120, date: '2025-10-02', poolLength: 33 })).status, 400)
+  await api(`/api/tests/${res.body.test.id}`, { method: 'DELETE', cookie: ana })
 })
 
 test('lista os testes em ordem de data, do mais antigo ao mais novo', async () => {

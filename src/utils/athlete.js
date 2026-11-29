@@ -232,3 +232,6 @@ export const profileSummary = (profile, time400) => [
     ['Lesões ou limitações', profile.injuries || 'Nenhuma'],
     ['Tempo nos 400 m', time400Text(time400)],
 ]
+
+// Estilos de um teste (DEC-L04): entram no nível; os tempos de treino vêm do 400 m de crawl
+export const TEST_STROKES = [['crawl', 'Crawl'], ['costas', 'Costas'], ['peito', 'Peito'], ['borboleta', 'Borboleta'], ['medley', 'Medley']]

@@ -142,6 +142,9 @@ export function openDatabase(path) {
   // ("anamnese"); os outros vêm do "+ Teste"
   const testColumns = db.prepare('PRAGMA table_info(tests)').all().map((col) => col.name)
   if (!testColumns.includes('origin')) db.exec('ALTER TABLE tests ADD COLUMN origin TEXT')
+  // Estilo e piscina do teste (DEC-L04 itens 3, 8 e 9). Os antigos eram de crawl; piscina desconhecida = NULL
+  if (!testColumns.includes('stroke')) db.exec("ALTER TABLE tests ADD COLUMN stroke TEXT NOT NULL DEFAULT 'crawl'")
+  if (!testColumns.includes('pool_length')) db.exec('ALTER TABLE tests ADD COLUMN pool_length INTEGER')
   // Quem já tinha informado o tempo na anamnese (antes disso existir): o tempo entra na
   // evolução, com a data da última vez que salvou a anamnese. Uma vez só.
   db.exec(`

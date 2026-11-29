@@ -104,7 +104,31 @@ test('antes de responder, a anamnese vem vazia', async () => {
   const cookie = await userFor('semAnamnese')
   const res = await api('/api/athlete-profile', { cookie })
   assert.equal(res.status, 200)
-  assert.deepEqual(res.body, { profile: null, time400: null, level: null, tempos: null })
+  assert.deepEqual(res.body, { profile: null, time400: null, level: null, tempos: null, informedTimes: [] })
+})
+
+test('anamnese com os tempos de 50, 100 e 200 m (com o estilo): entram na evolução dos tempos', async () => {
+  // (o mesmo atleta do teste seguinte: o cadastro tem limite por hora)
+  const cookie = await userFor('anamnese')
+  const tempos = [{ distance: 50, stroke: 'costas', hundredths: 4210 }, { distance: 200, stroke: 'crawl', hundredths: 19050 },
+    { distance: 200, stroke: 'borboleta', hundredths: 21500 }]
+  const res = await saveProfile(cookie, { ...sampleProfile, otherTimes: tempos })
+  assert.equal(res.status, 200)
+  assert.deepEqual(res.body.informedTimes, tempos)
+  const { tests } = (await api('/api/tests', { cookie })).body
+  assert.deepEqual(tests.filter((t) => t.distance !== 400).map((t) => [t.distance, t.stroke, t.timeHundredths, t.origin, t.poolLength]),
+    [[50, 'costas', 4210, 'anamnese', 25], [200, 'crawl', 19050, 'anamnese', 25], [200, 'borboleta', 21500, 'anamnese', 25]])
+  // Salvar de novo com os mesmos tempos não repete; tempo novo entra
+  await saveProfile(cookie, { ...sampleProfile, otherTimes: [...tempos, { distance: 100, stroke: 'peito', hundredths: 9800 }] })
+  assert.equal((await api('/api/tests', { cookie })).body.tests.length, 4)
+  // Inválidos
+  for (const otherTimes of [[{ distance: 400, stroke: 'crawl', hundredths: 30000 }], [{ distance: 50, stroke: 'medley', hundredths: 4000 }],
+    [{ distance: 400, stroke: 'costas', hundredths: 40000 }], [{ distance: 800, stroke: 'crawl', hundredths: 80000 }],
+    [{ distance: 100, stroke: 'peito', hundredths: 9000 }, { distance: 100, stroke: 'peito', hundredths: 9100 }],
+    [{ distance: 50, stroke: 'crawl', hundredths: 100 }], [{ distance: 50, stroke: 'nado', hundredths: 4000 }]]) {
+    assert.equal((await saveProfile(cookie, { ...sampleProfile, otherTimes })).status, 400, JSON.stringify(otherTimes))
+  }
+  for (const t of (await api('/api/tests', { cookie })).body.tests) await api(`/api/tests/${t.id}`, { method: 'DELETE', cookie })
 })
 
 test('salva a anamnese, organiza as listas e calcula o nível', async () => {

@@ -4,6 +4,9 @@ import { HttpError, readJson, sendJson } from './http.js'
 import { strokeMeters } from './generator.js'
 
 export const TEST_DISTANCES = [25, 50, 100, 200, 400, 800, 1500]
+// Estilo do teste (DEC-L04): o crawl é o de sempre; os outros entram na tabela de pontos do nível
+export const TEST_STROKES = ['crawl', 'costas', 'peito', 'borboleta', 'medley']
+export const TEST_POOLS = [25, 50]
 const MAX_TIME_HUNDREDTHS = 2 * 60 * 60 * 100 // 2 horas
 const MAX_SECTION_LENGTH = 2000
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -43,6 +46,8 @@ const publicTest = (row) => ({
   date: row.date,
   // "anamnese" = o tempo que o atleta informou na anamnese
   origin: row.origin ?? 'teste',
+  stroke: row.stroke ?? 'crawl',
+  poolLength: row.pool_length ?? null,
 })
 
 const publicTraining = (row) => ({
@@ -173,12 +178,12 @@ export function createSwimmingRoutes({
   onAbsencesChanged = () => 0, askAboutLastDays = 21,
 }) {
   const listTests = db.prepare(`
-    SELECT id, distance, time_hundredths, date, origin FROM tests
+    SELECT id, distance, time_hundredths, date, origin, stroke, pool_length FROM tests
     WHERE user_id = ? ORDER BY date, id
   `)
   const insertTest = db.prepare(`
-    INSERT INTO tests (user_id, distance, time_hundredths, date, created_at)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT INTO tests (user_id, distance, time_hundredths, date, created_at, stroke, pool_length)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `)
   const deleteTest = db.prepare('DELETE FROM tests WHERE id = ? AND user_id = ?')
   const findTest = db.prepare('SELECT time_hundredths, origin FROM tests WHERE id = ? AND user_id = ?')
@@ -250,10 +255,13 @@ export function createSwimmingRoutes({
       sendJson(res, 200, { tests: listTests.all(user.id).map(publicTest) })
     },
 
-    // POST /api/tests  { distance, timeHundredths, date }
+    // POST /api/tests  { distance, timeHundredths, date, stroke?, poolLength? }
+    // (sem estilo: crawl; sem piscina: não informada)
     async createTest(req, res) {
       const user = requireUser(req)
-      const { distance, timeHundredths, date } = await readJson(req)
+      const { distance, timeHundredths, date, stroke = 'crawl', poolLength = null } = await readJson(req)
+      if (!TEST_STROKES.includes(stroke)) throw new HttpError(400, 'Escolha o estilo do teste.')
+      if (poolLength !== null && !TEST_POOLS.includes(poolLength)) throw new HttpError(400, 'Escolha a piscina do teste (25 ou 50 m).')
 
       if (!TEST_DISTANCES.includes(distance)) {
         throw new HttpError(400, `Escolha uma distância válida (${TEST_DISTANCES.join(', ')} m).`)
@@ -269,13 +277,18 @@ export function createSwimmingRoutes({
         throw new HttpError(400, 'Informe uma data válida, que não esteja no futuro.')
       }
 
-      const id = insertTest.run(user.id, distance, timeHundredths, date, new Date().toISOString())
+      const id = insertTest.run(user.id, distance, timeHundredths, date, new Date().toISOString(), stroke, poolLength)
         .lastInsertRowid
-      // Teste de 400 m: os treinos que ainda não foram feitos ganham os tempos novos (cd,
+      // Teste de 400 m de crawl: os treinos que ainda não foram feitos ganham os tempos novos (cd,
       // ritmo). Se ainda tem um teste planejado, o app pergunta se ele vai fazer.
-      const treinosAtualizados = distance === 400 ? onTimesChanged(user.id) : 0
-      const testePlanejado = distance === 400 ? plannedTest(user.id) : null
-      sendJson(res, 201, { test: { id: Number(id), distance, timeHundredths, date }, treinosAtualizados, testePlanejado })
+      const de400Crawl = distance === 400 && stroke === 'crawl'
+      const treinosAtualizados = de400Crawl ? onTimesChanged(user.id) : 0
+      const testePlanejado = de400Crawl ? plannedTest(user.id) : null
+      sendJson(res, 201, {
+        test: { id: Number(id), distance, timeHundredths, date, origin: 'teste', stroke, poolLength },
+        treinosAtualizados,
+        testePlanejado,
+      })
     },
 
     // DELETE /api/tests/:id

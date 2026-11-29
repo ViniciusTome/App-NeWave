@@ -152,7 +152,37 @@ function validateProfile(body) {
     injuries,
     reported400Hundredths: reported400,
     bestStroke: validateBestStroke(body),
+    otherTimes: validateOtherTimes(body.otherTimes),
   }
+}
+
+// Outros tempos da anamnese (DEC-L04 item 8), opcionais: as distâncias e estilos da tabela de
+// pontos do nível. Vários por distância (ex.: 200 m crawl e 200 m borboleta), um por distância e estilo.
+// (o 400 m de crawl é a pergunta principal; medley não tem 50 m; costas, peito e borboleta não têm 400 m)
+const OTHER_TIME_STROKES = ['crawl', 'costas', 'peito', 'borboleta', 'medley']
+export const OTHER_TIME_OPTIONS = {
+  50: ['crawl', 'costas', 'peito', 'borboleta'],
+  100: OTHER_TIME_STROKES,
+  200: OTHER_TIME_STROKES,
+  400: ['medley'],
+}
+function validateOtherTimes(lista) {
+  if (lista === undefined || lista === null) return null // (sem o campo: não mexe nos tempos)
+  if (!Array.isArray(lista) || lista.length > 15) throw new HttpError(400, 'Tempos inválidos.')
+  const vistos = new Set()
+  return lista.map((t) => {
+    const estilos = OTHER_TIME_OPTIONS[t?.distance]
+    if (!estilos) throw new HttpError(400, 'Informe tempos de 50, 100, 200 ou 400 m.')
+    if (!estilos.includes(t.stroke)) throw new HttpError(400, `Esse estilo não vale para os ${t.distance} m.`)
+    const chave = `${t.distance}|${t.stroke}`
+    if (vistos.has(chave)) throw new HttpError(400, `O tempo de ${t.distance} m ${t.stroke} apareceu duas vezes.`)
+    vistos.add(chave)
+    // De 30 centésimos por metro (15" nos 50 m) a 4,5 segundos por metro
+    if (!Number.isSafeInteger(t.hundredths) || t.hundredths < t.distance * 30 || t.hundredths > t.distance * 450) {
+      throw new HttpError(400, `Informe um tempo válido nos ${t.distance} m.`)
+    }
+    return { distance: t.distance, stroke: t.stroke, hundredths: t.hundredths }
+  })
 }
 
 // Melhor estilo: um dos estilos (borboleta, costas, peito) que o atleta marcou.
@@ -297,17 +327,34 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Teste de 400 m mais recente registrado pelo atleta
   // O tempo informado na anamnese também vai para a evolução dos tempos
   const insertAnamnesisTest = db.prepare(`
-    INSERT INTO tests (user_id, distance, time_hundredths, date, created_at, origin) VALUES (?, 400, ?, ?, ?, 'anamnese')
+    INSERT INTO tests (user_id, distance, time_hundredths, date, created_at, origin, pool_length) VALUES (?, 400, ?, ?, ?, 'anamnese', ?)
   `)
-  // O último teste de 400 m de verdade ("+ Teste"); e o último informado na anamnese
+  // O último teste de 400 m de crawl de verdade ("+ Teste"); e o último informado na anamnese
+  // (os tempos de treino vêm do 400 m de crawl)
   const latest400Test = db.prepare(`
     SELECT time_hundredths, date, origin FROM tests
-    WHERE user_id = ? AND distance = 400 AND (origin IS NULL OR origin <> 'anamnese') ORDER BY date DESC, id DESC LIMIT 1
+    WHERE user_id = ? AND distance = 400 AND stroke = 'crawl' AND (origin IS NULL OR origin <> 'anamnese') ORDER BY date DESC, id DESC LIMIT 1
   `)
   const latest400Informed = db.prepare(`
     SELECT time_hundredths, date FROM tests
-    WHERE user_id = ? AND distance = 400 AND origin = 'anamnese' ORDER BY date DESC, id DESC LIMIT 1
+    WHERE user_id = ? AND distance = 400 AND stroke = 'crawl' AND origin = 'anamnese' ORDER BY date DESC, id DESC LIMIT 1
   `)
+  // Os outros tempos informados na anamnese (50, 100 e 200 m, com o estilo: DEC-L04 item 8):
+  // o mais recente de cada distância
+  const insertInformedTime = db.prepare(`
+    INSERT INTO tests (user_id, distance, time_hundredths, date, created_at, origin, stroke, pool_length)
+    VALUES (?, ?, ?, ?, ?, 'anamnese', ?, ?)
+  `)
+  const latestInformed = db.prepare(`
+    SELECT distance, stroke, time_hundredths FROM tests
+    WHERE user_id = ? AND origin = 'anamnese' AND NOT (distance = 400 AND stroke = 'crawl') ORDER BY date, id
+  `)
+  // O mais recente de cada distância e estilo (ex.: 200 m crawl e 200 m borboleta)
+  const informedTimesOf = (userId) => {
+    const porProva = new Map()
+    for (const r of latestInformed.all(userId)) porProva.set(`${r.distance}|${r.stroke}`, { distance: r.distance, stroke: r.stroke, hundredths: r.time_hundredths })
+    return [...porProva.values()].sort((a, b) => a.distance - b.distance || OTHER_TIME_STROKES.indexOf(a.stroke) - OTHER_TIME_STROKES.indexOf(b.stroke))
+  }
 
   const listUpcomingCompetitions = db.prepare(`
     SELECT * FROM competitions WHERE user_id = ? AND date >= ? ORDER BY date, id LIMIT 100
@@ -444,7 +491,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const time400 = time400Of(userId, profile)
     // Tabela de tempos (A1, A2, A3 de cada distância), pelo teste de 400 m
     const tempos = time400 && rules ? timeTable(rules, time400.hundredths / 100) : null
-    return { profile, time400, level: profile ? computeLevel(profile, time400) : null, tempos }
+    return { profile, time400, level: profile ? computeLevel(profile, time400) : null, tempos, informedTimes: profile ? informedTimesOf(userId) : [] }
   }
 
   const countUpcomingGenerated = db.prepare(`
@@ -958,9 +1005,18 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         now,
         now,
       )
+      // Outros tempos (50, 100, 200 m): os novos ou mudados entram na evolução dos tempos,
+      // na piscina em que o atleta treina
+      if (profile.otherTimes) {
+        const atuais = informedTimesOf(user.id)
+        for (const t of profile.otherTimes) {
+          const igual = atuais.find((a) => a.distance === t.distance && a.stroke === t.stroke && a.hundredths === t.hundredths)
+          if (!igual) insertInformedTime.run(user.id, t.distance, t.hundredths, readToday(req), now, t.stroke, profile.poolLength)
+        }
+      }
       // Tempo novo nos 400 m: entra na evolução dos tempos e nos treinos já montados
       if (profile.reported400Hundredths && profile.reported400Hundredths !== antes) {
-        insertAnamnesisTest.run(user.id, profile.reported400Hundredths, readToday(req), now)
+        insertAnamnesisTest.run(user.id, profile.reported400Hundredths, readToday(req), now, profile.poolLength)
         refreshTimesFor(user.id, readToday(req))
       }
       sendJson(res, 200, profileResponse(user.id))

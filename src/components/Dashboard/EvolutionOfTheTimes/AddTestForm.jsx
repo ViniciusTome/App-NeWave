@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { api, notifyAthleteChanged, notifyTrainingsChanged } from '../../../services/api'
 import { todayIso } from '../../../utils/format'
+import { TEST_STROKES } from '../../../utils/athlete'
 import styles from './evolutionofthetimes.module.css'
 
 const DISTANCES = [25, 50, 100, 200, 400, 800, 1500]
+// (estilo e piscina do teste entram no cálculo do nível; os tempos de treino vêm do 400 m de crawl)
 
 // Formulário de "Registrar teste", mostrado dentro da janela flutuante.
-export const AddTestForm = ({ defaultDistance, onSaved }) => {
+export const AddTestForm = ({ defaultDistance, defaultStroke = 'crawl', defaultPool = 25, onSaved }) => {
     const [error, setError] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -30,6 +32,8 @@ export const AddTestForm = ({ defaultDistance, onSaved }) => {
                 method: 'POST',
                 body: {
                     distance: Number(form.get('distance')),
+                    stroke: form.get('stroke'),
+                    poolLength: Number(form.get('poolLength')),
                     timeHundredths,
                     date: form.get('date'),
                 },
@@ -53,6 +57,21 @@ export const AddTestForm = ({ defaultDistance, onSaved }) => {
                     {DISTANCES.map((d) => (
                         <option key={d} value={d}>{d} metros</option>
                     ))}
+                </select>
+            </label>
+
+            <label className={styles.field}>
+                <span>Estilo</span>
+                <select name='stroke' defaultValue={defaultStroke} className={styles.control}>
+                    {TEST_STROKES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+            </label>
+
+            <label className={styles.field}>
+                <span>Piscina</span>
+                <select name='poolLength' defaultValue={defaultPool} className={styles.control}>
+                    <option value={25}>25 metros</option>
+                    <option value={50}>50 metros</option>
                 </select>
             </label>
 
