@@ -430,6 +430,7 @@ export function createApp({
     ['POST', '/api/trainings/:id/complete', swimming.completeTraining],
     ['GET', '/api/athlete-profile', athlete.getProfile],
     ['PUT', '/api/athlete-profile', athlete.saveProfile],
+    ['POST', '/api/athlete-profile/parq', athlete.answerParq],
     ['GET', '/api/competitions', athlete.getCompetitions],
     ['POST', '/api/competitions', athlete.createCompetition],
     ['PATCH', '/api/competitions/:id', athlete.updateCompetitionPriority],

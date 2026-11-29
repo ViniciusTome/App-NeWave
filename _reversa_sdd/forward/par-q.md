@@ -28,5 +28,5 @@
 | Etapa | Conteúdo | Muda treino/tela? |
 |---|---|---|
 | 1 | Sem data de nascimento; declaração de 18 anos ou mais no cadastro (senha e Google) (P1, P2) | tela · feita (PR aguardando teste do usuário) |
-| 2 | PAR-Q no "Gerar treinos" (competição), anual, com consentimento e recomendação médica; lembrete anual (P3, P5) | tela |
-| 3 | Velocidade do avançado com "sim" liberada aos poucos (P4) | treino |
+| 2 | PAR-Q no "Gerar treinos" (competição), anual, com consentimento e recomendação médica; lembrete anual (P3, P5) | tela · feita (mesmo PR) |
+| 3 | Velocidade do avançado com "sim" liberada aos poucos (P4) | treino · feita (mesmo PR) |

@@ -70,8 +70,15 @@ const sampleProfile = {
   bestStroke: 'peito',
 }
 
-const saveProfile = (cookie, body = sampleProfile) =>
-  api('/api/athlete-profile', { method: 'PUT', body, cookie })
+// (salva a anamnese e responde o PAR-Q, todo "não", para poder gerar treinos para competição;
+// o teste do PAR-Q usa a rota direto)
+const NAO_PARQ = [false, false, false, false, false, false, false]
+const saveProfile = async (cookie, body = sampleProfile) => {
+  const res = await api('/api/athlete-profile', { method: 'PUT', body, cookie })
+  if (res.status !== 200) return res
+  const parq = await api('/api/athlete-profile/parq', { method: 'POST', body: { respostas: NAO_PARQ }, cookie })
+  return { ...res, body: parq.body }
+}
 
 const sampleCompetition = {
   name: 'Troféu Estadual',
@@ -104,7 +111,7 @@ test('antes de responder, a anamnese vem vazia', async () => {
   const cookie = await userFor('semAnamnese')
   const res = await api('/api/athlete-profile', { cookie })
   assert.equal(res.status, 200)
-  assert.deepEqual(res.body, { profile: null, time400: null, trainingTime400: null, level: null, tempos: null, informedTimes: [] })
+  assert.deepEqual(res.body, { profile: null, time400: null, trainingTime400: null, level: null, tempos: null, informedTimes: [], parq: null })
 })
 
 test('anamnese com os tempos de 50, 100 e 200 m (com o estilo): entram na evolução dos tempos', async () => {
@@ -1156,6 +1163,45 @@ test('readaptação (DEC-L21): começa na volta, termina com 3 treinos seguidos 
   const faltas = await nivel()
   assert.equal(faltas.returning, true)
   assert.equal(faltas.readaptacao.motivo, 'faltas')
+  db.close()
+})
+
+test('PAR-Q (DEC-L37): só para competição, anual, guarda só se houve "sim" e a data; avançado com "sim" começa sem velocidade', async () => {
+  const cookie = await userFor('periodizacao') // (o limite de cadastros por hora: reaproveita um usuário)
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  const hoje = daysFromToday(0)
+  await api('/api/athlete-profile', { method: 'PUT', cookie, body: { ...sampleProfile, swimmingSince: 'mais_5a', continuousDistance: 'mais_2000', reported400Hundredths: 30000 } })
+  db.prepare('UPDATE athlete_profiles SET parq_yes = NULL, parq_date = NULL WHERE user_id = ?').run(user.id)
+  const criada = await api('/api/competitions', { method: 'POST', cookie, body: { ...sampleCompetition, priority: 'C' } })
+  assert.equal(criada.status, 201, JSON.stringify(criada.body))
+  const { competition } = criada.body
+  // Competição sem o PAR-Q: não gera
+  const sem = await api(`/api/preparations?today=${hoje}`, { method: 'POST', cookie, body: { goal: 'competir', competitionId: competition.id } })
+  assert.equal(sem.status, 409)
+  assert.equal(sem.body.code, 'PARQ')
+  // Saúde e condicionamento não pedem
+  assert.equal((await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })).status, 201)
+  // Respostas inválidas
+  assert.equal((await api('/api/athlete-profile/parq', { method: 'POST', cookie, body: { respostas: [true, false] } })).status, 400)
+  // Um "sim": guarda só que houve "sim" e a data
+  const resp = (await api(`/api/athlete-profile/parq?today=${hoje}`, { method: 'POST', cookie, body: { respostas: [false, false, true, false, false, false, false] } })).body
+  assert.deepEqual([resp.parq.sim, resp.parq.data, resp.parq.emDia], [true, hoje, true])
+  assert.deepEqual({ ...db.prepare('SELECT parq_yes, parq_date FROM athlete_profiles WHERE user_id = ?').get(user.id) }, { parq_yes: 1, parq_date: hoje })
+  // Depois de 1 ano: vence e pede de novo
+  db.prepare('UPDATE athlete_profiles SET parq_date = ? WHERE user_id = ?').run(daysFromToday(-366), user.id)
+  assert.equal((await api('/api/athlete-profile', { cookie })).body.parq.emDia, false)
+  assert.equal((await api(`/api/preparations?today=${hoje}`, { method: 'POST', cookie, body: { goal: 'competir', competitionId: competition.id } })).body.code, 'PARQ')
+  // Respondido de novo: gera. Avançado começando agora (1ª periodização) com "sim": 2 semanas sem velocidade
+  await api(`/api/athlete-profile/parq?today=${hoje}`, { method: 'POST', cookie, body: { respostas: [false, false, true, false, false, false, false] } })
+  db.prepare('DELETE FROM preparations WHERE user_id = ?').run(user.id)
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  assert.equal((await api(`/api/preparations?today=${hoje}`, { method: 'POST', cookie, body: { goal: 'competir', competitionId: competition.id } })).status, 201)
+  const gerados = (await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })).body.trainings
+  const temVelocidade = (t) => t.partes.some((p) => p.parte === 'velocidade')
+  assert.ok(gerados.filter((t) => t.date < daysFromToday(14)).every((t) => !temVelocidade(t)), 'sem velocidade nas 2 primeiras semanas')
+  assert.ok(gerados.filter((t) => t.date >= daysFromToday(28)).some(temVelocidade), 'velocidade normal depois de 4 semanas')
   db.close()
 })
 

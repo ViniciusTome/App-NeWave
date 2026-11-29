@@ -62,6 +62,8 @@ async function atleta(base, i) {
             equipment: ['pe_de_pato', 'palmar', 'pull_buoy'], injuries: '', reported400Hundredths: tempo,
         },
     })
+    // PAR-Q (competição): todo "não"
+    await api('/api/athlete-profile/parq', { method: 'POST', cookie, body: { respostas: [false, false, false, false, false, false, false] } })
     confere('Anamnese salva e nível calculado', perfil.status === 200 && perfil.body.level?.level === nivel,
         `${quem}: ${perfil.status} ${perfil.body?.level?.level}`)
 

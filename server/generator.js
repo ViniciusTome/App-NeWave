@@ -392,6 +392,27 @@ export function borboletaLongaLiberada(rules, athlete, historico = []) {
     return liberada
 }
 
+// Avançado começando agora com algum "sim" no PAR-Q (DEC-L37 item 4; números do usuário): sem
+// velocidade nas 2 primeiras semanas da 1ª periodização, metade nas 2 seguintes e depois normal;
+// cada bloco de 2 semanas só avança sem nota pesada. `athlete.velocidadeAosPoucos` = início
+// (data). Devolve o fator da velocidade (0, 0,5 ou 1).
+export function speedFactor(rules, athlete, date, historico = []) {
+    const cfg = rules.parq?.velocidadeAosPoucos
+    const inicio = athlete.velocidadeAosPoucos
+    if (!cfg || !inicio || athlete.level !== 'avancado' || date < inicio) return 1
+    const pesado = rules.feedback?.pesadoAPartirDe?.[athlete.level] ?? rules.feedback?.pesadoAPartirDe?.padrao ?? 8
+    const dias = cfg.semanasPorPasso * 7
+    let passo = 0
+    for (let b = 0; ; b++) {
+        const de = addDays(inicio, b * dias)
+        const ate = addDays(inicio, (b + 1) * dias)
+        if (ate > date) break
+        const pesada = historico.some((t) => t.date >= de && t.date < ate && Number.isInteger(t.difficulty) && t.difficulty >= pesado)
+        if (!pesada) passo++
+    }
+    return cfg.fatores[Math.min(passo, cfg.fatores.length - 1)]
+}
+
 // O treino tem borboleta inteira acima de 100 m na principal?
 function temBorboletaLonga(rules, montagem) {
     const max = rules.borboleta?.maiorRepeticaoNaPrincipal ?? 100
@@ -1144,8 +1165,10 @@ let saudePadrao = null
 const saudeDoApp = () => (saudePadrao ??= loadSaude())
 
 function buildTraining({ rules, library, athlete, pace, random, recentes, proibidas = [], bloqueadas, fatorPrincipal = 1, tecnica = null, estadoTecnica = null, focoDoEstilo = null }) {
-    const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve)
+    // (avançado com "sim" no PAR-Q na 1ª periodização: velocidade aos poucos, `athlete.fatorDaVelocidade`)
+    const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve) || athlete.fatorDaVelocidade === 0
     let estrutura = partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => !leve || p !== 'velocidade')
+    const pesoDa = (p) => (TEMPO_DAS_PARTES[p] ?? 0) * (p === 'velocidade' ? athlete.fatorDaVelocidade ?? 1 : 1)
     // Com o nado contínuo (série de teste), ele fica no lugar da 2ª série principal
     if (athlete.serieDeTeste) {
         const primeira = estrutura.indexOf('principal')
@@ -1155,7 +1178,7 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     // Tempo morto: a troca de uma parte para a outra (1' cada; a hidratação já é parada)
     const trocas = Math.max(0, estrutura.filter((p) => !pauseOf(rules, p)).length - 1 + (athlete.serieDeTeste ? 1 : 0))
     const segundosLivres = (athlete.sessionMinutes - pausas.reduce((s, p) => s + p.minutos, 0)) * 60 - trocas * tempoMorto(rules)
-    const somaPesos = estrutura.filter((p) => !pauseOf(rules, p)).reduce((s, p) => s + (TEMPO_DAS_PARTES[p] ?? 0), 0)
+    const somaPesos = estrutura.filter((p) => !pauseOf(rules, p)).reduce((s, p) => s + pesoDa(p), 0)
     const principais = estrutura.filter((p) => p === 'principal').length
 
     const escolhas = new Map() // posição na estrutura -> escolha
@@ -1188,7 +1211,7 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     let usado = 0
     estrutura.forEach((parte, i) => {
         if (parte === 'principal' || pauseOf(rules, parte)) return
-        const escolha = escolher(i, (segundosLivres * (TEMPO_DAS_PARTES[parte] ?? 0)) / somaPesos)
+        const escolha = escolher(i, (segundosLivres * pesoDa(parte)) / somaPesos)
         if (escolha) usado += escolha.segundos
         // Técnica no aquecimento e no solto depois da velocidade (técnica cansado)
         const comTecnica = parte === parteComTecnica && (parte === 'aquecimento' || estrutura[i - 1] === 'velocidade')
@@ -2328,7 +2351,8 @@ export function generateTrainings({
         const doGeral = testeSemTempo || testeNaTransicao
             ? buildTestTraining({ rules, library, athlete: doDia, pace, random, recentes })
             : buildTraining({
-                rules: rulesVoltando(rules, athlete, date, historico), library, athlete: doDia, pace, random, recentes, proibidas, bloqueadas,
+                rules: rulesVoltando(rules, athlete, date, historico), library, athlete: { ...doDia, fatorDaVelocidade: speedFactor(rules, athlete, date, historico) },
+                pace, random, recentes, proibidas, bloqueadas,
                 fatorPrincipal, tecnica, estadoTecnica, focoDoEstilo: deSaude ? null : focoDoDia,
             })
         // Específico da prova: na Transição e na Realização, a série principal é a da prova

@@ -174,6 +174,7 @@ A API fica em `server/` e guarda os dados em um banco SQLite (`server/data/newav
 | `POST /api/trainings/:id/complete` | Marca um treino agendado como concluído (`difficulty` 1 a 10, `reason`, e `nonstop` true/false quando o treino tem o nado contínuo) |
 | `GET /api/athlete-profile` | Anamnese do atleta (ou `null`), tempo nos 400 m e nível calculado |
 | `PUT /api/athlete-profile` | Salva ou atualiza a anamnese (com `otherTimes`: outros tempos opcionais, cada um com a distância e o estilo; vários por distância, um por distância e estilo) |
+| `POST /api/athlete-profile/parq` | PAR-Q (`respostas`: 7 x true/false). Guarda só se houve algum "sim" e a data; vale 1 ano. Preparação para competição sem o PAR-Q em dia: 409 `PARQ` |
 | `GET /api/competitions?today=AAAA-MM-DD` | Calendário: competições de hoje em diante |
 | `POST /api/competitions` | Cadastra competição (`name`, `date`, `modality`, `events` = `[{ distance, stroke, goalHundredths? }]` (a 1ª é a principal; ou uma só com `distance`, `stroke`, `goalHundredths`), `priority` A/B/C) |
 | `GET /api/preparations/current?today=AAAA-MM-DD` | Preparação atual (objetivo, prova alvo, `model` e se o Específico pode: `especifico`) |

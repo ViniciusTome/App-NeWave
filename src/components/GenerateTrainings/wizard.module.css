@@ -427,3 +427,41 @@
     color: #1d6fb8;
     cursor: pointer;
 }
+
+.parq {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 12px 0 16px 18px;
+    color: #0b2f57;
+    font-size: 14px;
+}
+
+.parq li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.parqRespostas {
+    display: flex;
+    gap: 8px;
+}
+
+.parqRespostas button {
+    font: inherit;
+    font-size: 14px;
+    min-width: 64px;
+    padding: 6px 14px;
+    border: 1px solid #1d6fb8;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1d6fb8;
+    cursor: pointer;
+}
+
+.parqRespostas button[aria-pressed='true'] {
+    background: #1d6fb8;
+    color: #ffffff;
+    font-weight: 700;
+}

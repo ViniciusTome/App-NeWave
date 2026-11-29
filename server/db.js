@@ -222,6 +222,9 @@ export function openDatabase(path) {
   if (!profileColsAgora.includes('recent_break_date')) {
     db.exec('ALTER TABLE athlete_profiles ADD COLUMN recent_break_date TEXT')
   }
+  // PAR-Q (DEC-L37 itens 4 e 5): só se houve algum "sim" e a data da resposta (nunca cada resposta)
+  if (!profileColsAgora.includes('parq_yes')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN parq_yes INTEGER')
+  if (!profileColsAgora.includes('parq_date')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN parq_date TEXT')
   // Fim da readaptação (DEC-L21 item 3): a data em que o app viu que ela terminou
   if (!profileColsAgora.includes('readaptation_end_date')) {
     db.exec('ALTER TABLE athlete_profiles ADD COLUMN readaptation_end_date TEXT')
