@@ -3,12 +3,15 @@ import { ChoiceGroup } from '../ChoiceGroup'
 import { api, notifyAthleteChanged, notifyTrainingsChanged } from '../../services/api'
 import {
     CONTINUOUS_DISTANCE, EQUIPMENT, POOL_LENGTH, RECENT_BREAK, SESSION_MINUTES,
-    MEDLEY, STROKES, STROKES_WITH_MEDLEY, SWIMMING_SINCE, WEEK_DAYS, labelOf, labelsOf,
+    MEDLEY, STROKES, STROKES_WITH_MEDLEY, SWIMMING_SINCE, TEST_STROKES, WEEK_DAYS, labelOf, labelsOf,
 } from '../../utils/athlete'
 import { formatDate, formatSwimTime, todayIso } from '../../utils/format'
 import styles from './wizard.module.css'
 
 const YES_NO = [{ value: false, label: 'Não' }, { value: true, label: 'Sim' }]
+// Outros tempos (opcionais, DEC-L04): entram no nível; os tempos de treino vêm do 400 m de crawl
+const OUTRAS_DISTANCIAS = [50, 100, 200]
+const ESTILOS_DO_TEMPO = TEST_STROKES
 
 // '5', '32,45' -> 33245 centésimos (ou null se não der para entender)
 function parseTime(minutes, seconds) {
@@ -45,7 +48,7 @@ const MUDAM_O_TREINO = [
 // a pergunta do tempo nos 400 m não aparece.
 // `avisarSeMudarOTreino` (no Perfil): antes de salvar uma mudança que muda os treinos, avisa
 // que os treinos ainda não feitos serão refeitos; confirmando, salva e refaz.
-export const AnamnesisForm = ({ profile, time400, onSaved, onCancel, cancelLabel = 'Cancelar', avisarSeMudarOTreino = false }) => {
+export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, onCancel, cancelLabel = 'Cancelar', avisarSeMudarOTreino = false }) => {
     const [answers, setAnswers] = useState(() => ({
         swimmingSince: profile?.swimmingSince ?? null,
         recentBreak: profile?.recentBreak ?? null,
@@ -60,7 +63,20 @@ export const AnamnesisForm = ({ profile, time400, onSaved, onCancel, cancelLabel
         injuries: profile?.injuries ?? '',
         neverTested: profile ? profile.reported400Hundredths === null : false,
         ...splitTime(profile?.reported400Hundredths),
+        // { 50: { minutes, seconds, stroke }, ... }
+        outros: Object.fromEntries(OUTRAS_DISTANCIAS.map((d) => {
+            const t = informedTimes.find((x) => x.distance === d)
+            return [d, { ...splitTime(t?.hundredths), stroke: t?.stroke ?? 'crawl' }]
+        })),
     }))
+    const setOutro = (d, campo) => (value) => {
+        setAnswers((current) => ({ ...current, outros: { ...current.outros, [d]: { ...current.outros[d], [campo]: value } } }))
+        setError('')
+    }
+    // Os outros tempos preenchidos (vazio = não informou; incompleto = erro)
+    const outrosTempos = () => OUTRAS_DISTANCIAS
+        .filter((d) => answers.outros[d].minutes !== '' || answers.outros[d].seconds !== '')
+        .map((d) => ({ distance: d, stroke: answers.outros[d].stroke, hundredths: parseTime(answers.outros[d].minutes || '0', answers.outros[d].seconds) }))
     const [step, setStep] = useState(0)
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
@@ -177,12 +193,41 @@ export const AnamnesisForm = ({ profile, time400, onSaved, onCancel, cancelLabel
         },
     ]
 
-    if (!hasTestTime) {
+    const outrosCampos = (
+        <>
+            <p className={`${styles.question} ${styles.outrosTitulo}`}>Tem tempo em outras distâncias? <span className={styles.hint}>(opcional)</span></p>
+            <p className={styles.hint}>Em qualquer estilo. Eles ajudam a calcular o seu nível.</p>
+            {OUTRAS_DISTANCIAS.map((d) => (
+                <div key={d} className={`${styles.timeRow} ${styles.timeRowCompact}`}>
+                    <span className={styles.timeLabel}>{d} m</span>
+                    <label className={styles.timeField}>
+                        <input inputMode='numeric' value={answers.outros[d].minutes} onChange={(e) => setOutro(d, 'minutes')(e.target.value)}
+                            aria-label={`${d} m: minutos`} placeholder='0' />
+                        <span>min</span>
+                    </label>
+                    <label className={styles.timeField}>
+                        <input inputMode='decimal' value={answers.outros[d].seconds} onChange={(e) => setOutro(d, 'seconds')(e.target.value)}
+                            aria-label={`${d} m: segundos`} placeholder='45,20' />
+                        <span>s</span>
+                    </label>
+                    <select className={styles.timeStroke} value={answers.outros[d].stroke} aria-label={`${d} m: estilo`}
+                        onChange={(e) => setOutro(d, 'stroke')(e.target.value)}>
+                        {ESTILOS_DO_TEMPO.filter(([v]) => v !== 'medley' || d !== 50).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                </div>
+            ))}
+        </>
+    )
+    const outrosOk = () => (outrosTempos().some((t) => t.hundredths === null) ? 'Confira os outros tempos (minutos e segundos).' : '')
+
+    if (hasTestTime) {
+        steps.push({ title: 'Outros tempos', check: outrosOk, fields: outrosCampos })
+    } else {
         steps.push({
-            title: 'Tempo nos 400 m',
+            title: 'Seus tempos',
             check: () =>
                 answers.neverTested || parseTime(answers.minutes, answers.seconds) !== null
-                    ? '' : 'Informe o tempo (minutos e segundos) ou marque que nunca fez o teste.',
+                    ? outrosOk() : 'Informe o tempo (minutos e segundos) ou marque que nunca fez o teste.',
             fields: (
                 <>
                     <p className={styles.question}>Qual o seu tempo mais recente nos 400 m livre?</p>
@@ -206,6 +251,7 @@ export const AnamnesisForm = ({ profile, time400, onSaved, onCancel, cancelLabel
                             onChange={(e) => set('neverTested')(e.target.checked)} />
                         Nunca fiz o teste (o primeiro treino pode ser o próprio teste)
                     </label>
+                    {outrosCampos}
                 </>
             ),
         })
@@ -255,6 +301,7 @@ export const AnamnesisForm = ({ profile, time400, onSaved, onCancel, cancelLabel
                     reported400Hundredths: hasTestTime
                         ? (profile?.reported400Hundredths ?? null)
                         : answers.neverTested ? null : parseTime(answers.minutes, answers.seconds),
+                    otherTimes: outrosTempos(),
                 },
             })
             // Confirmou o aviso: os treinos ainda não feitos são refeitos com as respostas novas

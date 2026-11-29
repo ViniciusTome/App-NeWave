@@ -166,14 +166,14 @@ A API fica em `server/` e guarda os dados em um banco SQLite (`server/data/newav
 | `POST /api/auth/forgot-password` | Pede o link para criar nova senha (`email`) |
 | `POST /api/auth/reset-password` | Troca a senha usando o link (`token`, `password`) |
 | `GET /api/tests` | Testes de tempo do usuário logado |
-| `POST /api/tests` | Registra um teste (`distance`, `timeHundredths`, `date`) |
+| `POST /api/tests` | Registra um teste (`distance`, `timeHundredths`, `date`; opcionais `stroke`: crawl, costas, peito, borboleta ou medley, e `poolLength`: 25 ou 50). Os tempos de treino vêm do 400 m de crawl |
 | `DELETE /api/tests/:id` | Apaga um teste |
 | `GET /api/trainings?limit=10&today=AAAA-MM-DD` | Histórico: treinos concluídos e os que passaram da data (`completed: false`), do mais recente |
 | `GET /api/trainings/upcoming?today=AAAA-MM-DD` | Próximos treinos (de hoje em diante, não concluídos), do mais próximo |
 | `POST /api/trainings` | Registra um treino realizado (`date` até hoje, `title`, `warmUp`, `speed`, `mainSeries`, `release`, `notes`). Treino agendado só vem do gerador |
 | `POST /api/trainings/:id/complete` | Marca um treino agendado como concluído (`difficulty` 1 a 10, `reason`, e `nonstop` true/false quando o treino tem o nado contínuo) |
 | `GET /api/athlete-profile` | Anamnese do atleta (ou `null`), tempo nos 400 m e nível calculado |
-| `PUT /api/athlete-profile` | Salva ou atualiza a anamnese |
+| `PUT /api/athlete-profile` | Salva ou atualiza a anamnese (com `otherTimes`: tempos de 50, 100 e 200 m, cada um com o estilo, opcionais) |
 | `GET /api/competitions?today=AAAA-MM-DD` | Calendário: competições de hoje em diante |
 | `POST /api/competitions` | Cadastra competição (`name`, `date`, `modality`, `events` = `[{ distance, stroke, goalHundredths? }]` (a 1ª é a principal; ou uma só com `distance`, `stroke`, `goalHundredths`), `priority` A/B/C) |
 | `GET /api/preparations/current?today=AAAA-MM-DD` | Preparação atual (objetivo, prova alvo, `model` e se o Específico pode: `especifico`) |

@@ -221,6 +221,7 @@ export const GenerateTrainings = ({ onClose }) => {
                 <AnamnesisForm
                     profile={athlete.profile}
                     time400={athlete.time400}
+                    informedTimes={athlete.informedTimes}
                     cancelLabel={firstTime ? 'Agora não' : 'Cancelar'}
                     onCancel={firstTime ? onClose : () => setPhase('resumo')}
                     onSaved={(data) => {

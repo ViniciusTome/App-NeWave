@@ -3,9 +3,17 @@ import { Modal } from '../../Modal'
 import { api, ATHLETE_CHANGED, notifyAthleteChanged, notifyTrainingsChanged } from '../../../services/api'
 import { formatDate, formatSecondsDiff, formatSwimTime } from '../../../utils/format'
 import { AddTestForm } from './AddTestForm'
+import { TEST_STROKES } from '../../../utils/athlete'
 import { Stopwatch } from '../../Clock/Stopwatch'
 import { TimesChart } from './TimesChart'
 import styles from './evolutionofthetimes.module.css'
+
+// Cada gráfico é uma distância num estilo (ex.: "100 m" de crawl, "100 m costas")
+const chave = (t) => `${t.distance}|${t.stroke ?? 'crawl'}`
+const nomeDaChave = (k) => {
+    const [d, stroke] = k.split('|')
+    return stroke === 'crawl' ? `${d} m` : `${d} m ${TEST_STROKES.find(([v]) => v === stroke)?.[1].toLowerCase() ?? stroke}`
+}
 
 export const EvolutionOfTheTimes = () => {
     const [tests, setTests] = useState(null) // null = carregando
@@ -32,11 +40,13 @@ export const EvolutionOfTheTimes = () => {
     }, [])
 
     const allTests = tests ?? []
-    const distances = [...new Set(allTests.map((t) => t.distance))].sort((a, b) => a - b)
-    // Sem escolha: mostra a distância do teste mais recente
+    const ordemDoEstilo = (k) => TEST_STROKES.findIndex(([v]) => v === k.split('|')[1])
+    const distances = [...new Set(allTests.map(chave))]
+        .sort((a, b) => ordemDoEstilo(a) - ordemDoEstilo(b) || Number(a.split('|')[0]) - Number(b.split('|')[0]))
+    // Sem escolha: mostra a distância (e o estilo) do teste mais recente
     const latest = allTests.reduce((a, b) => (b.date >= a.date ? b : a), allTests[0])
-    const distance = distances.includes(chosenDistance) ? chosenDistance : latest?.distance
-    const shown = allTests.filter((t) => t.distance === distance)
+    const distance = distances.includes(chosenDistance) ? chosenDistance : latest && chave(latest)
+    const shown = allTests.filter((t) => chave(t) === distance)
 
     const best = shown.length ? Math.min(...shown.map((t) => t.timeHundredths)) : null
     const change = shown.length > 1 ? shown.at(-1).timeHundredths - shown[0].timeHundredths : 0
@@ -67,7 +77,7 @@ export const EvolutionOfTheTimes = () => {
         setTests((current) =>
             [...(current ?? []), test].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id),
         )
-        setChosenDistance(test.distance)
+        setChosenDistance(chave(test))
         setPlannedTest(testePlanejado ?? null)
         setOpenModal(testePlanejado ? 'testePlanejado' : null)
     }
@@ -129,7 +139,7 @@ export const EvolutionOfTheTimes = () => {
                                     aria-pressed={d === distance}
                                     onClick={() => setChosenDistance(d)}
                                 >
-                                    {d} m
+                                    {nomeDaChave(d)}
                                 </button>
                             ))}
                         </div>
@@ -137,7 +147,7 @@ export const EvolutionOfTheTimes = () => {
 
                     <div className={styles.summary}>
                         <span>
-                            Melhor ({distance} m): <strong>{formatSwimTime(best)}</strong>
+                            Melhor ({nomeDaChave(distance)}): <strong>{formatSwimTime(best)}</strong>
                         </span>
                         {change !== 0 && (
                             <span className={change < 0 ? styles.better : styles.worse}>
@@ -164,7 +174,8 @@ export const EvolutionOfTheTimes = () => {
             )}
 
             <Modal open={openModal === 'add'} onClose={() => closeModal('add')} title='Registrar teste'>
-                <AddTestForm defaultDistance={distance} onSaved={handleSaved} />
+                <AddTestForm defaultDistance={distance ? Number(distance.split('|')[0]) : 400}
+                    defaultStroke={distance ? distance.split('|')[1] : 'crawl'} onSaved={handleSaved} />
             </Modal>
 
             <Modal open={openModal === 'testePlanejado'} onClose={() => closeModal('testePlanejado')} title='Teste de 400 m planejado'>
@@ -202,7 +213,7 @@ export const EvolutionOfTheTimes = () => {
                             {[...allTests].reverse().map((t) => (
                                 <tr key={t.id}>
                                     <td>{formatDate(t.date)}</td>
-                                    <td>{t.distance} m</td>
+                                    <td>{nomeDaChave(chave(t))}{t.poolLength === 50 && ' (piscina 50)'}</td>
                                     <td>
                                         {formatSwimTime(t.timeHundredths)}
                                         {t.origin === 'anamnese' && <span className={styles.origin}> (anamnese)</span>}
@@ -224,7 +235,7 @@ export const EvolutionOfTheTimes = () => {
                     onClose={() => setOpenModal(plannedTest ? 'testePlanejado' : null)}
                     onSaved={(test, testePlanejado) => {
                         setTests((current) => [...(current ?? []), test].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id))
-                        setChosenDistance(test.distance)
+                        setChosenDistance(chave(test))
                         setPlannedTest(testePlanejado ?? null)
                     }}
                 />

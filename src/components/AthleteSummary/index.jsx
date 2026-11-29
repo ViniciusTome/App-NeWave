@@ -131,6 +131,7 @@ export const AthleteSummary = () => {
                     avisarSeMudarOTreino
                     profile={athlete.profile}
                     time400={athlete.time400}
+                    informedTimes={athlete.informedTimes}
                     onCancel={() => setEditing(false)}
                     onSaved={() => {
                         setEditing(false)

@@ -96,6 +96,7 @@
 
 .timeRow {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 12px;
 }
@@ -360,4 +361,40 @@
 .warningList {
     margin: 0;
     padding-left: 18px;
+}
+
+.timeLabel {
+    align-self: center;
+    min-width: 48px;
+    font-weight: 600;
+    color: #0b2f57;
+}
+
+.timeStroke {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px;
+    border: 1px solid #b9d6ee;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #0b2f57;
+}
+
+.outrosTitulo {
+    margin-top: 18px;
+}
+
+.timeRowCompact {
+    flex-wrap: nowrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.timeRowCompact .timeField input {
+    width: 64px;
+    padding: 8px;
+}
+
+.timeRowCompact .timeLabel {
+    min-width: 44px;
 }
