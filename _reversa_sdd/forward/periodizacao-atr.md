@@ -51,13 +51,19 @@
 
 | Etapa | Conteúdo | Muda treino/tela? |
 |---|---|---|
-| 1 | Nova montagem das etapas (R1 a R4, R6 a R8), com testes usando os exemplos da decisão (20 e 52 semanas; 121, 59, 57, 53, 50, 45, 30 dias) | treino |
-| 2 | Recuperação com velocidade curta (R5) e +10" do A1 só nos casos certos (R9) | treino |
+| 1 | Nova montagem das etapas (R1 a R4, R6 a R8), com testes usando os exemplos da decisão (20 e 52 semanas; 121, 59, 57, 53, 50, 45, 30 dias) | treino · feita (PR aguardando teste do usuário) |
+| 2 | Recuperação com velocidade curta (R5) e +10" do A1 só nos casos certos (R9) | treino · feita (mesmo PR da Etapa 1) |
 | 3 | Volume da etapa no treino todo, pela divisão 50/25/12,5/12,5 (R10), e Realização até ~50% (R1) | treino |
 | 4 | Continuar × nova preparação no "Gerar treinos" e no "Tornar prova alvo" (R11) | treino e tela |
 | 5 | Fechamento: estresse e DV marcadas em `decisions.md` | — |
 
-## Perguntas para o usuário
+## Respostas do usuário (2026-11-29)
+
+- **Subníveis, readaptação e PAR-Q:** implementados antes, como pré-requisitos (`forward/niveis-e-subniveis.md`, `readaptacao.md`, `par-q.md`).
+- **Sobra que forma um ciclo novo (L20.5):** a Transição encolhe (21 → 14 → 7) até a Acumulação da frente ter pelo menos **14 dias**; o que faltar para 21 vem da Acumulação seguinte (a mais próxima), como nos exemplos de 121 dias e 52 semanas.
+- **Bagagem (R8):** 2 periodizações completas no app; na última, **média das notas menor ou igual a 8**; e nenhuma parada de mais de 2 semanas desde então.
+
+## Perguntas para o usuário (registro)
 
 1. **Subníveis ainda não existem** (Iniciante 1/2, Intermediário 1/2/3, Avançado 1/2, Elite: DEC-L04, tema 4).
    Até lá, proposta: iniciante = Iniciante 1–2; intermediário = Intermediário 1–2; avançado = Avançado.

@@ -732,6 +732,29 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       motivo: desde === pelasFaltas ? 'faltas' : 'anamnese',
     }
   }
+  // Bagagem (DEC-L20 L20.7; critério do usuário): pelo menos 2 periodizações completas no app
+  // (com treinos feitos na Acumulação, na Transição e na Realização), a última com média das
+  // notas até 8, e sem parada longa desde então (gatilho de readaptação ou resposta de parada)
+  const pastCompetitivePreparations = db.prepare(`
+    SELECT p.id, c.date FROM preparations p JOIN competitions c ON c.id = p.competition_id
+    WHERE p.user_id = ? AND p.goal = 'competir' AND c.date < ? ORDER BY c.date
+  `)
+  const donePlansOf = db.prepare('SELECT plan, difficulty FROM trainings WHERE user_id = ? AND preparation_id = ? AND completed_at IS NOT NULL')
+  function bagagemDe(userId, today) {
+    const completas = pastCompetitivePreparations.all(userId, today).filter((p) => {
+      const fases = new Set(donePlansOf.all(userId, p.id).map((t) => parsePlan(t.plan)?.fase).filter(Boolean))
+      return ['acumulacao', 'transicao', 'realizacao'].every((f) => fases.has(f))
+    })
+    if (completas.length < 2) return false
+    const ultima = completas.at(-1)
+    const notas = donePlansOf.all(userId, ultima.id).map((t) => t.difficulty).filter(Number.isInteger)
+    if (notas.length === 0 || notas.reduce((a, b) => a + b, 0) / notas.length > 8) return false
+    const row = readaptationRow.get(userId)
+    const parouDepois = (row?.readaptation_trigger_date && row.readaptation_trigger_date > ultima.date) ||
+      (breakStartsReadaptation(row?.recent_break) && (row?.recent_break_date ?? '') > ultima.date)
+    return !parouDepois
+  }
+
   // Início da volta dos estilos: a resposta da anamnese (1 mês ou mais parado); conta do 1º
   // treino feito depois dela (sem treino feito ainda: da data da resposta)
   const voltaDosEstilosDe = (userId) => {
@@ -998,6 +1021,16 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // Volta de 1 mês ou mais parado (DEC-L21 item 5): borboleta, costas e peito começam curtos,
         // contando do 1º treino depois da volta
         voltaDosEstilos: voltaDosEstilosDe(userId),
+        // +10" na Acumulação (DEC-L20 L20.8 + DEC-L21): no 1º A1 da 1ª periodização, da volta de mais
+        // de 6 meses, de quem tem problema de saúde e do Iniciante 1 e 2; em toda Acumulação na readaptação
+        maisDez: {
+          primeiroA1: countPreparations.get(userId).total <= 1 || ['6m_1a', '1_2a', 'mais_2a', 'mais_6m'].includes(profile.recentBreak) ||
+            Boolean(profile.injuries) || Boolean(profile.parq?.sim) || ['iniciante1', 'iniciante2'].includes(level.subnivel),
+          todaAcumulacao: Boolean(level.readaptacao?.ativa),
+        },
+        // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
+        subnivel: level.subnivel ?? null,
+        bagagem: bagagemDe(userId, today),
         // Avançado começando agora (1ª periodização no app) com algum "sim" no PAR-Q: velocidade
         // aos poucos a partir do início da preparação (DEC-L37 item 4)
         velocidadeAosPoucos: level.level === 'avancado' && profile.parq?.sim && countPreparations.get(userId).total <= 1 && ativa

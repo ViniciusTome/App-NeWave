@@ -213,14 +213,16 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
     }
 
     // Etapas: começa na Acumulação, termina na Realização (6 a 8 dias), recuperação depois da Transição
-    const plano = planStages(rules, daysBetween(periodizacao.inicio, periodizacao.fim) + 1, a.level, a.trainingDays.length, periodizacao.semProva)
+    const plano = planStages(rules, daysBetween(periodizacao.inicio, periodizacao.fim) + 1, a.level, a.trainingDays.length, periodizacao.semProva, { subnivel: a.subnivel ?? null })
     const nomes = plano.map((p) => p.etapa)
     const total = daysBetween(periodizacao.inicio, periodizacao.fim) + 1
     if (total >= 28) {
         confere('Periodização começa pela Acumulação', etapas[nomes[0]].fase === 'acumulacao', () => `${quem}: ${nomes.join(' ')}`)
         confere('Periodização termina na Realização de 6 a 8 dias', nomes.at(-1) === 'realizacao' && plano.at(-1).dias >= 6 && plano.at(-1).dias <= 8,
             () => `${quem}: ${JSON.stringify(plano.at(-1))}`)
-        confere('Etapas dentro dos dias mínimo e máximo', plano.every((p) => p.dias <= etapas[p.etapa].dias[1]),
+        // DEC-L20: Transição até 21, recuperação até 7, Realização 8 (a Acumulação pode passar de 45 com a sobra, L20.5)
+        confere('Etapas dentro dos limites da DEC-L20 (T até 21, Rec até 7, R 8)', plano.every((p) =>
+            (etapas[p.etapa].fase !== 'transicao' || p.dias <= 21) && (p.etapa !== 'recuperacao' || p.dias <= 7) && (p.etapa !== 'realizacao' || p.dias === 8)),
             () => `${quem}: ${JSON.stringify(plano)}`)
     }
     if (periodizacao.semProva) {
@@ -229,8 +231,11 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
         plano.forEach((p, k) => {
             if (etapas[p.etapa].fase !== 'transicao') return
             const antesDaR = plano[k + 1]?.etapa === 'realizacao'
-            const deveTer = !antesDaR || a.trainingDays.length > rules.periodizacao.recuperacaoAntesDaRealizacaoAcimaDe
-            confere('Semana de recuperação depois da Transição (antes da Realização só acima de 3x/semana)',
+            // (DEC-L20: só depois da Transição de 14 ou 21 dias; nas curtas de 45 a 59 dias, a recuperação pode encolher ou sair)
+            const curta = total <= rules.periodizacao.montagem.curtas.padraoAte
+            const deveTer = p.dias >= 14 && (!antesDaR || a.trainingDays.length > rules.periodizacao.recuperacaoAntesDaRealizacaoAcimaDe)
+            if (curta) return
+            confere('Semana de recuperação depois da Transição de 14 ou 21 dias (antes da Realização só acima de 3x/semana)',
                 (plano[k + 1]?.etapa === 'recuperacao') === deveTer, () => `${quem}: ${nomes.join(' ')}`)
         })
         // Ciclo do nível: iniciante e intermediário com 2 Acumulações antes de cada Transição (se coube)
