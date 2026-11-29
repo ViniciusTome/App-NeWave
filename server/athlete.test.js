@@ -270,6 +270,14 @@ test('cálculo do nível: subníveis pelos pontos, tabela de tempos, requisitos,
     level: 'avancado', subnivel: 'avancado1', returning: true, recemIntermediario: false, nivelAntesDaParada: 'avancado',
   })
   assert.equal(sub({ ...base, recentBreak: 'mais_6m', continuousDistance: 'ate_50' }, t400(4)), 'iniciante1')
+  // Faixas da DEC-L21: 1 a 6 meses -> readaptação sem descer; 6 meses a 1 ano -> −1; 1 a 2 anos e mais de 2 anos -> −2
+  const comParada = (recentBreak) => computeLevel({ ...base, recentBreak }, t400(5))
+  assert.deepEqual(['nao', 'menos_1m', '1_3m', '4_6m', '6m_1a', '1_2a', 'mais_2a'].map((p) => [comParada(p).subnivel, comParada(p).returning]), [
+    ['avancado2', false], ['avancado2', false], ['avancado2', true], ['avancado2', true],
+    ['avancado1', true], ['intermediario3', true], ['intermediario3', true],
+  ])
+  // Iniciante 2 parado 18 meses -> Iniciante 1 (piso)
+  assert.equal(sub({ swimmingSince: '6m_2a', recentBreak: '1_2a', continuousDistance: '200_400' }, t400(7)), 'iniciante1')
 })
 
 // ---------- Competições ----------
@@ -1091,13 +1099,17 @@ test('objetivo misto (condicionamento + saúde): valida a mistura, guarda e gera
   assert.ok(saude.every((t) => t.periodizacao.nomeDaEtapa === 'Saúde / emagrecimento' && t.periodizacao.fase === 'acumulacao'))
 })
 
-test('anamnese: tempo parado de 1 a 3 meses e de 4 a 6 meses', async () => {
+test('anamnese: faixas de tempo parado (DEC-L21) e a data da resposta', async () => {
   const cookie = await userFor('periodizacao') // (o limite de cadastros por hora: reaproveita um usuário)
-  for (const recentBreak of ['1_3m', '4_6m']) {
+  for (const recentBreak of ['1_3m', '4_6m', '6m_1a', '1_2a', 'mais_2a']) {
     const res = await saveProfile(cookie, { ...sampleProfile, recentBreak })
     assert.equal(res.status, 200)
     assert.equal(res.body.profile.recentBreak, recentBreak)
+    assert.equal(res.body.profile.recentBreakDate, daysFromToday(0))
+    assert.equal(res.body.level.returning, true)
   }
+  // Não parou: sem data
+  assert.equal((await saveProfile(cookie, { ...sampleProfile, recentBreak: 'nao' })).body.profile.recentBreakDate, null)
   assert.equal((await saveProfile(cookie, { ...sampleProfile, recentBreak: '7_9m' })).status, 400)
 })
 

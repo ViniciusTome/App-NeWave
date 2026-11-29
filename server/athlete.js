@@ -12,8 +12,9 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 // Opções aceitas em cada pergunta. As mesmas chaves estão em src/utils/athlete.js.
 export const OPTIONS = {
   swimmingSince: ['menos_6m', '6m_2a', '2a_5a', 'mais_5a'],
-  // ('1_6m' = resposta antiga, de antes de dividir em 1 a 3 e 4 a 6 meses; o formulário não mostra mais)
-  recentBreak: ['nao', 'menos_1m', '1_3m', '4_6m', 'mais_6m', '1_6m'],
+  // Faixas da DEC-L21. Respostas antigas que o formulário não mostra mais: '1_6m' (antes de dividir
+  // em 1 a 3 e 4 a 6 meses; vale como 1 a 3) e 'mais_6m' (antes das faixas de 6 meses a 2 anos; vale como 6 meses a 1 ano)
+  recentBreak: ['nao', 'menos_1m', '1_3m', '4_6m', '6m_1a', '1_2a', 'mais_2a', 'mais_6m', '1_6m'],
   continuousDistance: ['ate_50', '50_100', '100_200', '200_400', '400_1000', '1000_2000', 'mais_2000'],
   strokes: ['crawl', 'costas', 'peito', 'borboleta'],
   sessionMinutes: [30, 40, 45, 60, 75, 90, 120],
@@ -81,6 +82,10 @@ const SUBLEVEL_LIMITS = [0.2, 0.35, 0.47, 0.59, 0.7, 0.85] // I1 < 20% · I2 < 3
 const levelOfSublevel = (sub) => (sub.startsWith('iniciante') ? 'iniciante' : sub.startsWith('intermediario') ? 'intermediario' : 'avancado')
 const idx = (sub) => SUBLEVELS.indexOf(sub)
 
+// Tempo parado que deixa em readaptação, e quantos subníveis desce (DEC-L21 item 1)
+const READAPTACAO = ['1_3m', '4_6m', '1_6m', '6m_1a', 'mais_6m', '1_2a', 'mais_2a']
+const SUBNIVEIS_A_DESCER = { '6m_1a': 1, mais_6m: 1, '1_2a': 2, mais_2a: 2 }
+
 // `tests` = todos os tempos do atleta ({ distance, stroke, hundredths, poolLength }), incluindo o
 // 400 m informado (`time400`). `provaAlvo` = distância da prova alvo (velocista: 50 ou 100 m).
 export function computeLevel(profile, time400, { tests = [], provaAlvo = null } = {}) {
@@ -119,10 +124,12 @@ export function computeLevel(profile, time400, { tests = [], provaAlvo = null } 
   // Elite: Avançado 2 + tempo de elite em alguma distância
   if (i === idx('avancado2') && pontuados.some((p) => p.elite)) i = idx('elite')
 
-  // Parado há mais de 6 meses: desce um subnível (piso no Iniciante 1), em readaptação
-  const returning = profile.recentBreak === 'mais_6m'
+  // Parada (DEC-L21 item 1): de 1 a 6 meses, readaptação; 6 meses a 1 ano, readaptação e um
+  // subnível abaixo; mais de 1 ano, dois abaixo (piso no Iniciante 1; o Elite desce a partir do Avançado 2)
+  const returning = READAPTACAO.includes(profile.recentBreak)
   const antesDaParada = SUBLEVELS[i]
-  if (returning) i = Math.max(0, Math.min(i, idx('avancado2')) - 1)
+  const desce = SUBNIVEIS_A_DESCER[profile.recentBreak] ?? 0
+  if (desce) i = Math.max(0, Math.min(i, idx('avancado2')) - desce)
   const subnivel = SUBLEVELS[i]
   const level = levelOfSublevel(subnivel)
   return {
@@ -290,6 +297,7 @@ function validateCompetition(body) {
 const publicProfile = (row) => ({
   swimmingSince: row.swimming_since,
   recentBreak: row.recent_break,
+  recentBreakDate: row.recent_break_date ?? null,
   continuousDistance: row.continuous_distance,
   strokes: JSON.parse(row.strokes),
   trainingDays: JSON.parse(row.training_days),
@@ -377,6 +385,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       best_stroke = excluded.best_stroke,
       updated_at = excluded.updated_at
   `)
+  const setBreakDate = db.prepare('UPDATE athlete_profiles SET recent_break_date = ? WHERE user_id = ?')
   // Teste de 400 m mais recente registrado pelo atleta
   // O tempo informado na anamnese também vai para a evolução dos tempos
   const insertAnamnesisTest = db.prepare(`
@@ -1062,7 +1071,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const user = requireUser(req)
       const profile = validateProfile(await readJson(req))
       const now = new Date().toISOString()
-      const antes = findProfile.get(user.id)?.reported_400_hundredths ?? null
+      const anterior = findProfile.get(user.id)
+      const antes = anterior?.reported_400_hundredths ?? null
       upsertProfile.run(
         user.id,
         profile.swimmingSince,
@@ -1079,6 +1089,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         now,
         now,
       )
+      // A data da resposta "ficou parado" (DEC-L21 item 2): muda quando a resposta muda
+      if (!anterior || anterior.recent_break !== profile.recentBreak) {
+        setBreakDate.run(profile.recentBreak === 'nao' ? null : readToday(req), user.id)
+      }
       // Outros tempos (50, 100, 200 m): os novos ou mudados entram na evolução dos tempos,
       // na piscina em que o atleta treina
       if (profile.otherTimes) {

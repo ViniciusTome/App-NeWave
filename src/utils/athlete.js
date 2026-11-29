@@ -16,10 +16,12 @@ export const RECENT_BREAK = options([
     ['menos_1m', 'Menos de 1 mês'],
     ['1_3m', 'De 1 a 3 meses'],
     ['4_6m', 'De 4 a 6 meses'],
-    ['mais_6m', 'Mais de 6 meses'],
+    ['6m_1a', 'De 6 meses a 1 ano'],
+    ['1_2a', 'De 1 a 2 anos'],
+    ['mais_2a', 'Mais de 2 anos'],
 ])
-// Resposta antiga (antes de dividir em 1 a 3 e 4 a 6 meses): só para mostrar
-const OLD_RECENT_BREAK = options([['1_6m', 'De 1 a 6 meses']])
+// Respostas antigas (antes das faixas de hoje): só para mostrar
+const OLD_RECENT_BREAK = options([['1_6m', 'De 1 a 6 meses'], ['mais_6m', 'Mais de 6 meses']])
 
 export const CONTINUOUS_DISTANCE = options([
     ['ate_50', 'Até 50 m'],
