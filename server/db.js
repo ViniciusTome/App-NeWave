@@ -213,6 +213,10 @@ export function openDatabase(path) {
   if (!profileColsAgora.includes('readaptation_trigger_date')) {
     db.exec('ALTER TABLE athlete_profiles ADD COLUMN readaptation_trigger_date TEXT')
   }
+  // Data da resposta "ficou parado" (DEC-L21 item 2): a readaptação conta a partir dela
+  if (!profileColsAgora.includes('recent_break_date')) {
+    db.exec('ALTER TABLE athlete_profiles ADD COLUMN recent_break_date TEXT')
+  }
 
   db.exec(`
     -- Adaptações temporárias (DEC-C61, DEC-L31 item 1): ex.: o alívio por faltas, que vale

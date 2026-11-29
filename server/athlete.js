@@ -12,8 +12,9 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 // Opções aceitas em cada pergunta. As mesmas chaves estão em src/utils/athlete.js.
 export const OPTIONS = {
   swimmingSince: ['menos_6m', '6m_2a', '2a_5a', 'mais_5a'],
-  // ('1_6m' = resposta antiga, de antes de dividir em 1 a 3 e 4 a 6 meses; o formulário não mostra mais)
-  recentBreak: ['nao', 'menos_1m', '1_3m', '4_6m', 'mais_6m', '1_6m'],
+  // Faixas da DEC-L21. Respostas antigas que o formulário não mostra mais: '1_6m' (antes de dividir
+  // em 1 a 3 e 4 a 6 meses; vale como 1 a 3) e 'mais_6m' (antes das faixas de 6 meses a 2 anos; vale como 6 meses a 1 ano)
+  recentBreak: ['nao', 'menos_1m', '1_3m', '4_6m', '6m_1a', '1_2a', 'mais_2a', 'mais_6m', '1_6m'],
   continuousDistance: ['ate_50', '50_100', '100_200', '200_400', '400_1000', '1000_2000', 'mais_2000'],
   strokes: ['crawl', 'costas', 'peito', 'borboleta'],
   sessionMinutes: [30, 40, 45, 60, 75, 90, 120],
@@ -66,11 +67,24 @@ export function testLevelPoints({ distance, stroke = 'crawl', hundredths, poolLe
   return { pontos, elite: segundos < limites[4] }
 }
 
+// Para treinar (ritmos, AC, saídas), vale a piscina em que o atleta treina (item 9): teste em
+// piscina de 25 m e treino em 50 m soma 2,5%; teste em 50 m e treino em 25 m desconta 2,5%.
+// (piscina do teste não informada: considera a mesma do treino)
+export function forTrainingPool(time400, poolLength) {
+  if (!time400?.poolLength || !poolLength || time400.poolLength === poolLength) return time400
+  const fator = poolLength === 50 ? 1 + DESCONTO_PISCINA_50 : 1 - DESCONTO_PISCINA_50
+  return { ...time400, hundredths: Math.round(time400.hundredths * fator), hundredthsNoTeste: time400.hundredths }
+}
+
 // Oito subníveis dentro dos três níveis (o treino continua pelas regras do nível)
 export const SUBLEVELS = ['iniciante1', 'iniciante2', 'intermediario1', 'intermediario2', 'intermediario3', 'avancado1', 'avancado2', 'elite']
 const SUBLEVEL_LIMITS = [0.2, 0.35, 0.47, 0.59, 0.7, 0.85] // I1 < 20% · I2 < 35% · Int1 < 47% · Int2 < 59% · Int3 < 70% · Av1 < 85% · Av2
 const levelOfSublevel = (sub) => (sub.startsWith('iniciante') ? 'iniciante' : sub.startsWith('intermediario') ? 'intermediario' : 'avancado')
 const idx = (sub) => SUBLEVELS.indexOf(sub)
+
+// Tempo parado que deixa em readaptação, e quantos subníveis desce (DEC-L21 item 1)
+const READAPTACAO = ['1_3m', '4_6m', '1_6m', '6m_1a', 'mais_6m', '1_2a', 'mais_2a']
+const SUBNIVEIS_A_DESCER = { '6m_1a': 1, mais_6m: 1, '1_2a': 2, mais_2a: 2 }
 
 // `tests` = todos os tempos do atleta ({ distance, stroke, hundredths, poolLength }), incluindo o
 // 400 m informado (`time400`). `provaAlvo` = distância da prova alvo (velocista: 50 ou 100 m).
@@ -110,10 +124,12 @@ export function computeLevel(profile, time400, { tests = [], provaAlvo = null } 
   // Elite: Avançado 2 + tempo de elite em alguma distância
   if (i === idx('avancado2') && pontuados.some((p) => p.elite)) i = idx('elite')
 
-  // Parado há mais de 6 meses: desce um subnível (piso no Iniciante 1), em readaptação
-  const returning = profile.recentBreak === 'mais_6m'
+  // Parada (DEC-L21 item 1): de 1 a 6 meses, readaptação; 6 meses a 1 ano, readaptação e um
+  // subnível abaixo; mais de 1 ano, dois abaixo (piso no Iniciante 1; o Elite desce a partir do Avançado 2)
+  const returning = READAPTACAO.includes(profile.recentBreak)
   const antesDaParada = SUBLEVELS[i]
-  if (returning) i = Math.max(0, Math.min(i, idx('avancado2')) - 1)
+  const desce = SUBNIVEIS_A_DESCER[profile.recentBreak] ?? 0
+  if (desce) i = Math.max(0, Math.min(i, idx('avancado2')) - desce)
   const subnivel = SUBLEVELS[i]
   const level = levelOfSublevel(subnivel)
   return {
@@ -281,6 +297,7 @@ function validateCompetition(body) {
 const publicProfile = (row) => ({
   swimmingSince: row.swimming_since,
   recentBreak: row.recent_break,
+  recentBreakDate: row.recent_break_date ?? null,
   continuousDistance: row.continuous_distance,
   strokes: JSON.parse(row.strokes),
   trainingDays: JSON.parse(row.training_days),
@@ -368,6 +385,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       best_stroke = excluded.best_stroke,
       updated_at = excluded.updated_at
   `)
+  const setBreakDate = db.prepare('UPDATE athlete_profiles SET recent_break_date = ? WHERE user_id = ?')
   // Teste de 400 m mais recente registrado pelo atleta
   // O tempo informado na anamnese também vai para a evolução dos tempos
   const insertAnamnesisTest = db.prepare(`
@@ -376,11 +394,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // O último teste de 400 m de crawl de verdade ("+ Teste"); e o último informado na anamnese
   // (os tempos de treino vêm do 400 m de crawl)
   const latest400Test = db.prepare(`
-    SELECT time_hundredths, date, origin FROM tests
+    SELECT time_hundredths, date, origin, pool_length FROM tests
     WHERE user_id = ? AND distance = 400 AND stroke = 'crawl' AND (origin IS NULL OR origin <> 'anamnese') ORDER BY date DESC, id DESC LIMIT 1
   `)
   const latest400Informed = db.prepare(`
-    SELECT time_hundredths, date FROM tests
+    SELECT time_hundredths, date, pool_length FROM tests
     WHERE user_id = ? AND distance = 400 AND stroke = 'crawl' AND origin = 'anamnese' ORDER BY date DESC, id DESC LIMIT 1
   `)
   // Os outros tempos informados na anamnese (50, 100 e 200 m, com o estilo: DEC-L04 item 8):
@@ -514,10 +532,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Tempo nos 400 m: o teste registrado tem preferência sobre o tempo informado na anamnese
   function time400Of(userId, profile) {
     const test = latest400Test.get(userId)
-    if (test) return { hundredths: test.time_hundredths, source: 'teste', date: test.date }
+    if (test) return { hundredths: test.time_hundredths, source: 'teste', date: test.date, poolLength: test.pool_length ?? null }
     // O tempo da anamnese (na evolução dos tempos) continua sendo "informado"
     const informado = latest400Informed.get(userId)
-    if (informado) return { hundredths: informado.time_hundredths, source: 'informado', date: informado.date }
+    if (informado) return { hundredths: informado.time_hundredths, source: 'informado', date: informado.date, poolLength: informado.pool_length ?? null }
     if (profile?.reported400Hundredths) {
       return { hundredths: profile.reported400Hundredths, source: 'informado', date: null }
     }
@@ -551,10 +569,12 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const row = findProfile.get(userId)
     const profile = row ? publicProfile(row) : null
     const time400 = time400Of(userId, profile)
+    // O tempo para treinar: na piscina em que o atleta treina (DEC-L04 item 9)
+    const trainingTime400 = time400 && profile ? forTrainingPool(time400, profile.poolLength) : time400
     // Tabela de tempos (A1, A2, A3 de cada distância), pelo teste de 400 m
-    const tempos = time400 && rules ? timeTable(rules, time400.hundredths / 100) : null
+    const tempos = trainingTime400 && rules ? timeTable(rules, trainingTime400.hundredths / 100) : null
     const level = profile ? computeLevel(profile, time400, { tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
-    return { profile, time400, level, tempos, informedTimes: profile ? informedTimesOf(userId) : [] }
+    return { profile, time400, trainingTime400, level, tempos, informedTimes: profile ? informedTimesOf(userId) : [] }
   }
 
   const countUpcomingGenerated = db.prepare(`
@@ -613,7 +633,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const ativas = activeAdaptations.all(userId).filter((a) => a.tipo.startsWith('foco_'))
     const alivio = applyAbsenceRelief(userId, today)
     if (ativas.length === 0) return alivio
-    const { profile, time400, level } = profileResponse(userId)
+    const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile || !level) return 0
     const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
     const agora = new Date().toISOString()
@@ -646,7 +666,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
   // ---------- Faltas (DEC-L30, DEC-L31 item 1) ----------
   const atletaDe = (userId) => {
-    const { profile, time400, level } = profileResponse(userId)
+    const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile || !level) return null
     return { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
   }
@@ -786,7 +806,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // mesmas séries (a principal fica com mais ou menos repetições). Pesado: os 2 primeiros
   // também ficam sem A3. Devolve quantos treinos mudaram.
   function adjustLoad(userId, today, { carga, foco = null }) {
-    const { profile, time400, level } = profileResponse(userId)
+    const { profile, trainingTime400: time400, level } = profileResponse(userId)
     const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
     const cfg = rules.feedback ?? {}
     const cond = inConditioning(rules, athlete) ? rules.condicionamento : null
@@ -852,7 +872,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Periodização: do dia da preparação até a prova alvo; sem prova, `semanasSemProva` semanas.
   // Tudo o que o gerador precisa para montar os treinos do atleta a partir de hoje
   function periodizationInput(userId, today) {
-    const { profile, time400, level } = profileResponse(userId)
+    const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile) throw new HttpError(409, 'Responda a anamnese antes de gerar treinos.')
 
     const preparacao = preparationResponse(userId, today)
@@ -970,7 +990,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Tempo novo (teste de 400 m ou da anamnese): reescreve os treinos que ainda não foram
   // feitos com os tempos atuais. Devolve quantos treinos foram atualizados.
   function refreshTimesFor(userId, today = new Date().toISOString().slice(0, 10)) {
-    const { profile, time400, level } = profileResponse(userId)
+    const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile || !level) return 0
     // Ficou sem tempo nenhum: volta ao planejamento sem tempos (descanso no lugar do cd,
     // ritmo por extenso, sem AC e o teste depois de 1 mês de treino)
@@ -1051,7 +1071,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const user = requireUser(req)
       const profile = validateProfile(await readJson(req))
       const now = new Date().toISOString()
-      const antes = findProfile.get(user.id)?.reported_400_hundredths ?? null
+      const anterior = findProfile.get(user.id)
+      const antes = anterior?.reported_400_hundredths ?? null
       upsertProfile.run(
         user.id,
         profile.swimmingSince,
@@ -1068,6 +1089,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         now,
         now,
       )
+      // A data da resposta "ficou parado" (DEC-L21 item 2): muda quando a resposta muda
+      if (!anterior || anterior.recent_break !== profile.recentBreak) {
+        setBreakDate.run(profile.recentBreak === 'nao' ? null : readToday(req), user.id)
+      }
       // Outros tempos (50, 100, 200 m): os novos ou mudados entram na evolução dos tempos,
       // na piscina em que o atleta treina
       if (profile.otherTimes) {
