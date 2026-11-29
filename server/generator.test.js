@@ -987,46 +987,42 @@ test('feedback: faltou ar / faltou força não mudam a periodização inteira (s
 
 // ---------- Periodização inteira ----------
 
-test('periodização: montada de trás para frente, com o ciclo do nível e a recuperação', () => {
-  const etapas = rules.periodizacao.etapas
-  const soma = (plano) => plano.reduce((s, p) => s + p.dias, 0)
-  const nomes = (plano) => plano.map((p) => p.etapa).join(' ')
-  // Iniciante: duas Acumulações para cada Transição; depois da Transição, 1 semana de recuperação
-  assert.equal(nomes(planStages(rules, 84, 'iniciante', 5)), 'acumulacao1 acumulacao2 transicao1 recuperacao realizacao')
-  // Antes da Realização, a recuperação só para quem treina mais de 3 vezes por semana
-  assert.match(nomes(planStages(rules, 84, 'iniciante', 3)), /^acumulacao1 (acumulacao2 )+transicao1 realizacao$/)
-  assert.equal(nomes(planStages(rules, 150, 'iniciante', 3)),
-    'acumulacao1 acumulacao2 transicao1 recuperacao acumulacao1 acumulacao2 transicao2 realizacao')
-  // Avançado: uma de cada (suporta mais pancada)
-  assert.match(nomes(planStages(rules, 150, 'avancado')), /transicao1 recuperacao acumulacao2 transicao2 recuperacao acumulacao2 transicao2 recuperacao realizacao$/)
-  // Iniciante com a prova mais longe: A1-A2-T-(rec)-A1-A2-T-(rec)-R
-  assert.equal(nomes(planStages(rules, 150, 'iniciante')),
-    'acumulacao1 acumulacao2 transicao1 recuperacao acumulacao1 acumulacao2 transicao2 recuperacao realizacao')
-  // Realização: uma semana só (6 a 8 dias)
-  for (const level of ['iniciante', 'avancado']) {
-    for (const total of [45, 84, 150]) {
-      const r = planStages(rules, total, level).at(-1)
-      assert.ok(r.dias >= 6 && r.dias <= 8, `${level} ${total}: ${r.dias}`)
-    }
-  }
+test('periodização (DEC-L20): os exemplos da decisão, de trás para frente', () => {
+  const ab = { acumulacao1: 'A1', acumulacao2: 'A2', transicao1: 'T', transicao2: 'T', recuperacao: 'Rec', realizacao: 'R' }
+  // (A1 + A2 somados, para comparar com a decisão)
+  const fases = (total, level, x, extra) => planStages(rules, total, level, x, false, extra).map((p) => `${ab[p.etapa]} ${p.dias}`).join(' · ')
+    .replace(/A1 (\d+) · A2 (\d+)/g, (_, a, b) => `A ${Number(a) + Number(b)}`).replace(/A1 (\d+)/g, 'A $1')
+  const av = { subnivel: 'avancado2' }
+  assert.equal(fases(140, 'avancado', 4, av), 'A 31 · T 21 · Rec 7 · A 45 · T 21 · Rec 7 · R 8')
+  assert.equal(fases(364, 'avancado', 4, av),
+    'A 21 · T 7 · A 43 · T 7 · A 45 · T 14 · Rec 7 · A 45 · T 14 · Rec 7 · A 45 · T 21 · Rec 7 · A 45 · T 21 · Rec 7 · R 8')
+  assert.equal(fases(121, 'iniciante', 4, { subnivel: 'iniciante2' }), 'A 85 · T 21 · Rec 7 · R 8')
+  assert.equal(fases(121, 'avancado', 4, av), 'A 21 · T 14 · Rec 7 · A 43 · T 21 · Rec 7 · R 8')
+  // Curtas (L20.6)
+  assert.equal(fases(59, 'avancado', 4, av), 'A 23 · T 21 · Rec 7 · R 8')
+  assert.equal(fases(57, 'iniciante', 4, { subnivel: 'iniciante1' }), 'A 28 · T 14 · Rec 7 · R 8')
+  assert.equal(fases(53, 'avancado', 4, av), 'A 21 · T 21 · Rec 3 · R 8')
+  assert.equal(fases(50, 'avancado', 4, av), 'A 21 · T 21 · R 8')
+  assert.equal(fases(45, 'iniciante', 4, { subnivel: 'iniciante1' }), 'A 28 · T 9 · R 8')
+  assert.equal(fases(45, 'intermediario', 4, { subnivel: 'intermediario3' }), 'A 21 · T 16 · R 8')
+  assert.equal(fases(45, 'avancado', 4, { subnivel: 'avancado1' }), 'A 19 · T 18 · R 8')
+  assert.equal(fases(44, 'avancado', 4, av), 'A 22 · T 14 · R 8')
+  assert.equal(fases(30, 'avancado', 4, { bagagem: true }), 'T 22 · R 8')
+  assert.equal(fases(30, 'avancado', 4, {}), 'A 22 · R 8')
+  // Até 3x por semana: sem a recuperação antes da Realização
+  assert.equal(fases(140, 'avancado', 3, av), 'A 38 · T 21 · Rec 7 · A 45 · T 21 · R 8')
+  // Sempre soma o total, termina na Realização (8 dias) e nunca 3 etapas iguais seguidas
   for (const level of ['iniciante', 'intermediario', 'avancado']) {
-    for (const total of [28, 45, 56, 70, 84, 120, 180, 240]) {
-      const plano = planStages(rules, total, level)
+    for (const total of [21, 28, 45, 56, 70, 84, 120, 180, 240, 366]) {
+      const plano = planStages(rules, total, level, 4)
       const texto = `${level} ${total}: ${JSON.stringify(plano)}`
-      assert.equal(soma(plano), total, texto)
-      // Sempre termina na Realização (antes da prova) e começa na Acumulação (base)
-      assert.equal(plano.at(-1).etapa, 'realizacao', texto)
-      assert.equal(etapas[plano[0].etapa].fase, 'acumulacao', texto)
-      plano.forEach((p, k) => {
-        assert.ok(p.dias <= etapas[p.etapa].dias[1], texto)
-        // Toda Transição é seguida da semana de recuperação
-        if (etapas[p.etapa].fase === 'transicao') assert.equal(plano[k + 1].etapa, 'recuperacao', texto)
-        if (p.etapa === 'recuperacao') assert.equal(p.dias, 7)
-      })
+      assert.equal(plano.reduce((x, p) => x + p.dias, 0), total, texto)
+      assert.deepEqual(plano.at(-1), { etapa: 'realizacao', dias: 8 }, texto)
+      plano.forEach((p, k) => assert.ok(k < 2 || !(p.etapa === plano[k - 1].etapa && p.etapa === plano[k - 2].etapa), texto))
     }
   }
   // Curtíssimo: só a Realização
-  assert.equal(nomes(planStages(rules, 10, 'avancado')), 'realizacao')
+  assert.equal(planStages(rules, 10, 'avancado').map((p) => p.etapa).join(' '), 'realizacao')
   // A semana dentro da etapa
   const etapaDe = periodPhases(rules, '2026-01-01', '2026-03-31', 'avancado')
   assert.deepEqual(etapaDe('2026-01-01'), { etapa: 'acumulacao1', nome: 'Acumulação 1', fase: 'acumulacao', semanaDaFase: 1 })
@@ -1174,10 +1170,11 @@ test('prova importante no meio da preparação: o volume cai aos poucos na seman
   assert.deepEqual(com.map((t) => t.plano.etapa), sem.map((t) => t.plano.etapa))
 })
 
-test('sem prova: periodização padrão A-T-R (8 semanas = A 28, T 21, R 7)', () => {
+test('sem prova: periodização padrão A-T-R (8 semanas = A 27, T 21, R 8)', () => {
   for (const level of ['iniciante', 'avancado']) {
+    // (Realização de 8 dias, DEC-L20 L20.1)
     assert.deepEqual(planStages(rules, 56, level, 5, true), [
-      { etapa: 'acumulacao1', dias: 28 }, { etapa: 'transicao1', dias: 21 }, { etapa: 'realizacao', dias: 7 },
+      { etapa: 'acumulacao1', dias: 27 }, { etapa: 'transicao1', dias: 21 }, { etapa: 'realizacao', dias: 8 },
     ])
   }
 })

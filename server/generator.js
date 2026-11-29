@@ -1996,10 +1996,12 @@ const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.pa
 // `treinosPorSemana`: a recuperação entre a última Transição e a Realização só entra
 // para quem treina mais de 3 vezes por semana (a Realização já é leve no volume).
 // `semProva` (condicionamento ou saúde): a periodização padrão, A-T-R.
-export function planStages(rules, total, level = null, treinosPorSemana = null, semProva = false) {
+export function planStages(rules, total, level = null, treinosPorSemana = null, semProva = false, extra = {}) {
     const cfg = rules.periodizacao
     const etapas = cfg?.etapas
     if (semProva && etapas && cfg.modeloSemProva) return standardStages(rules, total, cfg.modeloSemProva)
+    // Montagem da DEC-L20 (a partir de 21 dias; abaixo disso, DEC-L17: a regra de antes)
+    if (cfg?.montagem && total >= cfg.montagem.curtas.minimo) return planStagesL20(rules, total, level, treinosPorSemana, extra)
     const ciclo = cfg?.ciclo?.[level] ?? cfg?.ciclo?.intermediario
     if (!etapas || !ciclo) return [{ etapa: null, dias: total }]
     const minimo = (fase) => etapas[fase === 'acumulacao' ? 'acumulacao1' : fase === 'transicao' ? 'transicao1' : fase].dias[0]
@@ -2100,6 +2102,127 @@ export function planStages(rules, total, level = null, treinosPorSemana = null, 
     return plano
 }
 
+// Montagem do ATR com prova (DEC-L20), de trás para frente, a partir da prova:
+// - Realização de 8 dias colada na prova (L20.1);
+// - ciclos de Acumulação (até 45 dias, dividida em A1 + A2) e Transição; a Transição pela
+//   posição contando da Realização: 1ª e 2ª 21 dias, 3ª e 4ª 14, 5ª em diante 7 (L20.3);
+// - 7 dias de recuperação depois de cada Transição de 14 ou 21; a que vem logo antes da
+//   Realização só para quem treina mais de 3x por semana (L20.4);
+// - sobra que não fecha um ciclo (L20.5): iniciante, tudo para a 1ª Acumulação; intermediário e
+//   avançado, um ciclo novo com a Transição encolhendo (21 -> 14 -> 7) até a Acumulação da frente
+//   ter pelo menos 14 dias (regra do usuário); sem isso, a sobra vai para a 1ª Acumulação;
+// - a 1ª Acumulação com pelo menos 21 dias: pega dias das seguintes, da mais próxima (L20.2.3);
+// - preparações curtas pelos padrões da L20.6 (21 a 59 dias, com a "bagagem" da L20.7).
+// `extra` = { subnivel, bagagem }. Devolve [{ etapa, dias }] na ordem do treino.
+function planStagesL20(rules, total, level, treinosPorSemana, { subnivel = null, bagagem = false } = {}) {
+    const m = rules.periodizacao.montagem
+    const R = m.realizacao
+    const REC = m.recuperacao
+    const comRecAntesDaR = treinosPorSemana === null || treinosPorSemana > (rules.periodizacao.recuperacaoAntesDaRealizacaoAcimaDe ?? 3)
+    const alto = ['intermediario3', 'avancado1', 'avancado2', 'elite'].includes(subnivel) || (!subnivel && level === 'avancado')
+    const avancado = level === 'avancado'
+    // [{ fase, dias }] na ordem do treino -> nomes das etapas
+    const nomear = (blocos) => {
+        const out = []
+        let transicoes = 0
+        for (const b of blocos) {
+            if (b.dias <= 0) continue
+            if (b.fase === 'acumulacao') {
+                // Toda Acumulação em A1 + A2 (L20.2.1); curta demais para dividir: só A1
+                if (b.dias >= 2 * m.minimoParaDividir) {
+                    out.push({ etapa: 'acumulacao1', dias: Math.ceil(b.dias / 2) }, { etapa: 'acumulacao2', dias: Math.floor(b.dias / 2) })
+                } else out.push({ etapa: 'acumulacao1', dias: b.dias })
+            } else if (b.fase === 'transicao') out.push({ etapa: ++transicoes === 1 ? 'transicao1' : 'transicao2', dias: b.dias })
+            else out.push({ etapa: b.fase, dias: b.dias })
+        }
+        return out
+    }
+
+    // Preparações curtas (L20.6)
+    if (total <= m.curtas.ate42) {
+        return nomear([{ fase: bagagem ? 'transicao' : 'acumulacao', dias: total - R }, { fase: 'realizacao', dias: R }])
+    }
+    if (total <= m.curtas.ate44) return nomear([{ fase: 'acumulacao', dias: total - 14 - R }, { fase: 'transicao', dias: 14 }, { fase: 'realizacao', dias: R }])
+    if (total <= m.curtas.padraoAte) {
+        // 45 a 59: A 21 · T 21 · Rec 7 · R 8 (Intermediário 3 em diante) ou A 28 · T 14 · Rec 7 · R 8
+        let [A, T] = alto ? [21, 21] : [28, 14]
+        let rec = comRecAntesDaR ? REC : 0
+        let falta = A + T + rec + R - total
+        if (falta < 0) A -= falta // excedente para a Acumulação
+        else if (falta > 0) {
+            // falta: a recuperação encolhe primeiro; abaixo de 3 dias, sai
+            const tira = Math.min(rec, falta)
+            rec -= tira
+            falta -= tira
+            if (rec > 0 && rec < m.recuperacaoMinima) {
+                falta -= rec // (devolve: a recuperação sai e os dias vão para a T)
+                rec = 0
+            }
+            if (falta < 0) T -= falta
+            if (falta > 0) {
+                if (!alto) T -= falta // iniciante, Intermediário 1 e 2: a Transição encolhe
+                else if (!avancado) {
+                    // Intermediário 3: divide entre A e T, com a A parando em 21
+                    const daA = Math.min(Math.floor(falta / 2), Math.max(0, A - 21))
+                    A -= daA
+                    T -= falta - daA
+                } else {
+                    // Avançado: divide entre A e T (a A pode ficar abaixo de 21)
+                    A -= Math.floor(falta / 2)
+                    T -= Math.ceil(falta / 2)
+                }
+            }
+        }
+        return nomear([{ fase: 'acumulacao', dias: A }, { fase: 'transicao', dias: T }, ...(rec ? [{ fase: 'recuperacao', dias: rec }] : []), { fase: 'realizacao', dias: R }])
+    }
+
+    // Ciclos completos, de trás para frente
+    const ciclos = [] // do mais perto da prova para o mais longe: { T, rec, A }
+    let resta = total - R
+    for (let k = 0; ; k++) {
+        const T = m.transicaoPorPosicao[Math.min(k, m.transicaoPorPosicao.length - 1)]
+        const rec = T >= 14 && (k > 0 || comRecAntesDaR) ? REC : 0
+        if (resta >= T + rec + m.acumulacaoMaxima) {
+            ciclos.push({ T, rec, A: m.acumulacaoMaxima })
+            resta -= T + rec + m.acumulacaoMaxima
+            continue
+        }
+        if (resta === 0) break
+        if (ciclos.length === 0) {
+            // Nem um ciclo completo: a Transição pela posição e a Acumulação com o resto
+            ciclos.push({ T, rec, A: resta - T - rec })
+            resta = 0
+            break
+        }
+        if (level === 'iniciante') {
+            ciclos.at(-1).A += resta // iniciante: a sobra vai toda para a Acumulação
+            break
+        }
+        // Ciclo novo: a Transição encolhe (21 -> 14 -> 7) até a Acumulação ter pelo menos 14 dias
+        const opcoes = m.transicaoPorPosicao.filter((t) => t <= T)
+        const cabe = opcoes.map((t) => ({ t, rec: t >= 14 ? REC : 0 })).find(({ t, rec: r }) => resta - t - r >= m.acumulacaoMinimaParaCiclo)
+        if (cabe) ciclos.push({ T: cabe.t, rec: cabe.rec, A: resta - cabe.t - cabe.rec })
+        else ciclos.at(-1).A += resta // não cabe nem com 7 dias: a sobra vai para a 1ª Acumulação
+        break
+    }
+    // A 1ª Acumulação com pelo menos 21 dias: pega da seguinte (a mais próxima primeiro)
+    const primeira = ciclos.at(-1)
+    for (let i = ciclos.length - 2; i >= 0 && primeira.A < m.primeiraAcumulacaoMinima; i--) {
+        const pega = Math.min(m.primeiraAcumulacaoMinima - primeira.A, ciclos[i].A - m.primeiraAcumulacaoMinima)
+        if (pega > 0) {
+            ciclos[i].A -= pega
+            primeira.A += pega
+        }
+    }
+    const blocos = []
+    for (const c of [...ciclos].reverse()) {
+        blocos.push({ fase: 'acumulacao', dias: c.A }, { fase: 'transicao', dias: c.T })
+        if (c.rec) blocos.push({ fase: 'recuperacao', dias: c.rec })
+    }
+    blocos.push({ fase: 'realizacao', dias: R })
+    return nomear(blocos)
+}
+
 // Periodização padrão (sem prova): as etapas do modelo, cada uma com os dias ideais e
 // o que sobra primeiro para a Acumulação (sem passar do máximo).
 function standardStages(rules, total, modelo) {
@@ -2124,9 +2247,9 @@ function standardStages(rules, total, modelo) {
 
 // Etapa de cada dia da periodização, do início ao fim (a prova alvo).
 // Devolve (data) -> { etapa, nome, fase, semanaDaFase } (semana dentro da etapa).
-export function periodPhases(rules, inicio, fim, level = null, treinosPorSemana = null, semProva = false) {
+export function periodPhases(rules, inicio, fim, level = null, treinosPorSemana = null, semProva = false, extra = {}) {
     const total = Math.max(1, daysBetween(inicio, fim) + 1)
-    const plano = planStages(rules, total, level, treinosPorSemana, semProva)
+    const plano = planStages(rules, total, level, treinosPorSemana, semProva, extra)
     let comeca = 0
     const limites = plano.map(({ etapa, dias }) => {
         const l = { etapa, comeca, termina: comeca + dias }
@@ -2216,7 +2339,8 @@ export function generateTrainings({
     const testeAPartirDe = addDays(inicioDosTreinos, rules.diaDoTeste?.semTemposAposDias ?? 30)
     let testeMarcado = false
     // Periodização: todos os treinos até o fim, com a fase de cada um
-    const faseDe = periodizacao ? periodPhases(rules, periodizacao.inicio, periodizacao.fim, athlete.level, athlete.trainingDays?.length ?? null, Boolean(periodizacao.semProva))
+    const faseDe = periodizacao ? periodPhases(rules, periodizacao.inicio, periodizacao.fim, athlete.level, athlete.trainingDays?.length ?? null, Boolean(periodizacao.semProva),
+        { subnivel: athlete.subnivel ?? null, bagagem: Boolean(athlete.bagagem) })
         : null
     const totalDeDias = periodizacao
         ? Math.min(rules.periodizacao?.maximoDeDias ?? 366, Math.max(1, daysBetween(today, periodizacao.fim) + 1))
