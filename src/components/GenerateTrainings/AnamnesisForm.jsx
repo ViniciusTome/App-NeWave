@@ -71,10 +71,11 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
         injuries: profile?.injuries ?? '',
         neverTested: profile ? profile.reported400Hundredths === null : false,
         ...splitTime(profile?.reported400Hundredths),
-        // [{ distance, stroke, minutes, seconds }]: os já informados, ou 50, 100 e 200 m em branco
+        // [{ distance, stroke, minutes, seconds }]: os já informados, ou uma linha em branco
+        // (o atleta acrescenta outras se precisar)
         outros: informedTimes.length > 0
             ? informedTimes.map((t) => ({ distance: t.distance, stroke: t.stroke, ...splitTime(t.hundredths) }))
-            : [50, 100, 200].map(linhaVazia),
+            : [linhaVazia(100)],
     }))
     const setOutros = (mudar) => {
         setAnswers((current) => ({ ...current, outros: mudar(current.outros) }))
