@@ -57,7 +57,12 @@
 | 4 | Continuar × nova preparação no "Gerar treinos" e no "Tornar prova alvo" (R11) | treino e tela |
 | 5 | Fechamento: estresse e DV marcadas em `decisions.md` | — |
 
-## Perguntas para o usuário
+## Respostas do usuário (2026-11-29)
+
+- **Subníveis, readaptação e PAR-Q:** implementados antes, como pré-requisitos (`forward/niveis-e-subniveis.md`, `readaptacao.md`, `par-q.md`).
+- **Bagagem (R8):** 2 periodizações completas no app; na última, **média das notas menor ou igual a 8**; e nenhuma parada de mais de 2 semanas desde então.
+
+## Perguntas para o usuário (registro)
 
 1. **Subníveis ainda não existem** (Iniciante 1/2, Intermediário 1/2/3, Avançado 1/2, Elite: DEC-L04, tema 4).
    Até lá, proposta: iniciante = Iniciante 1–2; intermediário = Intermediário 1–2; avançado = Avançado.
