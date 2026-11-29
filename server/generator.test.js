@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp } from './app.js'
 import {
-  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, borboletaLongaLiberada, speedFactor, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
+  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, borboletaLongaLiberada, speedFactor, reducaoDaEtapa, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
   saidaVelocidade, setOptions, strokeFactor, trainingDates, withMeters,
 } from './generator.js'
 import { loadLibrary } from './series/index.js'
@@ -1134,7 +1134,7 @@ test('(2x), (3x), (4x)...: cada série com um material diferente da anterior', (
   assert.ok(comecaNadando / iniciantes > 0.6, `${comecaNadando} de ${iniciantes}`)
 })
 
-test('periodização: volume da Transição 85%; Realização caindo de 85% a 60%', () => {
+test('periodização: volume da Transição 85%; Realização caindo de 85% a 50% (DEC-L20 L20.1)', () => {
   const periodizacao = { inicio: '2026-11-23', fim: '2027-02-20', testeNaTransicao: false }
   const treinos = generateTrainings({
     rules, library, athlete: { ...avancado, trainingDays: [0, 1, 2, 3, 4, 5, 6] }, today: '2026-11-23', random: seeded(1), periodizacao,
@@ -1144,9 +1144,28 @@ test('periodização: volume da Transição 85%; Realização caindo de 85% a 60
   const r = fatores('realizacao')
   assert.ok(r.length >= 6)
   assert.equal(r[0], 0.85)
-  assert.equal(r.at(-1), 0.6)
+  assert.equal(r.at(-1), 0.5)
   for (let i = 1; i < r.length; i++) assert.ok(r[i] < r[i - 1], r.join(', '))
   assert.ok(fatores('acumulacao1').every((f) => f === 1))
+  // O volume da etapa vale no treino todo (DEC-C84): a perna e as outras partes também encolhem
+  const media = (etapa, parte) => {
+    const ms = treinos.filter((t) => t.plano.etapa === etapa).map((t) => t.partes.filter((p) => p.parte === parte).reduce((x, p) => x + p.metros, 0))
+    return ms.reduce((x, y) => x + y, 0) / ms.length
+  }
+  assert.ok(media('realizacao', 'perna') < media('acumulacao2', 'perna'), `perna R ${media('realizacao', 'perna')} x A ${media('acumulacao2', 'perna')}`)
+  assert.ok(media('realizacao', 'principal') < media('acumulacao2', 'principal'))
+})
+
+test('divisão da redução da etapa (DEC-C84): 50% principal, 25% perna, 12,5% velocidade, 12,5% aquecimento ou soltura', () => {
+  const todas = ['aquecimento', 'velocidade', 'solto', 'principal', 'perna', 'soltura']
+  assert.deepEqual(reducaoDaEtapa(rules, todas, 800, 1), { principal: 400, perna: 200, velocidade: 100, aquecimento: 100 })
+  assert.deepEqual(reducaoDaEtapa(rules, todas, 800, 2), { principal: 400, perna: 200, velocidade: 100, soltura: 100 })
+  // Sem velocidade: os 12,5% dela vão para a principal
+  assert.deepEqual(reducaoDaEtapa(rules, todas.filter((p) => p !== 'velocidade'), 800, 1), { principal: 500, perna: 200, aquecimento: 100 })
+  // Sem perna, com velocidade: 12,5% principal + 12,5% velocidade; sem as duas: 25% para a principal
+  assert.deepEqual(reducaoDaEtapa(rules, todas.filter((p) => p !== 'perna'), 800, 1), { principal: 500, velocidade: 200, aquecimento: 100 })
+  assert.deepEqual(reducaoDaEtapa(rules, ['aquecimento', 'principal', 'soltura'], 800, 1), { principal: 700, aquecimento: 100 })
+  assert.deepEqual(reducaoDaEtapa(rules, todas, 0, 1), {})
 })
 
 test('prova importante no meio da preparação: o volume cai aos poucos na semana dela, nada mais muda', () => {

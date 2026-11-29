@@ -2,7 +2,7 @@
 // É a base do botão "Gerar treinos": as respostas ficam guardadas para o atleta
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
-import { applyFocus, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
+import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
 import { timeTable } from './series/regras.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProvas } from './especifico/index.js'
 
@@ -528,7 +528,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     insertChange.run(userId, prep?.id ?? null, today, motivo, mudanca, JSON.stringify(detalhes), new Date().toISOString())
   }
   const insertPreparation = db.prepare(`
-    INSERT INTO preparations (user_id, goal, competition_id, model, with_test, mix, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO preparations (user_id, goal, competition_id, model, with_test, mix, created_at, subnivel) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const setModel = db.prepare('UPDATE preparations SET model = ? WHERE id = ? AND user_id = ?')
 
@@ -732,6 +732,15 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       motivo: desde === pelasFaltas ? 'faltas' : 'anamnese',
     }
   }
+  // Intermediário 1 recém-promovido (L20.8 item 3): a preparação atual é a 1ª como Intermediário 1
+  // e a anterior foi como iniciante
+  const lastTwoPreparations = db.prepare('SELECT subnivel FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 2')
+  const recemPromovido = (userId, level) => {
+    if (level.subnivel !== 'intermediario1') return false
+    const [, anterior] = lastTwoPreparations.all(userId)
+    return Boolean(anterior?.subnivel?.startsWith('iniciante'))
+  }
+
   // Bagagem (DEC-L20 L20.7; critério do usuário): pelo menos 2 periodizações completas no app
   // (com treinos feitos na Acumulação, na Transição e na Realização), a última com média das
   // notas até 8, e sem parada longa desde então (gatilho de readaptação ou resposta de parada)
@@ -775,7 +784,18 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const ultimos = recentSince.all(userId, estado.primeiroTreino, today, n)
     if (ultimos.length < n || !ultimos.every((t) => t.completed_at && Number.isInteger(t.difficulty) && t.difficulty < pesado)) return false
     setReadaptationEnd.run(today, userId)
-    logChange(userId, today, 'Readaptação concluída', `${n} treinos seguidos sem nota pesada: volta à carga normal do nível`)
+    // Os +10" da readaptação saem a partir do treino seguinte (DEC-L21 item 3): os treinos que
+    // faltam ficam com o descanso normal, com as mesmas séries
+    for (const row of upcomingWithPlan.all(userId, today)) {
+      const plano = JSON.parse(row.plan)
+      if (plano.maisDez !== 'readaptacao' || !plano.montagem) continue
+      const montagem = plano.montagem.map((m) => (m?.dia ? { ...m, dia: { ...m.dia, descansoExtra: 0 } } : m))
+      const novoPlano = { ...plano, montagem, maisDez: null }
+      const partes = reRender(rules, athlete, { partes: JSON.parse(row.parts), plano: novoPlano })
+      const f = legacyFields(partes)
+      replaceTraining.run(JSON.stringify(partes), JSON.stringify(novoPlano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+    }
+    logChange(userId, today, 'Readaptação concluída', `${n} treinos seguidos sem nota pesada: volta à carga normal do nível (sem os +10" na Acumulação)`)
     return true
   }
   // Sem resposta há mais de 21 dias: a falta provisória vira definitiva
@@ -1024,7 +1044,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // +10" na Acumulação (DEC-L20 L20.8 + DEC-L21): no 1º A1 da 1ª periodização, da volta de mais
         // de 6 meses, de quem tem problema de saúde e do Iniciante 1 e 2; em toda Acumulação na readaptação
         maisDez: {
-          primeiroA1: countPreparations.get(userId).total <= 1 || ['6m_1a', '1_2a', 'mais_2a', 'mais_6m'].includes(profile.recentBreak) ||
+          primeiroA1: countPreparations.get(userId).total <= 1 || recemPromovido(userId, level) || ['6m_1a', '1_2a', 'mais_2a', 'mais_6m'].includes(profile.recentBreak) ||
             Boolean(profile.injuries) || Boolean(profile.parq?.sim) || ['iniciante1', 'iniciante2'].includes(level.subnivel),
           todaAcumulacao: Boolean(level.readaptacao?.ativa),
         },
@@ -1523,7 +1543,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         const withTest = typeof body.withTest === 'boolean' ? Number(body.withTest) : findCurrentPreparation.get(user.id)?.with_test ?? null
         // Misto: os dias de saúde (dias da semana do treino) ou alternando (ex.: 2 de condicionamento, 1 de saúde)
         const mix = goal === 'misto' ? JSON.stringify(validateMix(body.mix, findProfile.get(user.id))) : null
-        insertPreparation.run(user.id, goal, competitionId, model, withTest, mix, now)
+        insertPreparation.run(user.id, goal, competitionId, model, withTest, mix, now, profileResponse(user.id).level?.subnivel ?? null)
         db.exec('COMMIT')
       } catch (err) {
         db.exec('ROLLBACK')

@@ -1153,8 +1153,14 @@ test('readaptação (DEC-L21): começa na volta, termina com 3 treinos seguidos 
   // 3 seguidos sem nota pesada: terminou (e vai para "o que mudou")
   await fazer(6)
   await fazer(5)
+  // (em readaptação, a Acumulação tem os +10")
+  const comMaisDez = () => db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND date >= ?').all(user.id, hoje)
+    .filter((r) => JSON.parse(r.plan).maisDez === 'readaptacao').length
+  const antesDoFim = comMaisDez()
   const fim = await nivel()
   assert.equal(fim.returning, false)
+  // Terminou: os +10" da readaptação saem dos treinos que faltam
+  assert.equal(comMaisDez(), 0, `antes: ${antesDoFim}`)
   assert.equal(fim.readaptacao.terminouEm, hoje)
   assert.equal(fim.subnivel, r.level.subnivel, 'o subnível não muda')
   assert.ok(db.prepare("SELECT 1 FROM plan_changes WHERE user_id = ? AND motivo = 'Readaptação concluída'").get(user.id))
@@ -1202,6 +1208,34 @@ test('PAR-Q (DEC-L37): só para competição, anual, guarda só se houve "sim" e
   const temVelocidade = (t) => t.partes.some((p) => p.parte === 'velocidade')
   assert.ok(gerados.filter((t) => t.date < daysFromToday(14)).every((t) => !temVelocidade(t)), 'sem velocidade nas 2 primeiras semanas')
   assert.ok(gerados.filter((t) => t.date >= daysFromToday(28)).some(temVelocidade), 'velocidade normal depois de 4 semanas')
+  db.close()
+})
+
+test('+10" (DEC-L20 L20.8): Intermediário 1 recém-promovido ganha no 1º A1; depois, não', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  const hoje = daysFromToday(0)
+  // Intermediário 1 (6m_2a + 400_1000 + 8'00"), sem lesão, sem "sim" no PAR-Q, sem parada
+  db.prepare('DELETE FROM tests WHERE user_id = ?').run(user.id) // (o melhor teste conta no nível)
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: '6m_2a', continuousDistance: '400_1000', reported400Hundredths: 48000, injuries: '', recentBreak: 'nao' })
+  db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = NULL, readaptation_end_date = NULL WHERE user_id = ?').run(user.id)
+  const nivel = (await api('/api/athlete-profile', { cookie })).body.level
+  assert.equal(nivel.subnivel, 'intermediario1')
+  const primeiroA1 = async () => {
+    db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+    const { competition } = (await api('/api/competitions', { method: 'POST', cookie, body: { ...sampleCompetition, date: daysFromToday(150), priority: 'C' } })).body
+    await api(`/api/preparations?today=${hoje}`, { method: 'POST', cookie, body: { goal: 'competir', competitionId: competition.id } })
+    const ts = (await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })).body.trainings
+    const id = db.prepare("SELECT plan FROM trainings WHERE user_id = ? AND json_extract(plan, '$.etapa') = 'acumulacao1' ORDER BY date LIMIT 1").get(user.id)
+    return ts.length > 0 && JSON.parse(id.plan).maisDez === 'primeiroA1'
+  }
+  // A preparação anterior foi como iniciante: recém-promovido -> +10" no 1º A1
+  db.prepare("INSERT INTO preparations (user_id, goal, model, created_at, subnivel) VALUES (?, 'saude', 'geral', ?, 'iniciante2')").run(user.id, new Date().toISOString())
+  assert.equal(await primeiroA1(), true)
+  // Na preparação seguinte (a anterior já como Intermediário 1): sem
+  assert.equal(await primeiroA1(), false)
   db.close()
 })
 

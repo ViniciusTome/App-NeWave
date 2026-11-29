@@ -351,7 +351,10 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
                 const opcoesComPe = rules.materialEntreAsSeries && a.equipment.includes('pe_de_pato')
                     ? rules.material.principal.opcoes.filter((m) => m.includes('pe_de_pato') && m.every((x) => a.equipment.includes(x))).length : 0
                 const forte = (l) => /\bA3\b|ritmo forte/.test(l)
-                const semSaida = (k) => (opcoesComPe <= 1 && forte(linhas[k]) && forte(linhas[k + 1])) ||
+                // (a borboleta longa do avançado também precisa de pé de pato: BO, ou ME quando o melhor estilo é a borboleta)
+                const borboletaLonga = (l) => maiorRepeticao(p) > 100 && (/\bBO\b(?!\/)/.test(l) || (a.bestStroke === 'borboleta' && /\bME\b/.test(l)))
+                const precisaPe = (l) => forte(l) || borboletaLonga(l)
+                const semSaida = (k) => (opcoesComPe <= 1 && precisaPe(linhas[k]) && precisaPe(linhas[k + 1])) ||
                     maiorRepeticao(p) > SEM_PARAR[a.continuousDistance]
                 if (mats.every(Boolean)) {
                     confere('(2x), (3x)...: material diferente da série anterior', mats.slice(1).every((m, k) => m !== mats[k] || semSaida(k)),
