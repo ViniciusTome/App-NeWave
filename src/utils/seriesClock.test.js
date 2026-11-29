@@ -34,3 +34,12 @@ test('relógio: o que não tem saída nem descanso continua sem relógio', () =>
   assert.equal(p.reps[0].modo, 'descanso')
   assert.equal(textoDaRepeticao(p.reps[0]), '8 x 50 m')
 })
+
+test('relógio: série com outro número de repetições depois do ajuste de carga', () => {
+  const p = planoDaSerie("(3x) 4 x 100 m · c/2' de intervalo\n1ª série: NAD · A1 · CR · a/c 1'50\"\n2ª série: c/PALM · A1 · CR · a/c 1'50\"\n3ª série (3 x 100 m): c/PÉ · A2 · CR · a/c 1'45\"")
+  assert.deepEqual([1, 2, 3].map((s) => p.reps.filter((r) => r.serie === s).length), [4, 4, 3])
+  assert.equal(p.reps.at(-1).segundos, 105)
+  // Sem as linhas de cada série: a marca sozinha
+  const q = planoDaSerie('(3x) 4 x 100 m · A1 · CR · D20" de descanso · c/1\' de intervalo\n3ª série (3 x 100 m)')
+  assert.equal(q.reps.length, 11)
+})

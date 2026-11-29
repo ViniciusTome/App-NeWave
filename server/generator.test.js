@@ -1646,3 +1646,71 @@ test('Geral com prova importante noutro estilo: a principal fica com os 40%, a i
   assert.ok(parte(/· PE\b/) >= 0.35, `peito ${parte(/· PE\b/)}`)
   assert.ok(parte(/· CO\b/) >= 0.15, `costas ${parte(/· CO\b/)}`)
 })
+
+// ---------- Carga e regeneração (DEC-L29, DEC-L31) ----------
+
+test('feedback: pula os treinos sem nota e usa só os dos últimos 21 dias (DEC-L29)', () => {
+  const plan = { esforcoEsperado: 4, fatorPrincipal: 1, cargaDoAtleta: 1 }
+  const t = (date, difficulty) => ({ date, difficulty, plan })
+  // Um "Fiz" sem nota no meio não trava: valem as 3 últimas notas
+  assert.equal(feedbackAdjustment(rules, avancado, [t('2026-11-10', 9), t('2026-11-12', 9), t('2026-11-14', null), t('2026-11-16', 9)], null, '2026-11-20').carga, -1)
+  // Uma das 3 notas tem mais de 21 dias: só 2 valem -> a carga não muda
+  assert.equal(feedbackAdjustment(rules, avancado, [t('2026-10-20', 9), t('2026-11-12', 9), t('2026-11-16', 9)], null, '2026-11-20').carga, 0)
+  // Menos de 3 notas: nada muda
+  assert.equal(feedbackAdjustment(rules, avancado, [t('2026-11-12', 9), t('2026-11-16', null), t('2026-11-18', 9)], null, '2026-11-20').carga, 0)
+})
+
+test('feedback: a base é a carga do atleta, sem o volume da etapa nem a redução da prova (DEC-L31 item 3)', () => {
+  // Último treino feito na Transição (fator aplicado 0,85) com a carga do atleta 1: sem nota nova, a carga segue 1
+  const naTransicao = { esforcoEsperado: 6, fatorPrincipal: 0.85, cargaDoAtleta: 1 }
+  assert.equal(feedbackAdjustment(rules, avancado, [{ date: '2026-11-18', difficulty: 6, plan: naTransicao }], null, '2026-11-20').fatorPrincipal, 1)
+  // Gerar de novo várias vezes não encolhe (antes: 0,85 -> 0,72 -> 0,61)
+  const periodizacao = { inicio: '2026-11-23', fim: '2027-02-20', testeNaTransicao: false, numeroInicial: 1, provas: [] }
+  let historico = []
+  for (let vez = 0; vez < 3; vez++) {
+    const treinos = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(vez + 1), periodizacao, historico })
+    const transicao = treinos.find((x) => x.plano.fase === 'transicao')
+    assert.equal(transicao.plano.cargaDoAtleta, 1, `geração ${vez + 1}`)
+    historico = [{ date: '2026-11-20', difficulty: 6, plan: transicao.plano }]
+  }
+})
+
+test('ajuste de carga: chega perto do alvo mexendo primeiro nas repetições (regra do usuário)', async () => {
+  const { scaleSeries } = await import('./generator.js')
+  const serie = { id: 'x', texto: '(3x) 4 x 100', blocos: [{ repeticoes: 4, distancia: 100, vezes: 3 }] }
+  // -10%: uma repetição a menos no último bloco, e não (2x) (que corta 33%)
+  const menos = scaleSeries(serie, 1080)
+  assert.deepEqual(menos.repeticoesPorSerie, [4, 4, 3])
+  assert.equal(menos.blocos[0].vezes, 3)
+  // +10%: uma a mais (no 1º bloco); o texto fica com o número da maioria
+  const mais = scaleSeries(serie, 1320)
+  assert.deepEqual(mais.repeticoesPorSerie, [5, 4, 4])
+  assert.equal(mais.texto, '(3x) 4 x 100')
+  // Sem (Nx): 10 x 100 -> 9 x 100
+  assert.equal(scaleSeries({ id: 'y', texto: '10 x 100', blocos: [{ repeticoes: 10, distancia: 100 }] }, 900).texto, '9 x 100')
+  // Nunca abaixo de 1 repetição: pirâmide com 1 de cada fica como está (o (2x) cortaria demais)
+  const piramide = { id: 'p', texto: '(3x) 1 x 100, 1 x 75, 1 x 50, 1 x 25', vezes: 3, blocos: [100, 75, 50, 25].map((d) => ({ repeticoes: 1, distancia: d })) }
+  assert.equal(scaleSeries(piramide, 675), piramide)
+})
+
+test('ajuste de carga num treino montado: mesmas séries, só a principal muda e o card mostra a série diferente', async () => {
+  const { rescaleTraining } = await import('./generator.js')
+  const treinos = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(5), dias: 30 })
+  let vistos = 0
+  for (const t of treinos) {
+    const novo = rescaleTraining(rules, avancado, { partes: t.partes, plano: t.plano }, 0.9)
+    t.partes.forEach((p, i) => {
+      const depois = novo.partes[i]
+      assert.equal(depois.serieId, p.serieId)
+      if (p.parte !== 'principal') assert.equal(depois.texto, p.texto)
+      else if (depois.metros !== p.metros) {
+        vistos++
+        assert.ok(depois.metros < p.metros)
+        assert.ok(Math.abs(depois.metros - p.metros * 0.9) <= p.metros * 0.1 + 100, `${p.metros} -> ${depois.metros}`)
+      }
+    })
+    const diferente = novo.partes.find((p) => /^\d+ª série \(\d+ x \d+ m\)/m.test(p.texto))
+    if (diferente) assert.match(diferente.texto, /\d+ª série \(\d+ x \d+ m\)/)
+  }
+  assert.ok(vistos > 5)
+})

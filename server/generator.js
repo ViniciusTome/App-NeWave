@@ -1302,7 +1302,7 @@ export function renderPart(rules, athlete, montagem) {
             ? (saidas?.[0] ? saidas : [`D${de}" a ${ate}" de descanso`])
             : descansosDaSerie(rules, doDia, serie, intensidades, strokeFactor(rules, variation, null, doDia, serie))
     }
-    const base = cardText(serie, variation, faixa, comoMostrar(rules, doDia, intensidades), saidas)
+    const base = marcarSeriesDiferentes(cardText(serie, variation, faixa, comoMostrar(rules, doDia, intensidades), saidas), serie)
     const texto = base + legAlternation(parte, serie, variation) + breaststrokeWithFins(parte, base, doDia)
     // Técnica da parte (aquecimento, solto): vai embaixo, como foi montada. A observação
     // da série (ex.: "Pode ser feito com pull buoy.") vai junto da série, para não
@@ -1400,6 +1400,163 @@ export function refreshTimes(rules, athlete, treino) {
         const { aviso: _antigo, ...resto } = p
         return { ...resto, texto, ...(aviso && { aviso }) }
     })
+}
+
+// ---------- Ajuste de carga sem novo sorteio (DEC-L31 item 2) ----------
+
+// Listas que têm um item por série do (2x), (3x)...: diminuem cortando o fim; aumentam repetindo
+const ajustarLista = (lista, n) => (Array.isArray(lista) ? Array.from({ length: n }, (_, i) => lista[i % lista.length]) : lista)
+const metrosDaSerie = (serie) => describe(serie).volume
+const vezesDe = (serie) => serie.vezes ?? (serie.blocos.length === 1 ? serie.blocos[0].vezes ?? 1 : 1)
+
+// A mesma série com outras repetições (um número por série do (Nx), na ordem) ou outro número de séries
+function comRepeticoes(serie, porSerie) {
+    const b = serie.blocos[0]
+    const iguais = porSerie.every((r) => r === porSerie[0])
+    // O texto mostra o número da maioria das séries; as outras vão marcadas na linha delas
+    const vezesDoNumero = (r) => porSerie.filter((x) => x === r).length
+    const comum = [...porSerie].sort((x, y) => vezesDoNumero(y) - vezesDoNumero(x) || y - x)[0]
+    const texto = serie.texto.replace(/^(\(\d+x\) )?(\d+) x (\d+)/, (_, vezes) => `${vezes ?? ''}${comum} x ${b.distancia}`)
+    const { repeticoesPorSerie: _antigas, ...resto } = serie
+    return {
+        ...resto,
+        texto,
+        blocos: [{ ...b, repeticoes: comum }],
+        ...(!iguais && { repeticoesPorSerie: porSerie }),
+    }
+}
+function comVezes(serie, vezes) {
+    const texto = serie.texto.replace(/^(\(\d+x\) )?/, vezes > 1 ? `(${vezes}x) ` : '')
+    const { repeticoesPorSerie: _antigas, ...resto } = serie
+    if (serie.vezes) return { ...resto, texto, vezes }
+    return { ...resto, texto, blocos: [{ ...serie.blocos[0], vezes }] }
+}
+// Grupos e pirâmides: o bloco j com r repetições (em todas as séries do grupo)
+function comRepeticoesNoBloco(serie, j, r) {
+    let k = -1
+    const texto = serie.texto.replace(/(\d+) x (\d+)/g, (m, _rep, dist) => (++k === j ? `${r} x ${dist}` : m))
+    return { ...serie, texto, blocos: serie.blocos.map((b, i) => (i === j ? { ...b, repeticoes: r } : b)) }
+}
+
+// As opções de mudança da série: { serie, metros, blocos (true = mexeu no número de séries) }
+export function scaleOptions(serie) {
+    const opcoes = []
+    const s = vezesDe(serie)
+    if (serie.blocos.length === 1) {
+        const r = serie.repeticoesPorSerie ?? Array(s).fill(serie.blocos[0].repeticoes)
+        const total = r.reduce((a, x) => a + x, 0)
+        // Repetições: o total de repetições dividido pelas séries, as maiores primeiro (o último bloco perde primeiro)
+        for (let t = s; t <= total * 2; t++) {
+            const q = Math.floor(t / s)
+            const porSerie = Array.from({ length: s }, (_, i) => q + (i < t % s ? 1 : 0))
+            const nova = comRepeticoes(serie, porSerie)
+            opcoes.push({ serie: nova, metros: metrosDaSerie(nova), blocos: false })
+        }
+        // Número de séries (só quando há (Nx))
+        if (s > 1) {
+            for (let v = 1; v <= s + 2; v++) {
+                if (v === s) continue
+                const nova = comVezes(comRepeticoes(serie, Array(s).fill(serie.blocos[0].repeticoes)), v)
+                opcoes.push({ serie: nova, metros: metrosDaSerie(nova), blocos: true })
+            }
+        }
+        return opcoes
+    }
+    // Grupos e pirâmides: um bloco de cada vez, nunca abaixo de 1 repetição
+    opcoes.push({ serie, metros: metrosDaSerie(serie), blocos: false })
+    serie.blocos.forEach((b, j) => {
+        for (let r = 1; r <= b.repeticoes * 2; r++) {
+            if (r === b.repeticoes) continue
+            const nova = comRepeticoesNoBloco(serie, j, r)
+            opcoes.push({ serie: nova, metros: metrosDaSerie(nova), blocos: false })
+        }
+    })
+    if ((serie.vezes ?? 1) > 1) {
+        for (let v = 1; v <= serie.vezes + 2; v++) {
+            if (v === serie.vezes) continue
+            const nova = comVezes(serie, v)
+            opcoes.push({ serie: nova, metros: metrosDaSerie(nova), blocos: true })
+        }
+    }
+    return opcoes
+}
+
+// A série mais perto dos metros `alvo` (regra do usuário, 2026-11-29): primeiro só as
+// repetições; se nenhuma chegar a ±10% do alvo, também o número de séries. Devolve a série
+// (a mesma, quando nada chega mais perto).
+export function scaleSeries(serie, alvo) {
+    const opcoes = scaleOptions(serie)
+    const maisPerto = (lista) => lista.reduce((a, b) => (Math.abs(b.metros - alvo) < Math.abs(a.metros - alvo) ? b : a))
+    const soRepeticoes = maisPerto(opcoes.filter((o) => !o.blocos))
+    if (Math.abs(soRepeticoes.metros - alvo) <= alvo * 0.1) return soRepeticoes.serie
+    return maisPerto(opcoes).serie
+}
+
+// Muda a carga de um treino já montado sem sortear de novo: a série principal (a do Geral)
+// fica com mais ou menos repetições, para chegar perto de `razao` vezes os metros de hoje;
+// as outras partes não mudam. Devolve { partes, plano }.
+export function rescaleTraining(rules, athlete, treino, razao) {
+    const pronto = prepareAthlete(rules, athlete)
+    const montagem = [...(treino.plano?.montagem ?? [])]
+    const partes = treino.partes.map((p, i) => {
+        const m = montagem[i]
+        if (p.parte !== 'principal' || !m?.serie || m.especifico || p.saude || p.especifico) return p
+        const nova = scaleSeries(m.serie, p.metros * razao)
+        if (nova === m.serie) return p
+        const antes = metrosDaSerie(m.serie)
+        const depois = metrosDaSerie(nova)
+        const s0 = vezesDe(m.serie)
+        const s1 = vezesDe(nova)
+        // Mudou o número de séries: o que é "por série" acompanha
+        const variation = s0 === s1 ? m.variation : {
+            ...m.variation,
+            porSerie: ajustarLista(m.variation.porSerie, s1),
+            series: ajustarLista(m.variation.series, s1),
+            nados: ajustarLista(m.variation.nados, s1),
+        }
+        const intensidades = s0 !== s1 && m.intensidades?.unidade === 'serie'
+            ? { ...m.intensidades, valores: ajustarLista(m.intensidades.valores, s1) }
+            : m.intensidades
+        // O texto da variação começa com o texto da série
+        const trocarInicio = (t) => (typeof t === 'string' && t.startsWith(m.serie.texto) ? nova.texto + t.slice(m.serie.texto.length) : t)
+        montagem[i] = { ...m, serie: nova, intensidades, variation: { ...variation, texto: trocarInicio(variation.texto), textoDaSerie: trocarInicio(variation.textoDaSerie) } }
+        if (montagem[i].variation.textoDaSerie === undefined) delete montagem[i].variation.textoDaSerie
+        const { texto, aviso } = renderPart(rules, pronto, montagem[i])
+        const { aviso: _antigo, ...resto } = p
+        return {
+            ...resto, texto, ...(aviso && { aviso }),
+            serieTexto: nova.texto,
+            metros: depois,
+            minutos: Math.max(1, Math.round((p.minutos * depois) / Math.max(antes, 1))),
+        }
+    })
+    const principais = partes.filter((p) => p.parte === 'principal')
+    return {
+        partes,
+        plano: {
+            ...treino.plano,
+            montagem,
+            metrosPrincipal: principais.reduce((t, p) => t + p.metros, 0),
+            minutosPrincipal: principais.reduce((t, p) => t + p.minutos, 0),
+        },
+    }
+}
+
+// Linhas das séries com outro número de repetições ("3ª série (3 x 100 m): ...")
+function marcarSeriesDiferentes(texto, serie) {
+    const porSerie = serie.repeticoesPorSerie
+    if (!porSerie || serie.blocos.length !== 1) return texto
+    const { repeticoes, distancia } = serie.blocos[0]
+    let linhas = texto.split('\n')
+    porSerie.forEach((r, i) => {
+        if (r === repeticoes) return
+        const rotulo = `${ORDINAIS[i]} série`
+        const marca = `${rotulo} (${r} x ${distancia} m)`
+        const k = linhas.findIndex((l) => l.startsWith(`${rotulo}:`))
+        if (k >= 0) linhas[k] = linhas[k].replace(`${rotulo}:`, `${marca}:`)
+        else linhas = [...linhas, marca]
+    })
+    return linhas.join('\n')
 }
 
 // Treino do teste de 400 m (quando o atleta ainda não tem tempos de referência):
@@ -1559,15 +1716,24 @@ export function expectedEffort(rules, partes) {
 // - fácil: os 3 com nota 2 ou mais abaixo do esperado.
 // E só se a carga ainda não mudou depois deles (`fatorDoProximo`), para não ajustar duas vezes.
 // Devolve { carga: -1 (pesado) | 0 | 1 (fácil), foco, fatorPrincipal }.
-export function feedbackAdjustment(rules, athlete, historico = [], fatorDoProximo = null) {
+// `today`: só valem as notas dos últimos 'faltas.perguntarDosUltimosDias' dias (DEC-L29).
+export function feedbackAdjustment(rules, athlete, historico = [], fatorDoProximo = null, today = null) {
     const cfg = rules.feedback
     const cond = inConditioning(rules, athlete) ? rules.condicionamento : null
-    const ultimoPlano = [...historico].reverse().find((t) => t.plan?.fatorPrincipal)?.plan
-    let fator = ultimoPlano?.fatorPrincipal ?? (cond ? cond.fatorInicial : 1)
+    // Carga do atleta (DEC-L31 item 3): sem o volume da etapa nem a redução da prova. Planos
+    // antigos (sem ela): o fator aplicado
+    const cargaDe = (plan) => plan?.cargaDoAtleta ?? plan?.fatorPrincipal
+    const ultimoPlano = [...historico].reverse().find((t) => cargaDe(t.plan))?.plan
+    let fator = cargaDe(ultimoPlano) ?? (cond ? cond.fatorInicial : 1)
     if (!cfg) return { carga: 0, foco: null, fatorPrincipal: fator }
     const n = cfg.treinosEmSequencia ?? 3
-    const seguidos = historico.filter((t) => t.plan?.esforcoEsperado).slice(-n)
-    const avaliados = seguidos.length === n && seguidos.every((t) => Number.isInteger(t.difficulty))
+    // Os 3 últimos treinos COM nota (os sem nota ficam de fora, não travam: DEC-L29), dos
+    // últimos 21 dias; com menos de 3, a carga não muda
+    const desde = today ? addDays(today, -(rules.faltas?.perguntarDosUltimosDias ?? 21)) : null
+    const seguidos = historico
+        .filter((t) => t.plan?.esforcoEsperado && Number.isInteger(t.difficulty) && (!desde || !t.date || t.date >= desde))
+        .slice(-n)
+    const avaliados = seguidos.length === n
     // Nota que conta como pesado: 8; o avançado, que já está acostumado, só 9 e 10
     const limite = cfg.pesadoAPartirDe?.[athlete.level] ?? cfg.pesadoAPartirDe?.padrao ?? cfg.perguntarMotivoAPartirDe
     const pesado = avaliados && seguidos.every((t) => t.difficulty >= limite && t.plan.esforcoEsperado < limite)
@@ -1575,8 +1741,8 @@ export function feedbackAdjustment(rules, athlete, historico = [], fatorDoProxim
     const facil = avaliados && seguidos.every((t) => t.difficulty <= t.plan.esforcoEsperado - cfg.diferencaParaFacil ||
         t.difficulty <= (cfg.facilAteNota ?? 0))
     // Já ajustado depois desses treinos: o próximo treino montado tem outra carga
-    const ja = (t) => fatorDoProximo !== null &&
-        (pesado ? fatorDoProximo < t.plan.fatorPrincipal - 1e-6 : fatorDoProximo > t.plan.fatorPrincipal + 1e-6)
+    const ja = (t) => fatorDoProximo !== null && cargaDe(t.plan) !== undefined &&
+        (pesado ? fatorDoProximo < cargaDe(t.plan) - 1e-6 : fatorDoProximo > cargaDe(t.plan) + 1e-6)
     const carga = (pesado || facil) && !seguidos.some(ja) ? (pesado ? -1 : 1) : 0
     // Foco: o motivo que mais apareceu nos treinos pesados (o mais recente desempata)
     const motivos = seguidos.filter((t) => t.difficulty >= cfg.perguntarMotivoAPartirDe && t.reason).map((t) => t.reason)
@@ -1789,7 +1955,7 @@ export function generateTrainings({
     // Tempo de treino: o da aula, até o máximo do nível (iniciante nada no máximo 50 min)
     athlete = prepareAthlete(rules, athlete)
     // Feedback dos últimos treinos: carga, foco (respiração ou força) e o tempo da principal
-    const ajuste = feedbackAdjustment(rules, athlete, historico, fatorDoProximo)
+    const ajuste = feedbackAdjustment(rules, athlete, historico, fatorDoProximo, today)
     athlete = { ...athlete, foco: ajuste.foco }
     const condicionamento = inConditioning(rules, athlete)
     // Prova num estilo (alvo e importantes): o estilo entra na preparação toda (série principal,

@@ -366,7 +366,7 @@ test('valida a preparação', async () => {
 
 // ---------- Feedback e plano interno ----------
 
-test('3 treinos seguidos pesados refazem os próximos; o plano interno fica só no banco', async () => {
+test('3 treinos seguidos pesados deixam os próximos mais leves, com as mesmas séries; o plano interno fica só no banco', async () => {
   const cookie = await userFor('feedback')
   // Nada só até 100 m: tudo em ritmo leve (esforço esperado 4)
   await saveProfile(cookie, { ...sampleProfile, continuousDistance: '50_100', reported400Hundredths: 36000 })
@@ -388,8 +388,11 @@ test('3 treinos seguidos pesados refazem os próximos; o plano interno fica só 
     assert.equal(res.status, 200)
     assert.equal(res.body.reformulados, 0)
   }
-  // 3º seguido: os próximos são refeitos, com menos tempo na principal e foco na força
+  // 3º seguido: os próximos ficam mais leves (menos repetições na principal), com as MESMAS séries
+  // (DEC-L31 item 2: o feedback não sorteia de novo)
   const antes = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE id = ?').get(t3.id).plan)
+  const seriesAntes = db.prepare('SELECT id, plan FROM trainings WHERE completed_at IS NULL AND plan IS NOT NULL AND date >= ? AND id != ? ORDER BY date')
+    .all(hoje, t3.id).map((r) => [r.id, JSON.parse(r.plan).montagem.map((m) => m?.serie?.id ?? null)])
   const terceiro = await api(`/api/trainings/${t3.id}/complete`, { method: 'POST', cookie, body: { difficulty: 10, reason: 'forca' } })
   assert.ok(terceiro.body.reformulados > 0)
   const linha = db.prepare('SELECT difficulty, difficulty_reason FROM trainings WHERE id = ?').get(t3.id)
@@ -404,6 +407,9 @@ test('3 treinos seguidos pesados refazem os próximos; o plano interno fica só 
     assert.equal(p.foco, 'forca')
     assert.ok(['acumulacao', 'transicao', 'recuperacao', 'realizacao'].includes(p.fase))
   }
+  const seriesDepois = db.prepare('SELECT id, plan FROM trainings WHERE completed_at IS NULL AND plan IS NOT NULL AND date >= ? ORDER BY date')
+    .all(hoje).map((r) => [r.id, JSON.parse(r.plan).montagem.map((m) => m?.serie?.id ?? null)])
+  assert.deepEqual(seriesDepois, seriesAntes, 'as mesmas séries, nos mesmos treinos')
   // Concluir mais um (bem) não refaz de novo pelos mesmos 3
   const [t4] = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
   const quarto = await api(`/api/trainings/${t4.id}/complete`, { method: 'POST', cookie, body: { difficulty: 4 } })

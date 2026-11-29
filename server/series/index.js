@@ -117,7 +117,10 @@ export function describe(serie) {
         outrosNados: serie.outrosNados ?? [],
         // Metragem total da série ("vezes" repete o bloco inteiro: (2x) 4 x 25 = 200 m)
         // "vezes" na série repete o grupo de blocos: (3x) 1 x 100, 2 x 75, 3 x 50, 4 x 25
-        volume: (serie.vezes ?? 1) * blocos.reduce((sum, b) => sum + (b.vezes ?? 1) * b.repeticoes * b.distancia, 0),
+        // (ajuste de carga: cada série do (Nx) com o seu número de repetições, `repeticoesPorSerie`)
+        volume: serie.repeticoesPorSerie && blocos.length === 1
+            ? serie.repeticoesPorSerie.reduce((sum, r) => sum + r, 0) * blocos[0].distancia
+            : (serie.vezes ?? 1) * blocos.reduce((sum, b) => sum + (b.vezes ?? 1) * b.repeticoes * b.distancia, 0),
         // Maior distância nadada sem parar (o atleta precisa aguentar isso)
         maiorDistancia: blocos.reduce((max, b) => Math.max(max, b.distancia), 0),
         exige: { ...requiredStrokes(blocos), material: MATERIAIS.filter((m) => material.has(m)) },

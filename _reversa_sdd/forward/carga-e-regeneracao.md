@@ -47,7 +47,7 @@
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1 | Base de dados: `trainings.preparation_id` (com migração), `temporary_adaptations`, `plan_originals`, `plan_changes`, `athlete_profiles.readaptation_trigger_date`, `plano.cargaDoAtleta` | feita |
-| 2 | Carga sem acúmulo e feedback sem novo sorteio (R2, R9, R10) | — |
+| 2 | Carga sem acúmulo e feedback sem novo sorteio (R2, R9, R10) | feita (PR aguardando teste do usuário) |
 | 3 | Faltas (R3 a R8) | — |
 | 4 | "Fiz" em lote com nota (R1) | — |
 | 5 | Agendamento à mão e seed (R11) | — |

@@ -2,7 +2,7 @@
 // É a base do botão "Gerar treinos": as respostas ficam guardadas para o atleta
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
-import { feedbackAdjustment, generateTrainings, legacyFields, lightenTraining, prepareAthlete, refreshTimes, seriesUsadas, testSeriesDistance } from './generator.js'
+import { feedbackAdjustment, generateTrainings, inConditioning, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, seriesUsadas, testSeriesDistance } from './generator.js'
 import { timeTable } from './series/regras.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProvas } from './especifico/index.js'
 
@@ -331,7 +331,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   )
   // Últimos treinos feitos com o feedback e o plano interno (para ajustar os próximos)
   const feedbackHistory = db.prepare(`
-    SELECT difficulty, difficulty_reason, plan, nonstop_ok FROM (
+    SELECT date, difficulty, difficulty_reason, plan, nonstop_ok FROM (
       SELECT date, id, difficulty, difficulty_reason, plan, nonstop_ok FROM trainings
       WHERE user_id = ? AND completed_at IS NOT NULL AND plan IS NOT NULL
       ORDER BY date DESC, id DESC LIMIT 10
@@ -446,8 +446,59 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     }
   }
   const readHistory = (userId) => feedbackHistory.all(userId)
-    .map((r) => ({ difficulty: r.difficulty, reason: r.difficulty_reason, plan: parsePlan(r.plan), nonstop: r.nonstop_ok === null ? null : r.nonstop_ok === 1 }))
-  const nextFactor = (userId, today) => parsePlan(nextPlan.get(userId, today)?.plan)?.fatorPrincipal ?? null
+    .map((r) => ({ date: r.date, difficulty: r.difficulty, reason: r.difficulty_reason, plan: parsePlan(r.plan), nonstop: r.nonstop_ok === null ? null : r.nonstop_ok === 1 }))
+  // Carga do atleta no próximo treino montado (DEC-L31 item 3; planos antigos: o fator aplicado)
+  const nextFactor = (userId, today) => {
+    const plano = parsePlan(nextPlan.get(userId, today)?.plan)
+    return plano?.cargaDoAtleta ?? plano?.fatorPrincipal ?? null
+  }
+
+  // Feedback pesado ou fácil (DEC-L31 item 2): muda só a carga dos treinos futuros, com as
+  // mesmas séries (a principal fica com mais ou menos repetições). Pesado: os 2 primeiros
+  // também ficam sem A3. Devolve quantos treinos mudaram.
+  function adjustLoad(userId, today, { carga, foco = null }) {
+    const { profile, time400, level } = profileResponse(userId)
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
+    const cfg = rules.feedback ?? {}
+    const cond = inConditioning(rules, athlete) ? rules.condicionamento : null
+    const minimo = cfg.fatorMinimo ?? 0.5
+    const maximo = (cond ? cond.fatorMaximo : cfg.fatorMaximo) ?? 1
+    const passo = carga * (cfg.ajusteDaPrincipal ?? 0.1)
+    let mudados = 0
+    db.exec('BEGIN')
+    try {
+      upcomingOrdered.all(userId, today, 500).forEach((row, k) => {
+        const plano = JSON.parse(row.plan)
+        if (!plano.montagem) return
+        const antes = plano.cargaDoAtleta ?? plano.fatorPrincipal ?? 1
+        const depois = Math.round(Math.min(maximo, Math.max(minimo, antes + passo)) * 100) / 100
+        let treino = { partes: JSON.parse(row.parts), plano }
+        if (depois !== antes) treino = rescaleTraining(rules, athlete, treino, depois / antes)
+        treino.plano = {
+          ...treino.plano,
+          cargaDoAtleta: depois,
+          fatorPrincipal: Math.round((plano.fatorPrincipal ?? antes) * (depois / antes) * 100) / 100,
+          carga,
+          // (o foco do feedback fica registrado; as séries já sorteadas não mudam)
+          foco: foco ?? plano.foco ?? null,
+        }
+        // Pesado: os 2 primeiros sem A3 (como antes)
+        if (carga < 0 && k < 2) {
+          const semA3 = lightenTraining(rules, athlete, treino, 'tirarA3')
+          const { maisLeve: _marca, ...planoSemMarca } = semA3.plano
+          treino = { partes: semA3.partes, plano: { ...planoSemMarca, semA3PorFeedback: true } }
+        }
+        const f = legacyFields(treino.partes)
+        replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+        mudados++
+      })
+      db.exec('COMMIT')
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+    return mudados
+  }
 
   // Monta (ou refaz) todos os treinos da periodização, de hoje até o fim, e guarda no
   // banco com o plano interno de cada um. Os dias com treino concluído ficam como estão.
@@ -845,7 +896,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const { profile, level } = profileResponse(userId)
       if (!profile || !level) return 0
       const historico = readHistory(userId)
-      const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today))
+      const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today), today)
       if (countUpcomingGenerated.get(userId, today).total === 0) return 0
       // Nado contínuo (série de teste): subiu ou desceu um passo -> os próximos treinos mudam
       const proximo = upcomingOrdered.all(userId, today, 6).map((r) => parsePlan(r.plan)).find((p) => p?.serieDeTeste)
@@ -856,7 +907,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         mudouContinuo = testSeriesDistance(rules, prepareAthlete(rules, athlete), historico, pace)?.distancia !== proximo.serieDeTeste.distancia
       }
       if (ajuste.carga === 0 && !mudouContinuo) return 0
-      return buildPeriodization(userId, today).trainings.length
+      // Nado contínuo mudou de passo: refaz (como antes). Só o feedback: ajusta a carga, sem novo sorteio
+      if (mudouContinuo) return buildPeriodization(userId, today).trainings.length
+      return adjustLoad(userId, today, ajuste)
     },
 
     // PATCH /api/preparations/current { model: 'geral' | 'especifico' } -> troca o modelo

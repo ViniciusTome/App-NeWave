@@ -45,14 +45,20 @@ export function planoDaSerie(texto) {
         })
         .filter(Boolean)
     if (blocos.length === 0) return null
-    // "1ª série: ... a/c 1'05"" (o tempo de cada série, quando muda de uma para a outra)
-    const daSerie = linhas.filter((l) => /^\d+ª série:/.test(l)).map(tempoDaLinha)
+    // "1ª série: ... a/c 1'05"" (o tempo de cada série, quando muda de uma para a outra);
+    // "3ª série (3 x 100 m): ..." = essa série com outro número de repetições (ajuste de carga)
+    const daSerie = linhas.filter((l) => /^\d+ª série(?: \([^)]*\))?:/.test(l)).map(tempoDaLinha)
+    const repeticoesDaSerie = {}
+    for (const l of linhas) {
+        const m = /^(\d+)ª série \((\d+) [x×] \d+ m\)/.exec(l)
+        if (m) repeticoesDaSerie[Number(m[1])] = Number(m[2])
+    }
     // (por tempo, a última repetição pode vir sem descanso: ex.: "1 x 30' contínuo")
     const qualquer = linhas.map(tempoDaLinha).find(Boolean) ?? (blocos.every((b) => b.nadar) ? { modo: 'descanso', segundos: 0 } : null)
     if (!qualquer) return null
     const reps = []
     for (let s = 1; s <= series; s++) {
-        const doBloco = blocos.flatMap((b) => Array.from({ length: b.repeticoes }, () => b))
+        const doBloco = blocos.flatMap((b) => Array.from({ length: blocos.length === 1 ? repeticoesDaSerie[s] ?? b.repeticoes : b.repeticoes }, () => b))
         doBloco.forEach((b, i) => {
             const tempo = b.tempo ?? daSerie[s - 1] ?? (b.nadar ? { modo: 'descanso', segundos: 0 } : qualquer)
             reps.push({
