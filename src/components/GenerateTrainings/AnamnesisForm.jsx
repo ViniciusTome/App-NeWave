@@ -245,6 +245,7 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
             )}
         </>
     )
+    const semTempo400 = () => answers.neverTested || (String(answers.minutes).trim() === '' && String(answers.seconds).trim() === '')
     const outrosOk = () => {
         const tempos = outrosTempos()
         if (tempos.some((t) => t.hundredths === null)) return 'Confira os outros tempos (minutos e segundos).'
@@ -257,14 +258,16 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
     } else {
         steps.push({
             title: 'Seus tempos',
+            // Tempos opcionais: em branco = ainda sem tempo (o primeiro treino pode ser o teste)
             check: () =>
-                answers.neverTested || parseTime(answers.minutes, answers.seconds) !== null
-                    ? outrosOk() : 'Informe o tempo (minutos e segundos) ou marque que nunca fez o teste.',
+                semTempo400() || parseTime(answers.minutes, answers.seconds) !== null
+                    ? outrosOk() : 'Confira o tempo nos 400 m (minutos e segundos), ou deixe em branco se não souber.',
             fields: (
                 <>
                     <p className={styles.question}>Qual o seu tempo mais recente nos 400 m livre?</p>
                     <p className={styles.hint}>
-                        É com ele que calculamos o ritmo de cada intensidade (A1, A2, A3).
+                        É com ele que calculamos o ritmo de cada intensidade (A1, A2, A3). Se não souber,
+                        deixe em branco: o primeiro treino pode ser o próprio teste.
                     </p>
                     <div className={styles.timeRow}>
                         <label className={styles.timeField}>
@@ -332,7 +335,7 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
                     // Com teste registrado, mantém o tempo informado antes (se houver)
                     reported400Hundredths: hasTestTime
                         ? (profile?.reported400Hundredths ?? null)
-                        : answers.neverTested ? null : parseTime(answers.minutes, answers.seconds),
+                        : semTempo400() ? null : parseTime(answers.minutes, answers.seconds),
                     otherTimes: outrosTempos(),
                 },
             })
