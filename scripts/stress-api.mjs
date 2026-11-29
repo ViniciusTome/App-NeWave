@@ -27,7 +27,8 @@ const PERFIS = [
     ['iniciante', 'ate_50', null, [1, 3, 5], 45],
     ['iniciante', '50_100', null, [2, 4], 30],
     ['iniciante', '100_200', 54000, [1, 3, 5], 60],
-    ['intermediario', '200_400', 45000, [1, 2, 4, 5], 60],
+    // (até 400 m sem parar: no máximo Iniciante 2, DEC-L04)
+    ['iniciante', '200_400', 45000, [1, 2, 4, 5], 60],
     ['intermediario', '400_1000', 42000, [1, 3, 5], 75],
     ['intermediario', '1000_2000', null, [0, 1, 2, 3, 4, 5, 6], 90, '6m_2a'],
     ['avancado', '1000_2000', 33000, [1, 2, 3, 4, 5], 90],

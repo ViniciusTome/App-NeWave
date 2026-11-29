@@ -28,58 +28,102 @@ const MIN_400 = 3 * 60 * 100 // 3 minutos
 const MAX_400 = 30 * 60 * 100 // 30 minutos
 const MAX_COMPETITION_DAYS = 2 * 366 // até dois anos à frente
 
-// ---------- Nível do atleta ----------
+// ---------- Nível do atleta (DEC-L04) ----------
 
-// O nível não é perguntado: é calculado a partir de respostas objetivas.
-// Regra inicial, para ser ajustada pelo treinador: cada resposta vale pontos,
-// e a média define o nível. Algumas respostas limitam o nível máximo.
+// O nível não é perguntado: é calculado a partir de respostas objetivas e dos tempos.
+// Pontos: sem parar 0–6; há quanto tempo nada 0–3; tempo 0–8 pelo melhor teste
+// (50/100/200/400 m, qualquer estilo da tabela). Total 9 sem tempo, 17 com tempo.
 const POINTS = {
   continuousDistance: {
     ate_50: 0, '50_100': 1, '100_200': 2, '200_400': 3, '400_1000': 4, '1000_2000': 5, mais_2000: 6,
   },
   swimmingSince: { menos_6m: 0, '6m_2a': 1, '2a_5a': 2, mais_5a: 3 },
 }
-const MAX_POINTS = { continuousDistance: 6, swimmingSince: 3, time400: 4 }
+const MAX_POINTS = { continuousDistance: 6, swimmingSince: 3, tempo: 8 }
 
-// Pontos pelo tempo nos 400 m (centésimos de segundo)
-function time400Points(hundredths) {
-  const minutes = hundredths / 6000
-  if (minutes >= 9) return 0
-  if (minutes >= 7.5) return 1
-  if (minutes >= 6) return 2
-  if (minutes >= 5) return 3
-  return 4
+// Tabela de pontos do tempo (piscina de 25 m), em segundos: os limites de 2, 4, 6 e 8 pontos
+// e o de Elite. [0 pts se >= l[0]; 2 se >= l[1]; 4 se >= l[2]; 6 se >= l[3]; 8 abaixo; Elite < l[4]].
+// O tempo exato do limite fica na faixa de baixo (ex.: 1'06" crawl = 6 pontos).
+const m = (min, seg) => min * 60 + seg
+export const LEVEL_TIME_TABLE = {
+  crawl: { 50: [55, 46, 37, 30, 26], 100: [m(2, 0), m(1, 40), m(1, 20), m(1, 6), 58], 200: [m(4, 15), m(3, 35), m(2, 50), m(2, 20), m(2, 5)], 400: [m(9, 0), m(7, 30), m(6, 0), m(5, 0), m(4, 30)] },
+  borboleta: { 50: [58, 49, 39, 32, 28], 100: [m(2, 7), m(1, 46), m(1, 25), m(1, 10), m(1, 1)], 200: [m(4, 30), m(3, 48), m(3, 0), m(2, 28), m(2, 12)] },
+  costas: { 50: [m(1, 1), 51, 41, 33, 29], 100: [m(2, 12), m(1, 50), m(1, 28), m(1, 13), m(1, 4)], 200: [m(4, 41), m(3, 57), m(3, 7), m(2, 34), m(2, 18)] },
+  peito: { 50: [m(1, 7), 56, 45, 36, 31], 100: [m(2, 25), m(2, 1), m(1, 37), m(1, 20), m(1, 10)], 200: [m(5, 9), m(4, 20), m(3, 26), m(2, 49), m(2, 31)] },
+  medley: { 100: [m(2, 13), m(1, 51), m(1, 29), m(1, 13), m(1, 4)], 200: [m(4, 43), m(3, 59), m(3, 9), m(2, 35), m(2, 19)], 400: [m(9, 59), m(8, 20), m(6, 40), m(5, 33), m(5, 0)] },
+}
+// Para classificar, o tempo de piscina de 50 m tem desconto de 2,5% (item 9)
+const DESCONTO_PISCINA_50 = 0.025
+
+// Pontos e Elite de um teste ({ distance, stroke, hundredths, poolLength }); null se não está na tabela
+export function testLevelPoints({ distance, stroke = 'crawl', hundredths, poolLength = null }) {
+  const limites = LEVEL_TIME_TABLE[stroke]?.[distance]
+  if (!limites || !hundredths) return null
+  // (medley de 100 m só existe em piscina de 25 m)
+  if (stroke === 'medley' && distance === 100 && poolLength === 50) return null
+  const segundos = (hundredths / 100) * (poolLength === 50 ? 1 - DESCONTO_PISCINA_50 : 1)
+  const pontos = segundos >= limites[0] ? 0 : segundos >= limites[1] ? 2 : segundos >= limites[2] ? 4 : segundos >= limites[3] ? 6 : 8
+  return { pontos, elite: segundos < limites[4] }
 }
 
-const LEVELS = ['iniciante', 'intermediario', 'avancado']
+// Oito subníveis dentro dos três níveis (o treino continua pelas regras do nível)
+export const SUBLEVELS = ['iniciante1', 'iniciante2', 'intermediario1', 'intermediario2', 'intermediario3', 'avancado1', 'avancado2', 'elite']
+const SUBLEVEL_LIMITS = [0.2, 0.35, 0.47, 0.59, 0.7, 0.85] // I1 < 20% · I2 < 35% · Int1 < 47% · Int2 < 59% · Int3 < 70% · Av1 < 85% · Av2
+const levelOfSublevel = (sub) => (sub.startsWith('iniciante') ? 'iniciante' : sub.startsWith('intermediario') ? 'intermediario' : 'avancado')
+const idx = (sub) => SUBLEVELS.indexOf(sub)
 
-export function computeLevel(profile, time400) {
+// `tests` = todos os tempos do atleta ({ distance, stroke, hundredths, poolLength }), incluindo o
+// 400 m informado (`time400`). `provaAlvo` = distância da prova alvo (velocista: 50 ou 100 m).
+export function computeLevel(profile, time400, { tests = [], provaAlvo = null } = {}) {
+  const tempos = [...tests]
+  if (time400 && !tempos.some((t) => t.distance === 400 && (t.stroke ?? 'crawl') === 'crawl' && t.hundredths === time400.hundredths)) {
+    tempos.push({ distance: 400, stroke: 'crawl', hundredths: time400.hundredths, poolLength: null })
+  }
+  const pontuados = tempos.map(testLevelPoints).filter(Boolean)
+  const comTempo = pontuados.length > 0
   let points = POINTS.continuousDistance[profile.continuousDistance] + POINTS.swimmingSince[profile.swimmingSince]
   let max = MAX_POINTS.continuousDistance + MAX_POINTS.swimmingSince
-  if (time400) {
-    points += time400Points(time400.hundredths)
-    max += MAX_POINTS.time400
+  if (comTempo) {
+    points += Math.max(...pontuados.map((p) => p.pontos))
+    max += MAX_POINTS.tempo
   }
-
   const ratio = points / max
-  let index = ratio < 0.35 ? 0 : ratio < 0.7 ? 1 : 2
+  let i = SUBLEVEL_LIMITS.findIndex((l) => ratio < l)
+  if (i === -1) i = idx('avancado2')
 
-  // Quem nada até 100 m sem parar (inclusive só 50 m) é iniciante; de 100 a 400 m, no máximo intermediário.
-  // Para quem nada só 50 m, até um 4 x 50 é pesado: o gerador de treinos vai precisar
-  // de séries curtas (ex.: 25 m) com descanso longo.
-  if (['ate_50', '50_100'].includes(profile.continuousDistance)) index = 0
-  if (['100_200', '200_400'].includes(profile.continuousDistance)) index = Math.min(index, 1)
+  // Requisitos (item 5)
+  const semParar = profile.continuousDistance
+  const maisDe100 = !['ate_50', '50_100'].includes(semParar)
+  const maisDe400 = ['400_1000', '1000_2000', 'mais_2000'].includes(semParar)
+  // Velocista: tem teste de 50 ou 100 m, ou a prova alvo é de 50 ou 100 m
+  const testeCurto = tempos.some((t) => [50, 100].includes(t.distance) && testLevelPoints(t))
+  const velocista = testeCurto || [50, 100].includes(provaAlvo)
+  if (velocista && testeCurto) {
+    // Com teste de 50/100 m: chega a intermediário ou avançado sem o mínimo sem parar
+  } else if (velocista && !maisDe400) {
+    i = idx('iniciante2') // sem teste: Iniciante 2 (salvo se nadar mais de 400 m sem parar)
+  } else {
+    if (!maisDe100) i = Math.min(i, idx('iniciante1')) // Iniciante 2: mais de 100 m sem parar
+    if (!maisDe400) i = Math.min(i, idx('iniciante2')) // Intermediário: mais de 400 m sem parar
+  }
+  if (!comTempo) i = Math.min(i, idx('intermediario3')) // sem nenhum tempo: teto no Intermediário 3 (Avançado exige teste)
+  // Elite: Avançado 2 + tempo de elite em alguma distância
+  if (i === idx('avancado2') && pontuados.some((p) => p.elite)) i = idx('elite')
 
-  // Parado há mais de 6 meses: começa um nível abaixo, em readaptação
+  // Parado há mais de 6 meses: desce um subnível (piso no Iniciante 1), em readaptação
   const returning = profile.recentBreak === 'mais_6m'
-  const nivelAntesDaParada = LEVELS[index]
-  if (returning) index = Math.max(index - 1, 0)
-
-  // Recém intermediário: está na metade de baixo da faixa do intermediário
-  // (PROVISÓRIO). Usa o descanso por intensidade, como o iniciante.
-  const recemIntermediario = LEVELS[index] === 'intermediario' && ratio < 0.525
-
-  return { level: LEVELS[index], returning, recemIntermediario, nivelAntesDaParada }
+  const antesDaParada = SUBLEVELS[i]
+  if (returning) i = Math.max(0, Math.min(i, idx('avancado2')) - 1)
+  const subnivel = SUBLEVELS[i]
+  const level = levelOfSublevel(subnivel)
+  return {
+    level,
+    subnivel,
+    returning,
+    // Intermediário 1 substitui o "recém-intermediário" (descanso por intensidade, como o iniciante)
+    recemIntermediario: subnivel === 'intermediario1',
+    nivelAntesDaParada: levelOfSublevel(antesDaParada),
+  }
 }
 
 // ---------- Validação ----------
@@ -485,13 +529,32 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return row ? publicProfile(row) : null
   }
 
+  // Tempos que entram no nível (todos; a tabela escolhe o melhor) e a distância da prova alvo
+  // da preparação atual (velocista: 50 ou 100 m)
+  const levelTests = db.prepare('SELECT distance, stroke, time_hundredths, pool_length FROM tests WHERE user_id = ?')
+  const targetOf = db.prepare(`
+    SELECT c.distance, c.events FROM preparations p JOIN competitions c ON c.id = p.competition_id
+    WHERE p.user_id = ? ORDER BY p.id DESC LIMIT 1
+  `)
+  const targetDistanceOf = (userId) => {
+    const row = targetOf.get(userId)
+    if (!row) return null
+    try {
+      const [principal] = row.events ? JSON.parse(row.events) : []
+      return principal?.distance ?? row.distance ?? null
+    } catch {
+      return row.distance ?? null
+    }
+  }
+
   function profileResponse(userId) {
     const row = findProfile.get(userId)
     const profile = row ? publicProfile(row) : null
     const time400 = time400Of(userId, profile)
     // Tabela de tempos (A1, A2, A3 de cada distância), pelo teste de 400 m
     const tempos = time400 && rules ? timeTable(rules, time400.hundredths / 100) : null
-    return { profile, time400, level: profile ? computeLevel(profile, time400) : null, tempos, informedTimes: profile ? informedTimesOf(userId) : [] }
+    const level = profile ? computeLevel(profile, time400, { tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
+    return { profile, time400, level, tempos, informedTimes: profile ? informedTimesOf(userId) : [] }
   }
 
   const countUpcomingGenerated = db.prepare(`
