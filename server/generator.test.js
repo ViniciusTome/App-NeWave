@@ -1741,3 +1741,29 @@ test('faltou ar / faltou força: mexe na série já montada, sem trocar a série
   assert.ok(divididas > 3, `divididas ${divididas}`)
   assert.ok(pes > 5 && pesDepois < pes * 0.75, `pé de pato ${pes} -> ${pesDepois}`)
 })
+
+test('faltou força: quanto mais treinos por semana, menos chance de trocar o pé de pato (70% / 60% / 50%)', async () => {
+  const { applyFocus } = await import('./generator.js')
+  // Os MESMOS treinos; muda só quantas vezes por semana o atleta treina
+  const base = { ...avancado, strokes: ['crawl'], bestStroke: null, equipment: ['pe_de_pato', 'palmar'] }
+  const treinos = [1, 2, 3, 4, 5, 6].flatMap((seed) => generateTrainings({ rules, library, athlete: base, today: '2026-11-23', random: seeded(seed), dias: 40 }))
+  const conta = (trainingDays) => {
+    const atleta = { ...base, trainingDays }
+    let antes = 0
+    let depois = 0
+    {
+      for (const [k, t] of treinos.entries()) {
+        const forca = applyFocus(rules, atleta, { partes: t.partes, plano: t.plano }, 'forca', seeded(k + 100))
+        t.partes.forEach((p, i) => {
+          if (p.parte !== 'principal') return
+          antes += (p.texto.match(/c\/PÉ/g) ?? []).length
+          depois += (forca.partes[i].texto.match(/c\/PÉ/g) ?? []).length
+        })
+      }
+    }
+    return depois / antes
+  }
+  // Fica mais pé de pato quanto mais treinos por semana (troca menos)
+  const [dois, tres, cinco] = [conta([1, 4]), conta([1, 3, 5]), conta([1, 2, 3, 4, 5])]
+  assert.ok(dois < tres && tres < cinco, `${dois} / ${tres} / ${cinco}`)
+})

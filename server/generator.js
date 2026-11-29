@@ -1576,7 +1576,11 @@ function comMaisBraco(rules, serie, variation, athlete, intensidades = null, ran
     const borboleta = variation.nado === 'borboleta' || (variation.porSerie ?? []).flat().some((n) => n.startsWith('borboleta')) ||
         (variation.nados ?? []).includes('borboleta')
     const comBoia = tem.has('pull_buoy') && !borboleta
-    const chance = rules.feedback?.focoTemporario?.chanceDeTirarOPe ?? 0.7
+    // (quem treina mais vezes por semana: chance menor, regra do usuário)
+    const cfgChance = rules.feedback?.focoTemporario?.chanceDeTirarOPe ?? 0.7
+    const vezes = athlete.trainingDays?.length ?? 0
+    const chance = typeof cfgChance === 'number' ? cfgChance
+        : vezes >= 4 ? cfgChance['4xOuMais'] ?? 0.5 : vezes === 3 ? cfgChance['3x'] ?? 0.6 : cfgChance.ate2x ?? 0.7
     const semPe = () => (comBoia ? ['palmar', 'pull_buoy'] : ['palmar'])
     const trocar = (m) => (m.includes('pe_de_pato') && random() < chance ? semPe() : m)
     // (A3 vai sempre com pé de pato: a série em A3 fica como está)

@@ -25,7 +25,7 @@ Com o feedback sem novo sorteio, o motivo passa a mexer na série principal **j�
 - **Faltou ar:** repetições de 100 m ou mais divididas em duas da metade (200 → 2 x 100, 4 x 100 → 8 x 50),
   com os mesmos metros e a saída recalculada.
 - **Faltou força:** o pé de pato **perde a preferência** (pedido do usuário): cada série com pé de pato vira
-  palmar (ou palmar + pull buoy) em ~70% das vezes (`feedback.focoTemporario.chanceDeTirarOPe`); com mais de
+  palmar (ou palmar + pull buoy) em ~70% das vezes para quem treina até 2x por semana, ~60% para 3x e ~50% para 4x ou mais (`feedback.focoTemporario.chanceDeTirarOPe`); com mais de
   uma série com pé de pato, pelo menos uma troca. Sem material e com (2x) ou mais, a última série vai com palmar
   (sempre fica uma nadando). O A3 continua com pé de pato.
 - **Duração (só temporária, pedido do usuário):** adaptação temporária (`temporary_adaptations`, tipo
