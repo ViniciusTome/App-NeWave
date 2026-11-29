@@ -721,6 +721,15 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       motivo: desde === pelasFaltas ? 'faltas' : 'anamnese',
     }
   }
+  // Início da volta dos estilos: a resposta da anamnese (1 mês ou mais parado); conta do 1º
+  // treino feito depois dela (sem treino feito ainda: da data da resposta)
+  const voltaDosEstilosDe = (userId) => {
+    const row = readaptationRow.get(userId)
+    if (!row || !breakStartsReadaptation(row.recent_break)) return null
+    const desde = row.recent_break_date ?? '0000-01-01'
+    return firstDoneFrom.get(userId, desde).date ?? (desde === '0000-01-01' ? null : desde)
+  }
+
   // Fim (DEC-C67, resposta do usuário): os 3 últimos treinos desde a volta foram feitos, sem
   // falta entre eles, com nota abaixo do "pesado" do nível. Devolve true se terminou agora.
   function checkReadaptationEnd(userId, today, athlete) {
@@ -975,6 +984,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       },
       athlete: {
         ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, modalidade,
+        // Volta de 1 mês ou mais parado (DEC-L21 item 5): borboleta, costas e peito começam curtos,
+        // contando do 1º treino depois da volta
+        voltaDosEstilos: voltaDosEstilosDe(userId),
         // Modelo de treino e a prova alvo (distância, estilo e meta), para o Específico
         modelo: ativa?.model ?? 'geral',
         // Objetivo (saúde e misto têm os treinos de saúde) e, no misto, como mistura

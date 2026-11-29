@@ -45,19 +45,20 @@
     "pesoNaPrincipal": 0.4,
     "maiorRepeticaoNaPrincipal": 100,
     "evitarMaterial": [["palmar", "pull_buoy"]],
-    "voltandoDaParada": {
-      "_comentario": "Avançado que ficou parado: o corpo se acostuma primeiro. Nos primeiros dias de treino (por tempo parado), borboleta bem rara na principal e só em repetições curtas. Na velocidade continua livre.",
-      "niveis": ["avancado"],
-      "diasDeAdaptacao": { "1_3m": 30, "4_6m": 30, "1_6m": 30, "mais_6m": 60, "6m_1a": 60, "1_2a": 60, "mais_2a": 60 },
-      "pesoNaPrincipal": 0.1,
-      "maiorRepeticaoNaPrincipal": 50,
-      "seForOMelhorEstilo": {
-        "_comentario": "Borboleta é o melhor estilo: aguenta mais, mas no retorno ainda pode ser demais. Só no primeiro mês, um pouco menos de borboleta (metade do normal) e repetições de até 100 m.",
-        "diasDeAdaptacao": { "1_3m": 30, "4_6m": 30, "1_6m": 30, "mais_6m": 30, "6m_1a": 30, "1_2a": 30, "mais_2a": 30 },
-        "pesoNaPrincipal": 0.2,
-        "maiorRepeticaoNaPrincipal": 100
-      }
-    }
+    "_comentarioLonga": "Avançado: borboleta de até 'ate' m na principal (150 e 200 m) com pé de pato, ou para quem tem prova de borboleta (regras do usuário em 2026-11-29). Os outros continuam em até 'maiorRepeticaoNaPrincipal' m. Sem prova de borboleta, vai com pé de pato até o atleta achar tranquilo: nota até 'liberarSemPe.notaAte' em 'liberarSemPe.treinosSeguidos' treinos seguidos desse estímulo; aí pode vir sem pé de pato. Se a análise do feedback (3 treinos seguidos pesados) pegar um treino com a borboleta longa sem pé de pato, o estímulo está forte demais e volta o pé de pato.",
+    "longaNoAvancado": { "ate": 200, "comPeDePato": true, "comProvaDeBorboleta": true, "liberarSemPe": { "notaAte": 6, "treinosSeguidos": 2 } }
+  },
+  "voltaDosEstilos": {
+    "_comentario": "Volta de 1 mês ou mais parado (DEC-L21 item 5, L15.10 item 5; números do usuário em 2026-11-29): na série principal, a maior repetição de borboleta, costas e peito segue a 'sequencia' do nível, um passo a cada 'semanasPorPasso' semanas de treino sem nota pesada (um bloco com nota pesada não avança). Intermediário e avançado: 50, 75, 100, 200 m. Iniciante: borboleta 25 m nas 4 primeiras semanas e 50 m nas 4 seguintes; os outros estilos 25, 50, 75, 100, 200 m. Acabou a sequência: livre, menos a borboleta, que fica no 'tetoBorboleta' do nível. Conta do 1º treino depois da volta.",
+    "semanasPorPasso": 2,
+    "sequencia": {
+      "iniciante": { "borboleta": [25, 25, 50, 50], "outros": [25, 50, 75, 100, 200] },
+      "intermediario": { "borboleta": [50, 75, 100], "outros": [50, 75, 100, 200] },
+      "avancado": { "borboleta": [50, 75, 100, 200], "outros": [50, 75, 100, 200] }
+    },
+    "tetoBorboleta": { "iniciante": 50, "intermediario": 100, "avancado": 200 },
+    "_comentarioBorboleta": "Borboleta acima de 'borboletaSemProva' m só para quem tem prova de borboleta (prova alvo ou outra prova importante): regra do usuário em 2026-11-29.",
+    "borboletaSemProva": 100
   },
   "estiloDaProva": {
     "_comentario": "Regra do treinador: prova num estilo (alvo e as importantes) entra na preparação toda, não só na Transição. Série principal: 'prova' dos treinos com a série inteira no estilo da prova, 'crawl' de crawl e 'outros' em outros estilos (série num estilo ou misturados), se o atleta nada outros (senão a parte dos outros vai para a prova). Velocidade e perna: o estilo da prova com 'pesoDaProva' vezes a chance de um estilo qualquer (crawl tem 2). Prova de peito ou medley: perna de preferência sem pé de pato ('bonusSemPeDePato' segundos de vantagem na escolha da série), já que com ele não dá a pernada de peito. No Específico, a Transição e a Realização continuam com a série da prova.",
