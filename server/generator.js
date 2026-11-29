@@ -413,6 +413,23 @@ export function speedFactor(rules, athlete, date, historico = []) {
     return cfg.fatores[Math.min(passo, cfg.fatores.length - 1)]
 }
 
+// +10" de descanso na Acumulação (DEC-L20 L20.8, ampliada pela DEC-L21):
+// - no 1º A1 da periodização (o 1º bloco), quando `athlete.maisDez.primeiroA1` (1ª periodização do
+//   atleta, volta de mais de 6 meses parado, problema de saúde, ou Iniciante 1 e 2);
+// - em toda Acumulação enquanto o atleta está em readaptação (`athlete.maisDez.todaAcumulacao`).
+// Os outros A1 ficam iguais ao A2.
+function maisDezNaAcumulacao(rules, athlete, etapa, bloco) {
+    const extra = rules.periodizacao?.maisDezSegundos ?? 10
+    const fase = rules.periodizacao?.etapas?.[etapa]?.fase
+    if (fase !== 'acumulacao') return 0
+    if (athlete.maisDez?.todaAcumulacao) return extra
+    return etapa === 'acumulacao1' && bloco === 0 && athlete.maisDez?.primeiroA1 ? extra : 0
+}
+// Velocidade curta na semana de recuperação: Intermediário 3, Avançado e Elite (L20.4.4)
+function velocidadeCurtaNaRecuperacao(rules, athlete, etapa) {
+    return etapa === 'recuperacao' && (rules.periodizacao?.velocidadeCurtaNaRecuperacao?.subniveis ?? []).includes(athlete.subnivel)
+}
+
 // O treino tem borboleta inteira acima de 100 m na principal?
 function temBorboletaLonga(rules, montagem) {
     const max = rules.borboleta?.maiorRepeticaoNaPrincipal ?? 100
@@ -424,7 +441,10 @@ function butterflyRule(rules, serie, variations, athlete = null) {
     const evitar = (m) => (cfg.evitarMaterial ?? []).some((e) => e.every((x) => m.includes(x)))
     // Avançado: borboleta de 150 e 200 m com pé de pato, ou para quem tem prova de borboleta
     // (regras do usuário, 2026-11-29)
-    const podeLonga = () => borboletaLongaPode(rules, athlete, serie.maiorDistancia)
+    // (série de um bloco só, sem "(2x)": o material vem da variação, então ela já precisa ter o pé de pato)
+    const umaSerie = (serie.vezes ?? 1) <= 1
+    const podeLonga = (v) => borboletaLongaPode(rules, athlete, serie.maiorDistancia) &&
+        (!borboletaLongaComPe(rules, athlete) || !umaSerie || v.material?.includes('pe_de_pato'))
     return variations
         // A dividida (BO/CO) já vem do sorteio com só metade da repetição em borboleta
         .filter((v) => !temBorboletaInteira(v) || serie.maiorDistancia <= cfg.maiorRepeticaoNaPrincipal || podeLonga(v))
@@ -1064,6 +1084,9 @@ function pickAmong({ rules, library, parte, budget, athlete, pace, random, recen
         // Fora as que ficariam iguais à do treino anterior (ex.: (4x) 4 x 50 e (6x) 4 x 50 viram (3x) 4 x 50)
         // (e a 2ª principal nunca igual à 1ª, mesmo vindo de outra série da biblioteca)
         const opcoes = setOptions(rules, parte, original, athlete.level, athlete.sessionMinutes)
+            // Recuperação do Intermediário 3 em diante: só velocidade curta (4 a 6 x até 25 m, uma série)
+            .filter((s) => parte !== 'velocidade' || !athlete.velocidadeCurta ||
+                (!/^\(/.test(s.texto) && s.blocos.length === 1 && s.blocos[0].distancia <= 25 && s.blocos[0].repeticoes >= 4 && s.blocos[0].repeticoes <= 6))
             .filter((s) => !evitar?.has(`texto:${s.texto}`) && s.texto !== primeiraPrincipal?.serie.texto)
         if (opcoes.length === 0) continue
         const serie = opcoes.length === 1 ? opcoes[0] : opcoes
@@ -1389,7 +1412,10 @@ export function renderPart(rules, athlete, montagem) {
     // Série da prova (modelo Específico): só o a/c do A1, A2 e A3 muda com o tempo novo
     if (montagem.especifico) return { texto: textoDaSerie(montagem.especifico.serie, montagem.especifico.prova, saidaDoEspecifico(rules, doDia)) }
     const serie = describe(montagem.serie)
-    let saidas = parte === 'velocidade'
+    let saidas = parte === 'velocidade' && doDia.velocidadeCurta
+        // (recuperação: velocidade curta com descanso completo)
+        ? [rules.periodizacao?.velocidadeCurtaNaRecuperacao?.descanso ?? "D1' (descanso completo)"]
+        : parte === 'velocidade'
         ? (serie.blocos.length === 1 ? [saidaVelocidade(rules, doDia, serie.blocos[0], strokeFactor(rules, variation, 0, doDia, serie))] : null)
         : saidasDaSerie(rules, doDia, serie, intensidades, Boolean(montagem.dia?.saidaPorIntensidade), variation)
     const aviso = avisoComEquipamento(rules, doDia, { variation, intensidades }, saidas, serie)
@@ -2262,6 +2288,7 @@ export function periodPhases(rules, inicio, fim, level = null, treinosPorSemana 
         const cfg = rules.periodizacao?.etapas?.[atual.etapa]
         return {
             etapa: atual.etapa,
+            bloco: limites.indexOf(atual),
             nome: cfg?.nome ?? null,
             fase: cfg?.fase ?? null,
             semanaDaFase: Math.floor((dia - atual.comeca) / 7) + 1,
@@ -2411,13 +2438,17 @@ export function generateTrainings({
             ...athlete,
             fase,
             etapa,
-            descansoExtra: efeitos.descansoExtra ?? 0,
+            // +10" (DEC-L20 L20.8): só no 1º A1 da periodização, nos casos da decisão; em readaptação,
+            // em toda Acumulação enquanto ela durar
+            descansoExtra: maisDezNaAcumulacao(rules, athlete, etapa, daData.bloco),
             descansoMaior: efeitos.descansoMaior ?? null,
             intervaloExtra: efeitos.intervaloExtra ?? 0,
             tiposDaEtapa: efeitos.tipos ?? null,
             velocidade25: efeitos.velocidadeAvancado25 ?? null,
-            // Semana de recuperação: só ritmo leve, sem velocidade
-            soLeve: Boolean(efeitos.soRitmoLeve),
+            // Semana de recuperação: só ritmo leve, sem velocidade; do Intermediário 3 em diante,
+            // com velocidade curta (4 a 6 x 25 m, descanso completo), que não conta como A3 (L20.4.4)
+            soLeve: Boolean(efeitos.soRitmoLeve) && !velocidadeCurtaNaRecuperacao(rules, athlete, etapa),
+            velocidadeCurta: Boolean(efeitos.soRitmoLeve) && velocidadeCurtaNaRecuperacao(rules, athlete, etapa),
             // Transição 2 (força específica): palmar e palmar + pull buoy, se o feedback não pediu outra coisa
             foco: athlete.foco ?? efeitos.foco ?? null,
             serieDeTeste: deSaude ? continuoDaSaude : serieDeTeste,

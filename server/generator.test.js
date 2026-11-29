@@ -1025,7 +1025,7 @@ test('periodização (DEC-L20): os exemplos da decisão, de trás para frente', 
   assert.equal(planStages(rules, 10, 'avancado').map((p) => p.etapa).join(' '), 'realizacao')
   // A semana dentro da etapa
   const etapaDe = periodPhases(rules, '2026-01-01', '2026-03-31', 'avancado')
-  assert.deepEqual(etapaDe('2026-01-01'), { etapa: 'acumulacao1', nome: 'Acumulação 1', fase: 'acumulacao', semanaDaFase: 1 })
+  assert.deepEqual(etapaDe('2026-01-01'), { etapa: 'acumulacao1', bloco: 0, nome: 'Acumulação 1', fase: 'acumulacao', semanaDaFase: 1 })
   assert.equal(etapaDe('2026-01-08').semanaDaFase, 2)
   assert.equal(etapaDe('2026-03-31').etapa, 'realizacao')
 })
@@ -1425,6 +1425,26 @@ test('PAR-Q com "sim" no avançado começando agora: velocidade 0, metade e norm
   const metros = (velocidadeAosPoucos, today) => generateTrainings({ rules, library, athlete: { ...avancado, velocidadeAosPoucos }, today, random: seeded(4) })
     .slice(0, 3).flatMap((t) => t.partes.filter((p) => p.parte === 'velocidade')).reduce((x, p) => x + p.metros, 0)
   assert.ok(metros('2026-11-02', '2026-11-16') < metros(null, '2026-11-16'))
+})
+
+test('periodização (DEC-L20 L20.4.4 e L20.8): velocidade curta na recuperação do Int 3 em diante; +10" só no 1º A1 certo', () => {
+  const periodizacao = { inicio: '2026-11-23', fim: '2027-03-31' }
+  const gerar = (athlete) => generateTrainings({ rules, library, athlete, today: '2026-11-23', periodizacao, random: seeded(2) })
+  const daEtapa = (ts, etapa) => ts.filter((t) => t.plano.etapa === etapa)
+  // Recuperação: avançado com velocidade curta (até 6 x 25, descanso completo); iniciante sem velocidade
+  const av = gerar({ ...avancado, subnivel: 'avancado2', trainingDays: [1, 2, 4, 5] })
+  const vel = daEtapa(av, 'recuperacao').flatMap((t) => t.partes.filter((p) => p.parte === 'velocidade'))
+  assert.ok(vel.length > 0)
+  assert.ok(vel.every((p) => /^[4-6] x (15|25)/.test(p.serieTexto) && /descanso completo/.test(p.texto)), vel.map((p) => p.texto).join('\n'))
+  const ini = gerar({ ...avancado, level: 'iniciante', subnivel: 'iniciante2', trainingDays: [1, 2, 4, 5] })
+  assert.ok(daEtapa(ini, 'recuperacao').every((t) => !t.partes.some((p) => p.parte === 'velocidade')))
+  // +10": com maisDez.primeiroA1, só o 1º bloco (A1) tem; sem, nenhum; em readaptação, toda Acumulação
+  const descanso = (ts) => ts.filter((t) => t.plano.fase === 'acumulacao').map((t) => [t.plano.etapa, t.date < ts.find((x) => x.plano.etapa === 'acumulacao2').date])
+  const com = gerar({ ...avancado, maisDez: { primeiroA1: true } })
+  const textoA1 = com.find((t) => t.plano.etapa === 'acumulacao1').partes.find((p) => p.parte === 'principal').texto
+  const sem = gerar({ ...avancado, maisDez: { primeiroA1: false } })
+  assert.notEqual(textoA1, sem.find((t) => t.plano.etapa === 'acumulacao1').partes.find((p) => p.parte === 'principal').texto)
+  assert.ok(descanso(com).length > 0)
 })
 
 test('borboleta dividida no card: "BO/CO T/100" na repetição de 200', () => {

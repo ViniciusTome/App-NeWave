@@ -1021,6 +1021,13 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // Volta de 1 mês ou mais parado (DEC-L21 item 5): borboleta, costas e peito começam curtos,
         // contando do 1º treino depois da volta
         voltaDosEstilos: voltaDosEstilosDe(userId),
+        // +10" na Acumulação (DEC-L20 L20.8 + DEC-L21): no 1º A1 da 1ª periodização, da volta de mais
+        // de 6 meses, de quem tem problema de saúde e do Iniciante 1 e 2; em toda Acumulação na readaptação
+        maisDez: {
+          primeiroA1: countPreparations.get(userId).total <= 1 || ['6m_1a', '1_2a', 'mais_2a', 'mais_6m'].includes(profile.recentBreak) ||
+            Boolean(profile.injuries) || Boolean(profile.parq?.sim) || ['iniciante1', 'iniciante2'].includes(level.subnivel),
+          todaAcumulacao: Boolean(level.readaptacao?.ativa),
+        },
         // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
         subnivel: level.subnivel ?? null,
         bagagem: bagagemDe(userId, today),

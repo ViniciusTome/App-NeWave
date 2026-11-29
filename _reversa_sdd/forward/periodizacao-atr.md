@@ -52,7 +52,7 @@
 | Etapa | Conteúdo | Muda treino/tela? |
 |---|---|---|
 | 1 | Nova montagem das etapas (R1 a R4, R6 a R8), com testes usando os exemplos da decisão (20 e 52 semanas; 121, 59, 57, 53, 50, 45, 30 dias) | treino · feita (PR aguardando teste do usuário) |
-| 2 | Recuperação com velocidade curta (R5) e +10" do A1 só nos casos certos (R9) | treino |
+| 2 | Recuperação com velocidade curta (R5) e +10" do A1 só nos casos certos (R9) | treino · feita (mesmo PR da Etapa 1) |
 | 3 | Volume da etapa no treino todo, pela divisão 50/25/12,5/12,5 (R10), e Realização até ~50% (R1) | treino |
 | 4 | Continuar × nova preparação no "Gerar treinos" e no "Tornar prova alvo" (R11) | treino e tela |
 | 5 | Fechamento: estresse e DV marcadas em `decisions.md` | — |
