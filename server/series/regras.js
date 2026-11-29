@@ -577,6 +577,22 @@ const MEDLEY_SEM_CRAWL_TEXTO = 'medley (borboleta, costas, peito)'
 // (ex.: borboleta até 100 m, a não ser o avançado). Sem limite: Infinity.
 const limitFor = (rules, nado, nivel) => rules.limitesPorNivel?.[nado]?.[nivel] ?? Infinity
 
+// Avançado: borboleta de 150 e 200 m na principal com pé de pato, ou para quem tem prova de
+// borboleta (regras do usuário, 2026-11-29). Os outros: até borboleta.maiorRepeticaoNaPrincipal.
+export const temProvaDeBorboleta = (athlete) => [athlete?.prova, ...(athlete?.provas ?? [])].some((p) => p?.estilo === 'borboleta')
+// Com pé de pato até ele achar tranquilo (`athlete.borboletaLongaLiberada`: nota até 6 em 2
+// treinos seguidos desse estímulo); depois, pode vir sem pé de pato
+export function borboletaLongaComPe(rules, athlete) {
+    const longa = rules.borboleta?.longaNoAvancado
+    return Boolean(athlete?.level === 'avancado' && longa?.comPeDePato && !temProvaDeBorboleta(athlete) &&
+        !athlete.borboletaLongaLiberada && (athlete.equipment ?? []).includes('pe_de_pato'))
+}
+export function borboletaLongaPode(rules, athlete, distancia) {
+    const longa = rules.borboleta?.longaNoAvancado
+    return Boolean(athlete?.level === 'avancado' && longa && distancia <= longa.ate &&
+        ((longa.comProvaDeBorboleta && temProvaDeBorboleta(athlete)) || athlete.borboletaLongaLiberada || borboletaLongaComPe(rules, athlete)))
+}
+
 function strokeOptions(rules, serie, athlete) {
     const has = new Set(athlete.strokes)
     const sets = setsOf(serie)
@@ -786,7 +802,7 @@ export function drawMixedStrokes(rules, parte, serie, athlete, random = Math.ran
     const has = new Set(athlete.strokes)
     // Borboleta na principal: só em repetições curtas (até 100 m)
     const borboleta = rules.borboleta
-    const borboletaCabe = !borboleta || bloco.distancia <= borboleta.maiorRepeticaoNaPrincipal
+    const borboletaCabe = !borboleta || bloco.distancia <= borboleta.maiorRepeticaoNaPrincipal || borboletaLongaPode(rules, athlete, bloco.distancia)
     const estilos = canSwimInStroke(serie.blocos)
         ? ESTILOS.filter((s) => has.has(s) && bloco.distancia <= limitFor(rules, s, athlete.level) &&
             (s !== 'borboleta' || borboletaCabe))

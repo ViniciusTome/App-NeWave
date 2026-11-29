@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp } from './app.js'
 import {
-  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
+  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, borboletaLongaLiberada, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
   saidaVelocidade, setOptions, strokeFactor, trainingDates, withMeters,
 } from './generator.js'
 import { loadLibrary } from './series/index.js'
@@ -1318,9 +1318,11 @@ test('regra da borboleta na principal: até 100 m, de preferência com pé de pa
           if (/c\/PALM \+ BOIA/.test(l)) comPalmarBoia++
           if (/c\/PÉ/.test(l)) comPe++
         }
+        // (acima de 100 m: só a borboleta longa do avançado, sempre com pé de pato)
         if (/\bBO\b(?!\/)/.test(p.texto)) {
           const maior = Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1])))
-          assert.ok(maior <= 100, p.texto)
+          if (maior > 100) assert.ok(p.texto.split('\n').filter((x) => /\bBO\b(?!\/)/.test(x)).every((x) => /c\/PÉ/.test(x)), p.texto)
+          assert.ok(maior <= 200, p.texto)
         }
       }
     }
@@ -1338,11 +1340,12 @@ test('volta de 1 mês ou mais (DEC-L21 item 5): estilos com repetições curtas 
   assert.deepEqual(por(volta, '2026-11-20'), { borboleta: 75, costas: 75, peito: 75 })
   assert.deepEqual(por(volta, '2026-12-03'), { borboleta: 100, costas: 100, peito: 100 })
   // Semanas 7-8: costas e peito 200 m; a borboleta só passa de 100 m com prova de borboleta
-  assert.deepEqual(por(volta, '2026-12-15'), { borboleta: 100, costas: 200, peito: 200 })
+  // (com pé de pato, o avançado vai até o passo: 200 m)
+  assert.deepEqual(por(volta, '2026-12-15'), { borboleta: 100, costas: 200, peito: 200, borboletaComPe: 200 })
   const comProva = { ...volta, prova: { distancia: 200, estilo: 'borboleta' } }
   assert.deepEqual(por(comProva, '2026-12-15'), { borboleta: 200, costas: 200, peito: 200 })
   // Acabou: costas e peito livres; a borboleta fica no teto (100 m sem prova; 200 m no avançado com prova)
-  assert.deepEqual(por(volta, '2026-12-30'), { borboleta: 100, costas: Infinity, peito: Infinity })
+  assert.deepEqual(por(volta, '2026-12-30'), { borboleta: 100, costas: Infinity, peito: Infinity, borboletaComPe: 200 })
   assert.deepEqual(por(comProva, '2026-12-30'), { borboleta: 200, costas: Infinity, peito: Infinity })
   // Intermediário: a borboleta para em 100 m (o teto); costas e peito seguem até 200 e ficam livres
   const inter = { ...volta, level: 'intermediario' }
@@ -1376,8 +1379,46 @@ test('volta de 1 mês ou mais (DEC-L21 item 5): estilos com repetições curtas 
   assert.ok(comEstilo > 0, 'continua tendo os outros estilos, em repetições curtas')
 })
 
+test('avançado: borboleta de 150 e 200 m na principal só com pé de pato (ou com prova de borboleta)', () => {
+  const linhas = (athlete) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap((seed) =>
+    generateTrainings({ rules, library, athlete, today: '2026-11-23', random: seeded(seed) }))
+    .flatMap((t) => t.partes.filter((p) => p.parte === 'principal'))
+    .flatMap((p) => p.texto.split('\n').map((l) => ({ l, maior: Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1])), 0) })))
+    .filter(({ l, maior }) => maior > 100 && /\bBO\b(?!\/)/.test(l) && !/\bME\b/.test(l))
+  const base = { ...avancado, strokes: ['crawl', 'borboleta'], sessionMinutes: 90 }
+  const semProva = linhas(base)
+  assert.ok(semProva.length > 0, 'nenhuma borboleta longa com pé de pato')
+  assert.ok(semProva.every(({ l }) => /PÉ/.test(l)), semProva.map(({ l }) => l).join('\n'))
+  // Intermediário: nunca acima de 100 m
+  assert.equal(linhas({ ...base, level: 'intermediario' }).length, 0)
+  // O plano marca o estímulo (com pé de pato, até liberar)
+  const planos = generateTrainings({ rules, library, athlete: base, today: '2026-11-23', random: seeded(1) }).map((t) => t.plano)
+  assert.ok(planos.some((p) => p.borboletaLonga === 'comPe'))
+})
+
+test('borboleta longa sem pé de pato: libera com nota até 6 em 2 treinos seguidos; volta o pé de pato se o feedback pegar pesado', () => {
+  const t = (difficulty, borboletaLonga) => ({ difficulty, plan: borboletaLonga ? { borboletaLonga } : {} })
+  const lib = (h, athlete = avancado) => borboletaLongaLiberada(rules, athlete, h)
+  assert.equal(lib([t(5, 'comPe')]), false)
+  assert.equal(lib([t(5, 'comPe'), t(9), t(6, 'comPe')]), true, 'treinos sem o estímulo no meio não contam')
+  assert.equal(lib([t(5, 'comPe'), t(7, 'comPe'), t(6, 'comPe')]), false, 'a nota 7 quebra a sequência')
+  assert.equal(lib([t(5, 'comPe'), t(6, 'comPe')], { ...avancado, level: 'intermediario' }), false)
+  // Liberada e 3 seguidos pesados com a borboleta longa sem pé de pato: volta o pé de pato
+  const liberado = [t(5, 'comPe'), t(6, 'comPe')]
+  assert.equal(lib([...liberado, t(9), t(9, 'livre'), t(9)]), false)
+  // 3 pesados sem esse estímulo: continua liberada (o feedback cuida da carga)
+  assert.equal(lib([...liberado, t(9), t(9), t(9)]), true)
+  // Nos treinos: liberada, a borboleta longa pode vir sem pé de pato
+  const base = { ...avancado, strokes: ['crawl', 'borboleta'], sessionMinutes: 90 }
+  const historico = liberado.map((x, i) => ({ ...x, date: `2026-11-0${i + 1}` }))
+  const semPe = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap((seed) =>
+    generateTrainings({ rules, library, athlete: base, today: '2026-11-23', historico, random: seeded(seed) }))
+  assert.ok(semPe.some((x) => x.plano.borboletaLonga === 'livre'))
+})
+
 test('borboleta dividida no card: "BO/CO T/100" na repetição de 200', () => {
-  const linhas = Array.from({ length: 40 }, (_, k) => k + 1).flatMap((seed) => gerar({ ...avancado, sessionMinutes: 90 }, seed))
+  // (sem pé de pato: a borboleta de 200 m vem dividida; com pé de pato, o avançado nada inteira)
+  const linhas = Array.from({ length: 40 }, (_, k) => k + 1).flatMap((seed) => gerar({ ...avancado, equipment: ['palmar', 'pull_buoy'], sessionMinutes: 90 }, seed))
     .flatMap((t) => t.partes.filter((p) => p.parte === 'principal'))
     .flatMap((p) => p.texto.split('\n').map((l) => ({ l, serie: p.serieTexto })))
     .filter(({ l }) => /BO\/(CO|CR)/.test(l))

@@ -13,7 +13,7 @@ import { canSwimInStroke, describe, fitsSession } from './series/index.js'
 import {
     allowedAsSecondMain, drawMixedStrokes, effortFor, intensityName, intervalBetweenSets, intervalRangeFor,
     partsForLevel, pauseOf, repSeconds, restFor, seriesVariations, timeTable, usesIntensityRest,
-    drawIntensities, hardestIntensity, recoveryWaived,
+    drawIntensities, hardestIntensity, recoveryWaived, borboletaLongaComPe, borboletaLongaPode, temProvaDeBorboleta,
 } from './series/regras.js'
 import { aplicarEspecifico, loadEspecifico, textoDaSerie } from './especifico/index.js'
 import { aplicarSaude, loadSaude } from './saude/index.js'
@@ -331,13 +331,16 @@ export function limitesNaVolta(rules, athlete, date, historico = []) {
         const pesada = historico.some((t) => t.date >= de && t.date < ate && Number.isInteger(t.difficulty) && t.difficulty >= pesado)
         if (!pesada) passo++
     }
-    // Borboleta acima de 100 m só para quem tem prova de borboleta (regra do usuário, 2026-11-29)
-    const provaDeBorboleta = [athlete.prova, ...(athlete.provas ?? [])].some((p) => p?.estilo === 'borboleta')
-    const teto = Math.min(cfg.tetoBorboleta?.[athlete.level] ?? Infinity, provaDeBorboleta ? Infinity : cfg.borboletaSemProva ?? 100)
-    const borboleta = Math.min(passo < seq.borboleta.length ? seq.borboleta[passo] : teto, teto)
+    // Borboleta acima de 100 m só para quem tem prova de borboleta, ou com pé de pato no avançado
+    // (regras do usuário, 2026-11-29)
+    const tetoDoNivel = cfg.tetoBorboleta?.[athlete.level] ?? Infinity
+    const teto = Math.min(tetoDoNivel, temProvaDeBorboleta(athlete) ? Infinity : cfg.borboletaSemProva ?? 100)
+    const doPasso = passo < seq.borboleta.length ? seq.borboleta[passo] : tetoDoNivel
+    const borboleta = Math.min(doPasso, teto)
     const outros = passo < seq.outros.length ? seq.outros[passo] : Infinity
     if (borboleta === Infinity && outros === Infinity) return null
-    return { borboleta, costas: outros, peito: outros }
+    const comPe = borboletaLongaComPe(rules, athlete) ? Math.min(doPasso, tetoDoNivel) : borboleta
+    return { borboleta, costas: outros, peito: outros, ...(comPe !== borboleta && { borboletaComPe: comPe }) }
 }
 function rulesVoltando(rules, athlete, date, historico) {
     const limites = limitesNaVolta(rules, athlete, date, historico)
@@ -354,15 +357,56 @@ const temBorboleta = (v) => v.nado === 'borboleta' || v.nados?.includes('borbole
 function returnStrokeLimits(rules, serie, variations) {
     const limites = rules.limitesNaVolta
     if (!limites) return variations
-    return variations.filter((v) => Object.entries(limites).every(([estilo, maior]) => !temEstilo(v, estilo) || serie.maiorDistancia <= maior))
+    // (a borboleta longa com pé de pato: o material é obrigado na hora de escolher, chooseMaterial)
+    const { borboletaComPe, ...porEstilo } = limites
+    const maior = (v, estilo) => (estilo === 'borboleta' && borboletaComPe ? borboletaComPe : porEstilo[estilo])
+    return variations.filter((v) => Object.keys(porEstilo).every((estilo) => !temEstilo(v, estilo) || serie.maiorDistancia <= maior(v, estilo)))
 }
-function butterflyRule(rules, serie, variations) {
+// Borboleta de 150/200 m do avançado já pode vir sem pé de pato? (regras do usuário, 2026-11-29)
+// Libera com nota até 6 em 2 treinos seguidos desse estímulo (com pé de pato). Liberada: se a
+// análise do feedback (3 treinos seguidos pesados) pegar um treino com ela sem pé de pato, o
+// estímulo está forte demais e volta o pé de pato. `historico` = treinos feitos, do mais antigo.
+export function borboletaLongaLiberada(rules, athlete, historico = []) {
+    const cfg = rules.borboleta?.longaNoAvancado?.liberarSemPe
+    if (!cfg || athlete.level !== 'avancado') return false
+    const fb = rules.feedback ?? {}
+    const pesado = fb.pesadoAPartirDe?.[athlete.level] ?? fb.pesadoAPartirDe?.padrao ?? 8
+    const seguidosPesados = fb.treinosEmSequencia ?? 3
+    const comNota = historico.filter((t) => Number.isInteger(t.difficulty))
+    let liberada = false
+    let tranquilos = 0
+    comNota.forEach((t, i) => {
+        const estimulo = t.plan?.borboletaLonga
+        if (!liberada) {
+            if (estimulo !== 'comPe') return
+            tranquilos = t.difficulty <= cfg.notaAte ? tranquilos + 1 : 0
+            if (tranquilos >= cfg.treinosSeguidos) liberada = true
+            return
+        }
+        const janela = comNota.slice(Math.max(0, i - seguidosPesados + 1), i + 1)
+        if (janela.length === seguidosPesados && janela.every((x) => x.difficulty >= pesado) && janela.some((x) => x.plan?.borboletaLonga === 'livre')) {
+            liberada = false
+            tranquilos = 0
+        }
+    })
+    return liberada
+}
+
+// O treino tem borboleta inteira acima de 100 m na principal?
+function temBorboletaLonga(rules, montagem) {
+    const max = rules.borboleta?.maiorRepeticaoNaPrincipal ?? 100
+    return montagem.some((m) => m?.parte === 'principal' && m.variation && temBorboletaInteira(m.variation) && describe(m.serie).maiorDistancia > max)
+}
+function butterflyRule(rules, serie, variations, athlete = null) {
     const cfg = rules.borboleta
     if (!cfg) return variations
     const evitar = (m) => (cfg.evitarMaterial ?? []).some((e) => e.every((x) => m.includes(x)))
+    // Avançado: borboleta de 150 e 200 m com pé de pato, ou para quem tem prova de borboleta
+    // (regras do usuário, 2026-11-29)
+    const podeLonga = () => borboletaLongaPode(rules, athlete, serie.maiorDistancia)
     return variations
         // A dividida (BO/CO) já vem do sorteio com só metade da repetição em borboleta
-        .filter((v) => !temBorboletaInteira(v) || serie.maiorDistancia <= cfg.maiorRepeticaoNaPrincipal)
+        .filter((v) => !temBorboletaInteira(v) || serie.maiorDistancia <= cfg.maiorRepeticaoNaPrincipal || podeLonga(v))
         .map((v) => (temBorboleta(v)
             ? { ...v, peso: (v.peso ?? 1) * cfg.pesoNaPrincipal * (evitar(v.material) && v.padrao === 'serie_inteira' ? 0.1 : 1) }
             : v))
@@ -440,6 +484,8 @@ export function rotateSetMaterials(rules, parte, serie, variation, intensidades,
     // Material escrito na série (JSON) ou obrigatório (repetições longas): fica como está
     if (serie.exige.material.length > 0 || serie.materialPorSerie) return variation
     if (['fixo', 'obrigatorio', 'obrigatorio_por_bloco'].includes(variation.padrao)) return variation
+    const borboletaNaSerie = (i) => variation.nado === 'borboleta' || variation.nados?.[i] === 'borboleta' ||
+        Boolean(variation.porSerie?.[i]?.some((n) => n === 'borboleta' || n.startsWith('borboleta/')))
     const tem = (m) => m.every((x) => (athlete.equipment ?? []).includes(x))
     const opcoes = [[], ...(rules.material?.[parte]?.opcoes ?? []).filter(tem)]
     if (opcoes.length < 2) return variation
@@ -447,16 +493,18 @@ export function rotateSetMaterials(rules, parte, serie, variation, intensidades,
     const valorDa = (i) => (intensidades?.unidade === 'serie' ? intensidades.valores[i]
         : intensidades?.unidade === 'serie_toda' ? intensidades.valores[0] : null)
     const comPe = opcoes.filter((m) => m.includes('pe_de_pato'))
-    // A3 vai com pé de pato; a série adaptada com os 75 m (quem nada pouco) também, toda
-    const precisaPe = (i) => serie.exigePe || valorDa(i) === 'A3'
+    // A3 vai com pé de pato; a série adaptada com os 75 m (quem nada pouco) também, toda;
+    // e a borboleta de 150 e 200 m do avançado sem prova de borboleta (regra do usuário)
+    const borboletaLonga = (i) => parte === 'principal' && borboletaLongaComPe(rules, athlete) &&
+        serie.maiorDistancia > (rules.borboleta?.maiorRepeticaoNaPrincipal ?? 100) && borboletaNaSerie(i)
+    const precisaPe = (i) => serie.exigePe || valorDa(i) === 'A3' || borboletaLonga(i)
     const permitidas = (i) => (precisaPe(i) && comPe.length > 0 ? comPe : opcoes)
     const embaralha = (lista) => lista.map((m) => ({ m, r: random() })).sort((a, b) => a.r - b.r).map((x) => x.m)
     const comecaNadando = random() * 100 < (cfg.comecarNadando?.[athlete.level] ?? 0)
     const soBracos = (m) => m.includes('palmar') && !m.includes('pe_de_pato')
     const forca = parte === 'principal' && athlete.foco === 'forca'
     // Série com borboleta (principal): evita palmar + pull buoy e prefere pé de pato
-    const borboletaNa = (i) => parte === 'principal' && (variation.nado === 'borboleta' ||
-        variation.nados?.[i] === 'borboleta' || variation.porSerie?.[i]?.some((n) => n === 'borboleta' || n.startsWith('borboleta/')))
+    const borboletaNa = (i) => parte === 'principal' && borboletaNaSerie(i)
     const evitarNaBorboleta = (m) => (rules.borboleta?.evitarMaterial ?? []).some((e) => e.every((x) => m.includes(x)))
     // Ordem de preferência de cada série: a 1ª nadando (iniciante e intermediário quase
     // sempre); depois, vai colocando material (faltou força: palmar e palmar + pull buoy)
@@ -1004,13 +1052,13 @@ function pickAmong({ rules, library, parte, budget, athlete, pace, random, recen
         const serve = (v) => variationFits(v, athlete) && (!serie.exigePe || v.material.includes('pe_de_pato'))
         let variations = seriesVariations(rules, parte, serie, athlete).filter(serve)
         // Borboleta na principal: só até 100 m, mais rara, e quase nunca com palmar + pull buoy
-        if (parte === 'principal') variations = butterflyRule(rules, serie, variations)
+        if (parte === 'principal') variations = butterflyRule(rules, serie, variations, athlete)
         const mistura = drawMixedStrokes(rules, parte, serie, athlete, random)
         if (mistura && serve(mistura)) variations.push(mistura)
         // Prova num estilo: o foco do treino (estilo da prova, crawl ou outros estilos)
         if (focoDeEstilo) {
             variations = variationsForFocus(rules, parte, serie, athlete, focoDeEstilo, variations, random).filter(serve)
-            if (parte === 'principal') variations = butterflyRule(rules, serie, variations)
+            if (parte === 'principal') variations = butterflyRule(rules, serie, variations, athlete)
         }
         if (primeiraPrincipal && !semAlternar) {
             variations = variations.filter((variation) =>
@@ -2109,7 +2157,7 @@ export function generateTrainings({
     const ajuste = feedbackAdjustment(rules, athlete, historico, fatorDoProximo, today)
     // (o motivo do feedback não muda a escolha das séries da periodização: ele vale só pela
     // adaptação temporária, nos próximos treinos feitos. O foco que fica é o da etapa, ex.: Transição 2)
-    athlete = { ...athlete, foco: null }
+    athlete = { ...athlete, foco: null, borboletaLongaLiberada: borboletaLongaLiberada(rules, athlete, historico) }
     const condicionamento = inConditioning(rules, athlete)
     // Prova num estilo (alvo e importantes): o estilo entra na preparação toda (série principal,
     // velocidade e perna), não só na Transição
@@ -2357,6 +2405,8 @@ export function generateTrainings({
                 condicionamento,
                 ...(provaDoDia && { provaDoEspecifico: { distancia: provaDoDia.distancia, estilo: provaDoDia.estilo } }),
                 minutosDeTroca: minutosDeTroca(rules, partes),
+                // Borboleta de 150/200 m na principal: 'comPe' (obrigado) ou 'livre' (já liberada)
+                ...(temBorboletaLonga(rules, montagem) && { borboletaLonga: borboletaLongaComPe(rules, doDia) ? 'comPe' : 'livre' }),
                 montagem,
                 tecnica: tecnicaDoTreino,
                 ...(partes.some((p) => p.parte === 'continuo') && { serieDeTeste: doDia.serieDeTeste }),

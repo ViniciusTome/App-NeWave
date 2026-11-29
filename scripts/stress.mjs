@@ -327,7 +327,13 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
             // O medley sem crawl ("MD (BO, CO, PE)") tem só um trecho de borboleta: não conta
             if (/\bBO\b(?!\/)/.test(p.texto.replace(/\((?:BO|CO|PE)(?:, (?:BO|CO|PE))*\)/g, ''))) {
                 const maior = Math.max(...[...(p.serieTexto ?? '').matchAll(/x (\d+)/g)].map((m) => Number(m[1])))
-                confere('Borboleta na principal só até 100 m', maior <= 100, () => `${quem}: ${p.texto}`)
+                // Avançado: até 200 m, com pé de pato em toda linha com borboleta (sem prova de borboleta,
+                // antes de liberar; regras do usuário). Os outros: até 100 m.
+                const linhasComBO = p.texto.split('\n').filter((l) => /\bBO\b(?!\/)/.test(l))
+                // (pé de pato na série toda: o "c/PÉ" fica na 1ª linha)
+                const peNaSerie = /c\/PÉ/.test(p.texto.split('\n')[0])
+                const longaOk = a.level === 'avancado' && maior <= 200 && (peNaSerie || linhasComBO.every((l) => /c\/PÉ/.test(l)))
+                confere('Borboleta na principal: até 100 m (avançado até 200 m, com pé de pato)', maior <= 100 || longaOk, () => `${quem}: ${p.texto}`)
             }
             confere('Série principal com o estilo escrito (CR, CO, PE, BO, MD, ME)', /\b(CR|CO|PE|BO|MD|ME)\b|estilo/.test(p.texto),
                 () => `${quem} ${t.date}: ${p.texto}`)
