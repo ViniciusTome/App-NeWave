@@ -1337,9 +1337,13 @@ test('volta de 1 mês ou mais (DEC-L21 item 5): estilos com repetições curtas 
   assert.deepEqual(por(volta, '2026-11-10'), { borboleta: 50, costas: 50, peito: 50 })
   assert.deepEqual(por(volta, '2026-11-20'), { borboleta: 75, costas: 75, peito: 75 })
   assert.deepEqual(por(volta, '2026-12-03'), { borboleta: 100, costas: 100, peito: 100 })
-  assert.deepEqual(por(volta, '2026-12-15'), { borboleta: 200, costas: 200, peito: 200 })
-  // Acabou: costas e peito livres; a borboleta fica no teto do nível (200 m no avançado)
-  assert.deepEqual(por(volta, '2026-12-30'), { borboleta: 200, costas: Infinity, peito: Infinity })
+  // Semanas 7-8: costas e peito 200 m; a borboleta só passa de 100 m com prova de borboleta
+  assert.deepEqual(por(volta, '2026-12-15'), { borboleta: 100, costas: 200, peito: 200 })
+  const comProva = { ...volta, prova: { distancia: 200, estilo: 'borboleta' } }
+  assert.deepEqual(por(comProva, '2026-12-15'), { borboleta: 200, costas: 200, peito: 200 })
+  // Acabou: costas e peito livres; a borboleta fica no teto (100 m sem prova; 200 m no avançado com prova)
+  assert.deepEqual(por(volta, '2026-12-30'), { borboleta: 100, costas: Infinity, peito: Infinity })
+  assert.deepEqual(por(comProva, '2026-12-30'), { borboleta: 200, costas: Infinity, peito: Infinity })
   // Intermediário: a borboleta para em 100 m (o teto); costas e peito seguem até 200 e ficam livres
   const inter = { ...volta, level: 'intermediario' }
   assert.deepEqual(por(inter, '2026-12-15'), { borboleta: 100, costas: 200, peito: 200 })

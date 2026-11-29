@@ -54,7 +54,9 @@
       "intermediario": { "borboleta": [50, 75, 100], "outros": [50, 75, 100, 200] },
       "avancado": { "borboleta": [50, 75, 100, 200], "outros": [50, 75, 100, 200] }
     },
-    "tetoBorboleta": { "iniciante": 50, "intermediario": 100, "avancado": 200 }
+    "tetoBorboleta": { "iniciante": 50, "intermediario": 100, "avancado": 200 },
+    "_comentarioBorboleta": "Borboleta acima de 'borboletaSemProva' m só para quem tem prova de borboleta (prova alvo ou outra prova importante): regra do usuário em 2026-11-29.",
+    "borboletaSemProva": 100
   },
   "estiloDaProva": {
     "_comentario": "Regra do treinador: prova num estilo (alvo e as importantes) entra na preparação toda, não só na Transição. Série principal: 'prova' dos treinos com a série inteira no estilo da prova, 'crawl' de crawl e 'outros' em outros estilos (série num estilo ou misturados), se o atleta nada outros (senão a parte dos outros vai para a prova). Velocidade e perna: o estilo da prova com 'pesoDaProva' vezes a chance de um estilo qualquer (crawl tem 2). Prova de peito ou medley: perna de preferência sem pé de pato ('bonusSemPeDePato' segundos de vantagem na escolha da série), já que com ele não dá a pernada de peito. No Específico, a Transição e a Realização continuam com a série da prova.",

@@ -331,8 +331,10 @@ export function limitesNaVolta(rules, athlete, date, historico = []) {
         const pesada = historico.some((t) => t.date >= de && t.date < ate && Number.isInteger(t.difficulty) && t.difficulty >= pesado)
         if (!pesada) passo++
     }
-    const teto = cfg.tetoBorboleta?.[athlete.level] ?? Infinity
-    const borboleta = passo < seq.borboleta.length ? seq.borboleta[passo] : teto
+    // Borboleta acima de 100 m só para quem tem prova de borboleta (regra do usuário, 2026-11-29)
+    const provaDeBorboleta = [athlete.prova, ...(athlete.provas ?? [])].some((p) => p?.estilo === 'borboleta')
+    const teto = Math.min(cfg.tetoBorboleta?.[athlete.level] ?? Infinity, provaDeBorboleta ? Infinity : cfg.borboletaSemProva ?? 100)
+    const borboleta = Math.min(passo < seq.borboleta.length ? seq.borboleta[passo] : teto, teto)
     const outros = passo < seq.outros.length ? seq.outros[passo] : Infinity
     if (borboleta === Infinity && outros === Infinity) return null
     return { borboleta, costas: outros, peito: outros }
