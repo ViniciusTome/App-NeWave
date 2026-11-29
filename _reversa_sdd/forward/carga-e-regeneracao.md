@@ -79,8 +79,8 @@ Com o feedback sem novo sorteio, o motivo passa a mexer na série principal **j�
 |---|---|---|
 | 1 | Base de dados: `trainings.preparation_id` (com migração), `temporary_adaptations`, `plan_originals`, `plan_changes`, `athlete_profiles.readaptation_trigger_date`, `plano.cargaDoAtleta` | feita |
 | 2 | Carga sem acúmulo e feedback sem novo sorteio (R2, R9, R10) | feita |
-| 3 | Faltas (R3 a R8) | feita (PR aguardando teste do usuário) |
-| 4 | "Fiz" em lote com nota (R1) | — |
+| 3 | Faltas (R3 a R8) | feita |
+| 4 | "Fiz" em lote com nota (R1) | feita (PR aguardando teste do usuário) |
 | 5 | Agendamento à mão e seed (R11) | — |
 | 6 | Histórico e tela do atleta (R12, R13) | — |
 | 7 | Fechamento: estresse, DV marcadas em `decisions.md` | — |
