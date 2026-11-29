@@ -82,5 +82,5 @@ Com o feedback sem novo sorteio, o motivo passa a mexer na série principal **j�
 | 3 | Faltas (R3 a R8) | feita |
 | 4 | "Fiz" em lote com nota (R1) | feita |
 | 5 | Agendamento à mão e seed (R11) | feita |
-| 6 | Histórico e tela do atleta (R12, R13) | — |
+| 6 | Histórico e tela do atleta (R12, R13) | feita (PR aguardando teste do usuário) |
 | 7 | Fechamento: estresse, DV marcadas em `decisions.md` | — |

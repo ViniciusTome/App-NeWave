@@ -415,6 +415,10 @@ test('3 treinos seguidos pesados deixam os próximos mais leves, com as mesmas s
   const adaptacao = db.prepare("SELECT tipo, dados, ended_at FROM temporary_adaptations WHERE user_id = ? AND tipo LIKE 'foco_%'").get(eu.id)
   assert.equal(adaptacao.tipo, 'foco_forca')
   assert.equal(adaptacao.ended_at, null)
+  // Vai para "o que mudou no seu planejamento"
+  const alteracao = db.prepare('SELECT motivo, mudanca FROM plan_changes WHERE user_id = ? ORDER BY id DESC LIMIT 1').get(eu.id)
+  assert.equal(alteracao.motivo, 'Feedback pesado em 3 treinos seguidos')
+  assert.match(alteracao.mudanca, /^série principal −10% em \d+ treinos \(sem A3 nos 2 primeiros\); faltou força/)
   const ate = JSON.parse(adaptacao.dados).ate
   assert.ok(ate > hoje)
   const marcados = () => db.prepare('SELECT date, plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND plan IS NOT NULL AND date >= ? ORDER BY date, id')
@@ -757,6 +761,38 @@ test('avançado: 3 dias ou mais sem treinar (sem resposta também) deixam o 1º 
       .map((r) => JSON.parse(r.plan))
     assert.ok(planos[0].maisLeve && !planos[1].maisLeve)
   }
+  db.close()
+})
+
+test('histórico do planejamento: guarda o original, registra cada alteração e nunca apaga os feitos', async () => {
+  const cookie = await userFor('feedback')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  db.prepare('DELETE FROM temporary_adaptations WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, trainingDays: [1, 3, 5], reported400Hundredths: 36000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+  const hoje = daysFromToday(0)
+  assert.deepEqual((await api('/api/plan-changes', { cookie })).body, { original: null, atual: null, alteracoes: [] })
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  let r = (await api('/api/plan-changes', { cookie })).body
+  assert.ok(r.original.treinos > 10 && r.original.metros > 0)
+  assert.deepEqual(r.atual.treinos, r.original.treinos)
+  assert.equal(r.atual.feitos, 0)
+  assert.deepEqual(r.alteracoes, [])
+  const { original } = r
+  // Faz o 1º e gera de novo: o feito fica, o original não muda, a alteração é registrada
+  const [primeiro] = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
+  await api(`/api/trainings/${primeiro.id}/complete?today=${hoje}`, { method: 'POST', cookie, body: { difficulty: 5 } })
+  await api(`/api/trainings/generate?today=${daysFromToday(1)}`, { method: 'POST', cookie })
+  r = (await api('/api/plan-changes', { cookie })).body
+  assert.equal(r.atual.feitos, 1)
+  assert.ok(db.prepare('SELECT completed_at FROM trainings WHERE id = ?').get(primeiro.id).completed_at)
+  assert.ok(r.alteracoes.length >= 1)
+  assert.equal(r.alteracoes[0].motivo, 'Treinos gerados de novo')
+  assert.match(r.alteracoes[0].mudanca, /treinos refeitos/)
+  assert.deepEqual(r.original, original, 'o original não muda')
   db.close()
 })
 

@@ -3,6 +3,7 @@ import { AthleteSummary } from '../../components/AthleteSummary'
 import { CompetitionCalendar } from '../../components/CompetitionCalendar'
 import { Payments } from '../../components/Payments'
 import { PersonalData } from '../../components/PersonalData'
+import { PlanChanges } from '../../components/PlanChanges'
 import { Profile } from '../../components/Profile'
 import { Support } from '../../components/Support'
 import styles from './profilepage.module.css'
@@ -22,6 +23,11 @@ export const ProfilePage = () => {
                 <div className={styles.container}>
                     <h2>Meu treino</h2>
                     <AthleteSummary/>
+                </div>
+
+                <div className={styles.container}>
+                    <h2>O que mudou no seu planejamento</h2>
+                    <PlanChanges/>
                 </div>
 
                 <div className={styles.container}>

@@ -390,6 +390,31 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   const findCurrentPreparation = db.prepare(`
     SELECT * FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 1
   `)
+
+  // ---------- Histórico do planejamento (DEC-L42) ----------
+  const findOriginal = db.prepare('SELECT trainings, created_at FROM plan_originals WHERE preparation_id = ?')
+  const insertOriginal = db.prepare('INSERT INTO plan_originals (preparation_id, user_id, trainings, created_at) VALUES (?, ?, ?, ?)')
+  const insertChange = db.prepare(`
+    INSERT INTO plan_changes (user_id, preparation_id, date, motivo, mudanca, detalhes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+  `)
+  const listChanges = db.prepare('SELECT date, motivo, mudanca, created_at FROM plan_changes WHERE user_id = ? AND preparation_id = ? ORDER BY id DESC LIMIT 200')
+  const trainingsOfPreparation = db.prepare(`
+    SELECT date, title, parts, plan, completed_at, missed_at FROM trainings WHERE user_id = ? AND preparation_id = ? ORDER BY date, id
+  `)
+  // Resumo de um treino para o histórico: o que o atleta reconhece (data, fase, metros, principal)
+  const resumoDoTreino = (date, title, partes, plano) => ({
+    date,
+    title,
+    fase: plano?.fase ?? null,
+    metros: (partes ?? []).reduce((t, p) => t + (p.metros ?? 0), 0),
+    principal: (partes ?? []).filter((p) => p.parte === 'principal').map((p) => p.texto.split('\n')[0]).join(' + '),
+  })
+  // Registra uma alteração do planejamento da preparação atual
+  const logChange = (userId, today, motivo, mudanca, detalhes = {}) => {
+    // (sem preparação, de uma versão antiga do app: fica registrado sem ela)
+    const prep = findCurrentPreparation.get(userId)
+    insertChange.run(userId, prep?.id ?? null, today, motivo, mudanca, JSON.stringify(detalhes), new Date().toISOString())
+  }
   const insertPreparation = db.prepare(`
     INSERT INTO preparations (user_id, goal, competition_id, model, with_test, mix, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
   `)
@@ -627,11 +652,16 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       let a = reliefOf(userId)
       if (a && !regra) {
         const { total } = JSON.parse(a.dados || '{}')
-        if (doneWithRelief.get(userId, a.id).total === 0 && a.treinos_restantes === total) undoAbsenceRelief(userId, a, athlete)
+        if (doneWithRelief.get(userId, a.id).total === 0 && a.treinos_restantes === total) {
+          undoAbsenceRelief(userId, a, athlete)
+          logChange(userId, today, '"Fiz" em treino que estava sem resposta', 'os treinos mais leves voltaram ao normal')
+        }
         a = null
       } else if (!a && regra) {
         insertAdaptation.run(userId, 'alivio_faltas', JSON.stringify({ como: regra.comoDiminuir, total: regra.treinosMaisLeves }),
           regra.treinosMaisLeves, 'faltas', new Date().toISOString())
+        logChange(userId, today, regra.diasSemTreinar !== undefined ? `${regra.diasSemTreinar} dias ou mais sem treinar` : 'Faltas seguidas',
+          regra.treinosMaisLeves === 1 ? '1º treino da volta mais leve' : `${regra.treinosMaisLeves} próximos treinos mais leves`)
       }
       const aplicados = applyAbsenceRelief(userId, today)
       db.exec('COMMIT')
@@ -694,6 +724,14 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     } catch (err) {
       db.exec('ROLLBACK')
       throw err
+    }
+    if (mudados > 0) {
+      const pct = Math.round(Math.abs(passo) * 100)
+      const focoTexto = { respiracao: '; faltou ar: repetições longas divididas ao meio nas próximas 2 semanas', forca: '; faltou força: menos pé de pato, mais palmar nas próximas 2 semanas' }
+      logChange(userId, today,
+        carga < 0 ? 'Feedback pesado em 3 treinos seguidos' : 'Feedback fácil em 3 treinos seguidos',
+        `série principal ${carga < 0 ? '−' : '+'}${pct}% em ${mudados} ${mudados === 1 ? 'treino' : 'treinos'}${carga < 0 ? ' (sem A3 nos 2 primeiros)' : ''}${carga < 0 && foco ? focoTexto[foco] ?? '' : ''}`,
+        { carga, foco })
     }
     applyActiveAdaptations(userId, today)
     return mudados
@@ -781,7 +819,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
   // Monta (ou refaz) todos os treinos da periodização, de hoje até o fim, e guarda no
   // banco com o plano interno de cada um. Os dias com treino concluído ficam como estão.
-  function buildPeriodization(userId, today) {
+  function buildPeriodization(userId, today, motivo = 'Treinos gerados de novo') {
     const jaFeitos = new Set(completedDates.all(userId, today).map((r) => r.date))
     const trainings = generateTrainings(periodizationInput(userId, today)).filter((t) => !jaFeitos.has(t.date))
 
@@ -804,6 +842,16 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       db.exec('ROLLBACK')
       throw err
     }
+    // Histórico (DEC-L42): a 1ª vez guarda o planejamento original; depois, registra a alteração
+    if (preparationId) {
+      if (!findOriginal.get(preparationId)) {
+        const original = trainingsOfPreparation.all(userId, preparationId)
+          .map((r) => resumoDoTreino(r.date, r.title, JSON.parse(r.parts ?? '[]'), JSON.parse(r.plan ?? 'null')))
+        insertOriginal.run(preparationId, userId, JSON.stringify(original), now)
+      } else {
+        logChange(userId, today, motivo, `${trainings.length} ${trainings.length === 1 ? 'treino refeito' : 'treinos refeitos'} a partir de ${today.split('-').reverse().slice(0, 2).join('/')}`)
+      }
+    }
     // As adaptações temporárias sobrevivem quando o app refaz os treinos (DEC-L31 item 1)
     applyActiveAdaptations(userId, today)
     return { trainings, replaced }
@@ -818,7 +866,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     // ritmo por extenso, sem AC e o teste depois de 1 mês de treino)
     if (!time400) {
       if (upcomingWithPlan.all(userId, today).length === 0) return 0
-      return buildPeriodization(userId, today).trainings.length
+      return buildPeriodization(userId, today, 'Tempo de 400 m apagado: planejamento sem tempos').trainings.length
     }
     const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
     let atualizados = 0
@@ -837,6 +885,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       db.exec('ROLLBACK')
       throw err
     }
+    if (atualizados > 0) logChange(userId, today, 'Tempo novo de 400 m', `tempos de ${atualizados} ${atualizados === 1 ? 'treino atualizados' : 'treinos atualizados'} (as séries não mudaram)`)
     return atualizados
   }
 
@@ -1058,6 +1107,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         db.exec('ROLLBACK')
         throw err
       }
+      logChange(user.id, today, 'Teste remarcado', `teste de ${row.date.split('-').reverse().slice(0, 2).join('/')} para ${date.split('-').reverse().slice(0, 2).join('/')}`)
       sendJson(res, 200, { date, trocado: Boolean(outro) })
     },
 
@@ -1081,7 +1131,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       }
       if (ajuste.carga === 0 && !mudouContinuo) return 0
       // Nado contínuo mudou de passo: refaz (como antes). Só o feedback: ajusta a carga, sem novo sorteio
-      if (mudouContinuo) return buildPeriodization(userId, today).trainings.length
+      if (mudouContinuo) {
+        const feedback = ajuste.carga < 0 ? ' e feedback pesado em 3 treinos seguidos' : ajuste.carga > 0 ? ' e feedback fácil em 3 treinos seguidos' : ''
+        return buildPeriodization(userId, today, `Nado contínuo: a distância mudou um passo${feedback}`).trainings.length
+      }
       return adjustLoad(userId, today, ajuste)
     },
 
@@ -1096,8 +1149,37 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (!atual?.active) throw new HttpError(409, 'Use "Gerar treinos" para escolher a prova alvo antes.')
       if (model === 'especifico' && !atual.especifico.ok) throw new HttpError(400, atual.especifico.motivo)
       setModel.run(model, atual.id, user.id)
-      const refeitos = countUpcomingGenerated.get(user.id, today).total > 0 ? buildPeriodization(user.id, today).trainings.length : 0
+      const refeitos = countUpcomingGenerated.get(user.id, today).total > 0 ? buildPeriodization(user.id, today, `Modelo trocado para ${model === 'especifico' ? 'o Específico' : 'o Geral'}`).trainings.length : 0
       sendJson(res, 200, { preparation: preparationResponse(user.id, today), refeitos })
+    },
+
+    // GET /api/plan-changes -> o que mudou no planejamento da preparação atual (DEC-L42):
+    // as alterações (da mais nova) e o original × o atual (treinos e metros, no total e por fase)
+    getPlanChanges(req, res) {
+      const user = requireUser(req)
+      const prep = findCurrentPreparation.get(user.id)
+      const original = prep ? findOriginal.get(prep.id) : null
+      if (!prep || !original) {
+        sendJson(res, 200, { original: null, atual: null, alteracoes: [] })
+        return
+      }
+      const resumo = (lista) => {
+        const porFase = {}
+        for (const t of lista) {
+          const f = (porFase[t.fase ?? 'outros'] ??= { treinos: 0, metros: 0 })
+          f.treinos++
+          f.metros += t.metros
+        }
+        return { treinos: lista.length, metros: lista.reduce((x, t) => x + t.metros, 0), porFase }
+      }
+      const atual = trainingsOfPreparation.all(user.id, prep.id)
+        .map((r) => ({ ...resumoDoTreino(r.date, r.title, JSON.parse(r.parts ?? '[]'), JSON.parse(r.plan ?? 'null')), feito: Boolean(r.completed_at) }))
+      sendJson(res, 200, {
+        desde: original.created_at.slice(0, 10),
+        original: resumo(JSON.parse(original.trainings)),
+        atual: { ...resumo(atual), feitos: atual.filter((t) => t.feito).length },
+        alteracoes: listChanges.all(user.id, prep.id).map((c) => ({ date: c.date, motivo: c.motivo, mudanca: c.mudanca })),
+      })
     },
 
     // GET /api/preparations/current?today=AAAA-MM-DD -> preparação mais recente (ou null)
