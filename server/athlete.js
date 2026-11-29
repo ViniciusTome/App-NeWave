@@ -464,10 +464,16 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     SELECT id, tipo, dados, treinos_restantes, created_at FROM temporary_adaptations WHERE user_id = ? AND ended_at IS NULL ORDER BY id
   `)
   const endAdaptation = db.prepare('UPDATE temporary_adaptations SET ended_at = ? WHERE id = ?')
-  const completedSince = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE user_id = ? AND completed_at > ?')
+  const upcomingUntil = db.prepare(`
+    SELECT id, parts, plan FROM trainings
+    WHERE user_id = ? AND completed_at IS NULL AND date >= ? AND date < ? AND parts IS NOT NULL AND plan IS NOT NULL
+    ORDER BY date, id
+  `)
+  const maisDias = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 
-  // Deixa as adaptações em vigor nos próximos treinos: vale para os N próximos treinos FEITOS
-  // depois de criada (sobrevive quando o app refaz os treinos); acabou, fica encerrada
+  // Deixa as adaptações em vigor nos treinos do período delas (o motivo do feedback: as 2
+  // próximas semanas de treino, regra do usuário). Sobrevive quando o app refaz os treinos;
+  // passou o período, fica encerrada
   function applyActiveAdaptations(userId, today) {
     const ativas = activeAdaptations.all(userId).filter((a) => a.tipo.startsWith('foco_'))
     if (ativas.length === 0) return 0
@@ -479,13 +485,13 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     db.exec('BEGIN')
     try {
       for (const a of ativas) {
-        const restantes = a.treinos_restantes - completedSince.get(userId, a.created_at).total
-        if (restantes <= 0) {
+        const { ate } = JSON.parse(a.dados || '{}')
+        if (!ate || today >= ate) {
           endAdaptation.run(agora, a.id)
           continue
         }
         const foco = a.tipo.slice('foco_'.length)
-        for (const row of upcomingOrdered.all(userId, today, restantes)) {
+        for (const row of upcomingUntil.all(userId, today, ate)) {
           const plano = JSON.parse(row.plan)
           if (!plano.montagem || plano.focoAplicado === foco) continue
           const treino = applyFocus(rules, athlete, { partes: JSON.parse(row.parts), plano }, foco)
@@ -546,7 +552,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (carga < 0 && foco) {
         const agora = new Date().toISOString()
         endAdaptations.run(agora, userId, 'foco_%')
-        insertAdaptation.run(userId, `foco_${foco}`, '{}', cfg.focoTemporario?.treinos ?? 4, 'feedback', agora)
+        // (vale para os treinos das próximas 2 semanas: até o dia `ate`, sem ele)
+        const dias = (cfg.focoTemporario?.semanas ?? 2) * 7
+        insertAdaptation.run(userId, `foco_${foco}`, JSON.stringify({ ate: maisDias(today, dias) }), 0, 'feedback', agora)
       }
       db.exec('COMMIT')
     } catch (err) {

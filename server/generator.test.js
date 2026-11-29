@@ -975,19 +975,14 @@ test('feedback: os próximos treinos menores; sem A3 nos 2 primeiros quando foi 
   assert.ok(metros(menores) < metros(normais), `${metros(menores)} >= ${metros(normais)}`)
 })
 
-test('feedback: faltou ar -> repetições curtas; faltou força -> palmar', () => {
+test('feedback: faltou ar / faltou força não mudam a periodização inteira (só a adaptação temporária)', () => {
   const plano = { esforcoEsperado: 4, fatorPrincipal: 0.8 }
-  const comFoco = (reason) => [1, 2, 3, 4].flatMap((seed) => generateTrainings({
-    rules, library, athlete: condicionando, today: '2026-11-23', random: seeded(seed),
+  const comMotivo = (reason) => generateTrainings({
+    rules, library, athlete: condicionando, today: '2026-11-23', random: seeded(3),
     historico: [9, 9, 9].map((difficulty) => ({ difficulty, reason, plan: plano })),
-  })).map((t) => t.partes.find((p) => p.parte === 'principal'))
-  const curtas = (ps) => ps.filter((p) => Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1]))) <= 50).length
-  // Séries (ou a série toda) com palmar ou palmar + pull buoy, sem pé de pato
-  const palmar = (ps) => ps.reduce((s, p) => s + (p.texto.match(/c\/PALM/g) ?? []).length, 0)
-  const ar = comFoco('respiracao')
-  const forca = comFoco('forca')
-  assert.ok(curtas(ar) > curtas(forca), `curtas ${curtas(ar)} x ${curtas(forca)}`)
-  assert.ok(palmar(forca) > palmar(ar), `palmar ${palmar(forca)} x ${palmar(ar)}`)
+  }).map((t) => t.partes.map((p) => p.serieId).join(','))
+  // Mesmas séries com qualquer motivo: o efeito é temporário (applyFocus, nos próximos treinos feitos)
+  assert.deepEqual(comMotivo('respiracao'), comMotivo('forca'))
 })
 
 // ---------- Periodização inteira ----------

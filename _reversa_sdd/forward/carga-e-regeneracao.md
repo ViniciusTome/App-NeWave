@@ -28,9 +28,11 @@ Com o feedback sem novo sorteio, o motivo passa a mexer na série principal **j�
   palmar (ou palmar + pull buoy) em ~70% das vezes (`feedback.focoTemporario.chanceDeTirarOPe`); com mais de
   uma série com pé de pato, pelo menos uma troca. Sem material e com (2x) ou mais, a última série vai com palmar
   (sempre fica uma nadando). O A3 continua com pé de pato.
-- **Duração:** adaptação temporária (`temporary_adaptations`, tipo `foco_respiracao` ou `foco_forca`) nos
-  **4 próximos treinos feitos** (`feedback.focoTemporario.treinos`). A mais nova substitui a anterior.
-  Continua valendo se os treinos forem gerados de novo.
+- **Duração (só temporária, pedido do usuário):** adaptação temporária (`temporary_adaptations`, tipo
+  `foco_respiracao` ou `foco_forca`) nos treinos das **próximas 2 semanas** a partir do dia em que é ativada
+  (`feedback.focoTemporario.semanas`; `dados.ate` guarda o fim). A mais nova substitui a anterior. Continua
+  valendo se os treinos forem gerados de novo. O motivo **não** muda mais a escolha das séries quando a
+  periodização é gerada (o efeito é só o temporário).
 - **Onde:** só na série principal do Geral (Específico e saúde ficam como estão).
 
 ## Requisitos

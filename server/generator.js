@@ -2051,7 +2051,9 @@ export function generateTrainings({
     athlete = prepareAthlete(rules, athlete)
     // Feedback dos últimos treinos: carga, foco (respiração ou força) e o tempo da principal
     const ajuste = feedbackAdjustment(rules, athlete, historico, fatorDoProximo, today)
-    athlete = { ...athlete, foco: ajuste.foco }
+    // (o motivo do feedback não muda a escolha das séries da periodização: ele vale só pela
+    // adaptação temporária, nos próximos treinos feitos. O foco que fica é o da etapa, ex.: Transição 2)
+    athlete = { ...athlete, foco: null }
     const condicionamento = inConditioning(rules, athlete)
     // Prova num estilo (alvo e importantes): o estilo entra na preparação toda (série principal,
     // velocidade e perna), não só na Transição
