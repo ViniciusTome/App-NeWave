@@ -975,19 +975,14 @@ test('feedback: os próximos treinos menores; sem A3 nos 2 primeiros quando foi 
   assert.ok(metros(menores) < metros(normais), `${metros(menores)} >= ${metros(normais)}`)
 })
 
-test('feedback: faltou ar -> repetições curtas; faltou força -> palmar', () => {
+test('feedback: faltou ar / faltou força não mudam a periodização inteira (só a adaptação temporária)', () => {
   const plano = { esforcoEsperado: 4, fatorPrincipal: 0.8 }
-  const comFoco = (reason) => [1, 2, 3, 4].flatMap((seed) => generateTrainings({
-    rules, library, athlete: condicionando, today: '2026-11-23', random: seeded(seed),
+  const comMotivo = (reason) => generateTrainings({
+    rules, library, athlete: condicionando, today: '2026-11-23', random: seeded(3),
     historico: [9, 9, 9].map((difficulty) => ({ difficulty, reason, plan: plano })),
-  })).map((t) => t.partes.find((p) => p.parte === 'principal'))
-  const curtas = (ps) => ps.filter((p) => Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1]))) <= 50).length
-  // Séries (ou a série toda) com palmar ou palmar + pull buoy, sem pé de pato
-  const palmar = (ps) => ps.reduce((s, p) => s + (p.texto.match(/c\/PALM/g) ?? []).length, 0)
-  const ar = comFoco('respiracao')
-  const forca = comFoco('forca')
-  assert.ok(curtas(ar) > curtas(forca), `curtas ${curtas(ar)} x ${curtas(forca)}`)
-  assert.ok(palmar(forca) > palmar(ar), `palmar ${palmar(forca)} x ${palmar(ar)}`)
+  }).map((t) => t.partes.map((p) => p.serieId).join(','))
+  // Mesmas séries com qualquer motivo: o efeito é temporário (applyFocus, nos próximos treinos feitos)
+  assert.deepEqual(comMotivo('respiracao'), comMotivo('forca'))
 })
 
 // ---------- Periodização inteira ----------
@@ -1645,4 +1640,130 @@ test('Geral com prova importante noutro estilo: a principal fica com os 40%, a i
   const parte = (re) => primeira.filter((t) => re.test(t)).length / primeira.length
   assert.ok(parte(/· PE\b/) >= 0.35, `peito ${parte(/· PE\b/)}`)
   assert.ok(parte(/· CO\b/) >= 0.15, `costas ${parte(/· CO\b/)}`)
+})
+
+// ---------- Carga e regeneração (DEC-L29, DEC-L31) ----------
+
+test('feedback: pula os treinos sem nota e usa só os dos últimos 21 dias (DEC-L29)', () => {
+  const plan = { esforcoEsperado: 4, fatorPrincipal: 1, cargaDoAtleta: 1 }
+  const t = (date, difficulty) => ({ date, difficulty, plan })
+  // Um "Fiz" sem nota no meio não trava: valem as 3 últimas notas
+  assert.equal(feedbackAdjustment(rules, avancado, [t('2026-11-10', 9), t('2026-11-12', 9), t('2026-11-14', null), t('2026-11-16', 9)], null, '2026-11-20').carga, -1)
+  // Uma das 3 notas tem mais de 21 dias: só 2 valem -> a carga não muda
+  assert.equal(feedbackAdjustment(rules, avancado, [t('2026-10-20', 9), t('2026-11-12', 9), t('2026-11-16', 9)], null, '2026-11-20').carga, 0)
+  // Menos de 3 notas: nada muda
+  assert.equal(feedbackAdjustment(rules, avancado, [t('2026-11-12', 9), t('2026-11-16', null), t('2026-11-18', 9)], null, '2026-11-20').carga, 0)
+})
+
+test('feedback: a base é a carga do atleta, sem o volume da etapa nem a redução da prova (DEC-L31 item 3)', () => {
+  // Último treino feito na Transição (fator aplicado 0,85) com a carga do atleta 1: sem nota nova, a carga segue 1
+  const naTransicao = { esforcoEsperado: 6, fatorPrincipal: 0.85, cargaDoAtleta: 1 }
+  assert.equal(feedbackAdjustment(rules, avancado, [{ date: '2026-11-18', difficulty: 6, plan: naTransicao }], null, '2026-11-20').fatorPrincipal, 1)
+  // Gerar de novo várias vezes não encolhe (antes: 0,85 -> 0,72 -> 0,61)
+  const periodizacao = { inicio: '2026-11-23', fim: '2027-02-20', testeNaTransicao: false, numeroInicial: 1, provas: [] }
+  let historico = []
+  for (let vez = 0; vez < 3; vez++) {
+    const treinos = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(vez + 1), periodizacao, historico })
+    const transicao = treinos.find((x) => x.plano.fase === 'transicao')
+    assert.equal(transicao.plano.cargaDoAtleta, 1, `geração ${vez + 1}`)
+    historico = [{ date: '2026-11-20', difficulty: 6, plan: transicao.plano }]
+  }
+})
+
+test('ajuste de carga: chega perto do alvo mexendo primeiro nas repetições (regra do usuário)', async () => {
+  const { scaleSeries } = await import('./generator.js')
+  const serie = { id: 'x', texto: '(3x) 4 x 100', blocos: [{ repeticoes: 4, distancia: 100, vezes: 3 }] }
+  // -10%: uma repetição a menos no último bloco, e não (2x) (que corta 33%)
+  const menos = scaleSeries(serie, 1080)
+  assert.deepEqual(menos.repeticoesPorSerie, [4, 4, 3])
+  assert.equal(menos.blocos[0].vezes, 3)
+  // +10%: uma a mais (no 1º bloco); o texto fica com o número da maioria
+  const mais = scaleSeries(serie, 1320)
+  assert.deepEqual(mais.repeticoesPorSerie, [5, 4, 4])
+  assert.equal(mais.texto, '(3x) 4 x 100')
+  // Sem (Nx): 10 x 100 -> 9 x 100
+  assert.equal(scaleSeries({ id: 'y', texto: '10 x 100', blocos: [{ repeticoes: 10, distancia: 100 }] }, 900).texto, '9 x 100')
+  // Nunca abaixo de 1 repetição: pirâmide com 1 de cada fica como está (o (2x) cortaria demais)
+  const piramide = { id: 'p', texto: '(3x) 1 x 100, 1 x 75, 1 x 50, 1 x 25', vezes: 3, blocos: [100, 75, 50, 25].map((d) => ({ repeticoes: 1, distancia: d })) }
+  assert.equal(scaleSeries(piramide, 675), piramide)
+})
+
+test('ajuste de carga num treino montado: mesmas séries, só a principal muda e o card mostra a série diferente', async () => {
+  const { rescaleTraining } = await import('./generator.js')
+  const treinos = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(5), dias: 30 })
+  let vistos = 0
+  for (const t of treinos) {
+    const novo = rescaleTraining(rules, avancado, { partes: t.partes, plano: t.plano }, 0.9)
+    t.partes.forEach((p, i) => {
+      const depois = novo.partes[i]
+      assert.equal(depois.serieId, p.serieId)
+      if (p.parte !== 'principal') assert.equal(depois.texto, p.texto)
+      else if (depois.metros !== p.metros) {
+        vistos++
+        assert.ok(depois.metros < p.metros)
+        assert.ok(Math.abs(depois.metros - p.metros * 0.9) <= p.metros * 0.1 + 100, `${p.metros} -> ${depois.metros}`)
+      }
+    })
+    const diferente = novo.partes.find((p) => /^\d+ª série \(\d+ x \d+ m\)/m.test(p.texto))
+    if (diferente) assert.match(diferente.texto, /\d+ª série \(\d+ x \d+ m\)/)
+  }
+  assert.ok(vistos > 5)
+})
+
+test('faltou ar / faltou força: mexe na série já montada, sem trocar a série (adaptação temporária)', async () => {
+  const { applyFocus } = await import('./generator.js')
+  const atleta = { ...avancado, strokes: ['crawl'], bestStroke: null, equipment: ['pe_de_pato', 'palmar', 'pull_buoy'] }
+  const treinos = generateTrainings({ rules, library, athlete: atleta, today: '2026-11-23', random: seeded(11), dias: 60 })
+  let divididas = 0
+  let pes = 0
+  let pesDepois = 0
+  for (const t of treinos) {
+    const ar = applyFocus(rules, atleta, { partes: t.partes, plano: t.plano }, 'respiracao', seeded(1))
+    const forca = applyFocus(rules, atleta, { partes: t.partes, plano: t.plano }, 'forca', seeded(2))
+    assert.equal(ar.plano.focoAplicado, 'respiracao')
+    t.partes.forEach((p, i) => {
+      // Mesma série, mesmos metros; fora da principal nada muda
+      for (const novo of [ar.partes[i], forca.partes[i]]) {
+        assert.equal(novo.serieId, p.serieId)
+        assert.equal(novo.metros, p.metros)
+        if (p.parte !== 'principal') assert.equal(novo.texto, p.texto)
+      }
+      if (p.parte !== 'principal') return
+      // Faltou ar: nenhuma repetição de 100 m ou mais sobra onde dava para dividir
+      if (ar.partes[i].texto !== p.texto) divididas++
+      const maior = (txt) => Math.max(...[...txt.matchAll(/(\d+) x (\d+) m/g)].map((m) => Number(m[2])))
+      if (ar.partes[i].texto !== p.texto) assert.ok(maior(ar.partes[i].texto) < maior(p.texto) || /100/.test(p.texto))
+      // Faltou força: o pé de pato aparece menos (sem tirar do A3)
+      pes += (p.texto.match(/c\/PÉ/g) ?? []).length
+      pesDepois += (forca.partes[i].texto.match(/c\/PÉ/g) ?? []).length
+    })
+  }
+  assert.ok(divididas > 3, `divididas ${divididas}`)
+  assert.ok(pes > 5 && pesDepois < pes * 0.75, `pé de pato ${pes} -> ${pesDepois}`)
+})
+
+test('faltou força: quanto mais treinos por semana, menos chance de trocar o pé de pato (70% / 60% / 50%)', async () => {
+  const { applyFocus } = await import('./generator.js')
+  // Os MESMOS treinos; muda só quantas vezes por semana o atleta treina
+  const base = { ...avancado, strokes: ['crawl'], bestStroke: null, equipment: ['pe_de_pato', 'palmar'] }
+  const treinos = [1, 2, 3, 4, 5, 6].flatMap((seed) => generateTrainings({ rules, library, athlete: base, today: '2026-11-23', random: seeded(seed), dias: 40 }))
+  const conta = (trainingDays) => {
+    const atleta = { ...base, trainingDays }
+    let antes = 0
+    let depois = 0
+    {
+      for (const [k, t] of treinos.entries()) {
+        const forca = applyFocus(rules, atleta, { partes: t.partes, plano: t.plano }, 'forca', seeded(k + 100))
+        t.partes.forEach((p, i) => {
+          if (p.parte !== 'principal') return
+          antes += (p.texto.match(/c\/PÉ/g) ?? []).length
+          depois += (forca.partes[i].texto.match(/c\/PÉ/g) ?? []).length
+        })
+      }
+    }
+    return depois / antes
+  }
+  // Fica mais pé de pato quanto mais treinos por semana (troca menos)
+  const [dois, tres, cinco] = [conta([1, 4]), conta([1, 3, 5]), conta([1, 2, 3, 4, 5])]
+  assert.ok(dois < tres && tres < cinco, `${dois} / ${tres} / ${cinco}`)
 })

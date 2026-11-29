@@ -264,6 +264,8 @@
     "_comentarioFacil": "Também é fácil quando os 3 seguidos tiveram nota 3 ou menos (o treino fica mais difícil).",
     "facilAteNota": 3,
     "ajusteDaPrincipal": 0.1,
+    "_comentarioFoco": "Pesado com motivo (o que mais apareceu nos 3 treinos): adaptação temporária na série principal já montada, sem trocar a série, nos treinos das próximas 'focoTemporario.semanas' semanas. Faltou ar: repetições de 100 m ou mais divididas em duas da metade (mesmos metros). Faltou força: o pé de pato perde a preferência: cada série com ele vira palmar (ou palmar + pull buoy) em 'chanceDeTirarOPe' das vezes (70% para quem treina até 2x por semana, 60% para 3x, 50% para 4x ou mais) (com mais de uma, pelo menos uma troca); sem material e com (2x) ou mais, a última série com palmar. A3 continua com pé de pato.",
+    "focoTemporario": { "semanas": 2, "chanceDeTirarOPe": { "ate2x": 0.7, "3x": 0.6, "4xOuMais": 0.5 } },
     "fatorMinimo": 0.6,
     "fatorMaximo": 1.1
   },

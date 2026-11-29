@@ -18,6 +18,23 @@
 4. **Tela do atleta (R13):** no Perfil, perto de "Meu treino". A tela do admin fica para depois.
 5. **PRs:** um por etapa.
 
+## Faltou ar / faltou força (aprovado pelo usuário em 2026-11-29, junto da Etapa 2)
+
+Com o feedback sem novo sorteio, o motivo passa a mexer na série principal **já montada**, sem trocar a série:
+- **Quando ativa:** junto com o ajuste dos 3 treinos seguidos pesados; vale o motivo que mais apareceu.
+- **Faltou ar:** repetições de 100 m ou mais divididas em duas da metade (200 → 2 x 100, 4 x 100 → 8 x 50),
+  com os mesmos metros e a saída recalculada.
+- **Faltou força:** o pé de pato **perde a preferência** (pedido do usuário): cada série com pé de pato vira
+  palmar (ou palmar + pull buoy) em ~70% das vezes para quem treina até 2x por semana, ~60% para 3x e ~50% para 4x ou mais (`feedback.focoTemporario.chanceDeTirarOPe`); com mais de
+  uma série com pé de pato, pelo menos uma troca. Sem material e com (2x) ou mais, a última série vai com palmar
+  (sempre fica uma nadando). O A3 continua com pé de pato.
+- **Duração (só temporária, pedido do usuário):** adaptação temporária (`temporary_adaptations`, tipo
+  `foco_respiracao` ou `foco_forca`) nos treinos das **próximas 2 semanas** a partir do dia em que é ativada
+  (`feedback.focoTemporario.semanas`; `dados.ate` guarda o fim). A mais nova substitui a anterior. Continua
+  valendo se os treinos forem gerados de novo. O motivo **não** muda mais a escolha das séries quando a
+  periodização é gerada (o efeito é só o temporário).
+- **Onde:** só na série principal do Geral (Específico e saúde ficam como estão).
+
 ## Requisitos
 
 - **R1 (L-29):** "Fiz" em lote com nota 1–10 opcional, com um toque. O motivo só aparece com nota alta.
@@ -47,7 +64,7 @@
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1 | Base de dados: `trainings.preparation_id` (com migração), `temporary_adaptations`, `plan_originals`, `plan_changes`, `athlete_profiles.readaptation_trigger_date`, `plano.cargaDoAtleta` | feita |
-| 2 | Carga sem acúmulo e feedback sem novo sorteio (R2, R9, R10) | — |
+| 2 | Carga sem acúmulo e feedback sem novo sorteio (R2, R9, R10) | feita (PR aguardando teste do usuário) |
 | 3 | Faltas (R3 a R8) | — |
 | 4 | "Fiz" em lote com nota (R1) | — |
 | 5 | Agendamento à mão e seed (R11) | — |

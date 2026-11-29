@@ -2,7 +2,7 @@
 // É a base do botão "Gerar treinos": as respostas ficam guardadas para o atleta
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
-import { feedbackAdjustment, generateTrainings, legacyFields, lightenTraining, prepareAthlete, refreshTimes, seriesUsadas, testSeriesDistance } from './generator.js'
+import { applyFocus, feedbackAdjustment, generateTrainings, inConditioning, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, seriesUsadas, testSeriesDistance } from './generator.js'
 import { timeTable } from './series/regras.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProvas } from './especifico/index.js'
 
@@ -331,7 +331,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   )
   // Últimos treinos feitos com o feedback e o plano interno (para ajustar os próximos)
   const feedbackHistory = db.prepare(`
-    SELECT difficulty, difficulty_reason, plan, nonstop_ok FROM (
+    SELECT date, difficulty, difficulty_reason, plan, nonstop_ok FROM (
       SELECT date, id, difficulty, difficulty_reason, plan, nonstop_ok FROM trainings
       WHERE user_id = ? AND completed_at IS NOT NULL AND plan IS NOT NULL
       ORDER BY date DESC, id DESC LIMIT 10
@@ -446,8 +446,124 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     }
   }
   const readHistory = (userId) => feedbackHistory.all(userId)
-    .map((r) => ({ difficulty: r.difficulty, reason: r.difficulty_reason, plan: parsePlan(r.plan), nonstop: r.nonstop_ok === null ? null : r.nonstop_ok === 1 }))
-  const nextFactor = (userId, today) => parsePlan(nextPlan.get(userId, today)?.plan)?.fatorPrincipal ?? null
+    .map((r) => ({ date: r.date, difficulty: r.difficulty, reason: r.difficulty_reason, plan: parsePlan(r.plan), nonstop: r.nonstop_ok === null ? null : r.nonstop_ok === 1 }))
+  // Carga do atleta no próximo treino montado (DEC-L31 item 3; planos antigos: o fator aplicado)
+  const nextFactor = (userId, today) => {
+    const plano = parsePlan(nextPlan.get(userId, today)?.plan)
+    return plano?.cargaDoAtleta ?? plano?.fatorPrincipal ?? null
+  }
+
+  // ---------- Adaptações temporárias (DEC-C61): o motivo do feedback (faltou ar / faltou força) ----------
+  const insertAdaptation = db.prepare(`
+    INSERT INTO temporary_adaptations (user_id, tipo, dados, treinos_restantes, origem, created_at) VALUES (?, ?, ?, ?, ?, ?)
+  `)
+  const endAdaptations = db.prepare(`
+    UPDATE temporary_adaptations SET ended_at = ? WHERE user_id = ? AND ended_at IS NULL AND tipo LIKE ?
+  `)
+  const activeAdaptations = db.prepare(`
+    SELECT id, tipo, dados, treinos_restantes, created_at FROM temporary_adaptations WHERE user_id = ? AND ended_at IS NULL ORDER BY id
+  `)
+  const endAdaptation = db.prepare('UPDATE temporary_adaptations SET ended_at = ? WHERE id = ?')
+  const upcomingUntil = db.prepare(`
+    SELECT id, parts, plan FROM trainings
+    WHERE user_id = ? AND completed_at IS NULL AND date >= ? AND date < ? AND parts IS NOT NULL AND plan IS NOT NULL
+    ORDER BY date, id
+  `)
+  const maisDias = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+
+  // Deixa as adaptações em vigor nos treinos do período delas (o motivo do feedback: as 2
+  // próximas semanas de treino, regra do usuário). Sobrevive quando o app refaz os treinos;
+  // passou o período, fica encerrada
+  function applyActiveAdaptations(userId, today) {
+    const ativas = activeAdaptations.all(userId).filter((a) => a.tipo.startsWith('foco_'))
+    if (ativas.length === 0) return 0
+    const { profile, time400, level } = profileResponse(userId)
+    if (!profile || !level) return 0
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
+    const agora = new Date().toISOString()
+    let aplicados = 0
+    db.exec('BEGIN')
+    try {
+      for (const a of ativas) {
+        const { ate } = JSON.parse(a.dados || '{}')
+        if (!ate || today >= ate) {
+          endAdaptation.run(agora, a.id)
+          continue
+        }
+        const foco = a.tipo.slice('foco_'.length)
+        for (const row of upcomingUntil.all(userId, today, ate)) {
+          const plano = JSON.parse(row.plan)
+          if (!plano.montagem || plano.focoAplicado === foco) continue
+          const treino = applyFocus(rules, athlete, { partes: JSON.parse(row.parts), plano }, foco)
+          const f = legacyFields(treino.partes)
+          replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+          aplicados++
+        }
+      }
+      db.exec('COMMIT')
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+    return aplicados
+  }
+
+  // Feedback pesado ou fácil (DEC-L31 item 2): muda só a carga dos treinos futuros, com as
+  // mesmas séries (a principal fica com mais ou menos repetições). Pesado: os 2 primeiros
+  // também ficam sem A3. Devolve quantos treinos mudaram.
+  function adjustLoad(userId, today, { carga, foco = null }) {
+    const { profile, time400, level } = profileResponse(userId)
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
+    const cfg = rules.feedback ?? {}
+    const cond = inConditioning(rules, athlete) ? rules.condicionamento : null
+    const minimo = cfg.fatorMinimo ?? 0.5
+    const maximo = (cond ? cond.fatorMaximo : cfg.fatorMaximo) ?? 1
+    const passo = carga * (cfg.ajusteDaPrincipal ?? 0.1)
+    let mudados = 0
+    db.exec('BEGIN')
+    try {
+      upcomingOrdered.all(userId, today, 500).forEach((row, k) => {
+        const plano = JSON.parse(row.plan)
+        if (!plano.montagem) return
+        const antes = plano.cargaDoAtleta ?? plano.fatorPrincipal ?? 1
+        const depois = Math.round(Math.min(maximo, Math.max(minimo, antes + passo)) * 100) / 100
+        let treino = { partes: JSON.parse(row.parts), plano }
+        if (depois !== antes) treino = rescaleTraining(rules, athlete, treino, depois / antes)
+        treino.plano = {
+          ...treino.plano,
+          cargaDoAtleta: depois,
+          fatorPrincipal: Math.round((plano.fatorPrincipal ?? antes) * (depois / antes) * 100) / 100,
+          carga,
+          // (o foco do feedback fica registrado; as séries já sorteadas não mudam)
+          foco: foco ?? plano.foco ?? null,
+        }
+        // Pesado: os 2 primeiros sem A3 (como antes)
+        if (carga < 0 && k < 2) {
+          const semA3 = lightenTraining(rules, athlete, treino, 'tirarA3')
+          const { maisLeve: _marca, ...planoSemMarca } = semA3.plano
+          treino = { partes: semA3.partes, plano: { ...planoSemMarca, semA3PorFeedback: true } }
+        }
+        const f = legacyFields(treino.partes)
+        replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+        mudados++
+      })
+      // Pesado com motivo (faltou ar / faltou força): adaptação temporária nos próximos treinos
+      // (a mais nova substitui a anterior)
+      if (carga < 0 && foco) {
+        const agora = new Date().toISOString()
+        endAdaptations.run(agora, userId, 'foco_%')
+        // (vale para os treinos das próximas 2 semanas: até o dia `ate`, sem ele)
+        const dias = (cfg.focoTemporario?.semanas ?? 2) * 7
+        insertAdaptation.run(userId, `foco_${foco}`, JSON.stringify({ ate: maisDias(today, dias) }), 0, 'feedback', agora)
+      }
+      db.exec('COMMIT')
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+    applyActiveAdaptations(userId, today)
+    return mudados
+  }
 
   // Monta (ou refaz) todos os treinos da periodização, de hoje até o fim, e guarda no
   // banco com o plano interno de cada um. Os dias com treino concluído ficam como estão.
@@ -554,6 +670,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       db.exec('ROLLBACK')
       throw err
     }
+    // As adaptações temporárias sobrevivem quando o app refaz os treinos (DEC-L31 item 1)
+    applyActiveAdaptations(userId, today)
     return { trainings, replaced }
   }
 
@@ -844,8 +962,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     reformulateIfNeeded(userId, today = new Date().toISOString().slice(0, 10)) {
       const { profile, level } = profileResponse(userId)
       if (!profile || !level) return 0
+      // (concluiu um treino: a adaptação temporária anda um treino e segue nos próximos)
+      applyActiveAdaptations(userId, today)
       const historico = readHistory(userId)
-      const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today))
+      const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today), today)
       if (countUpcomingGenerated.get(userId, today).total === 0) return 0
       // Nado contínuo (série de teste): subiu ou desceu um passo -> os próximos treinos mudam
       const proximo = upcomingOrdered.all(userId, today, 6).map((r) => parsePlan(r.plan)).find((p) => p?.serieDeTeste)
@@ -856,7 +976,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         mudouContinuo = testSeriesDistance(rules, prepareAthlete(rules, athlete), historico, pace)?.distancia !== proximo.serieDeTeste.distancia
       }
       if (ajuste.carga === 0 && !mudouContinuo) return 0
-      return buildPeriodization(userId, today).trainings.length
+      // Nado contínuo mudou de passo: refaz (como antes). Só o feedback: ajusta a carga, sem novo sorteio
+      if (mudouContinuo) return buildPeriodization(userId, today).trainings.length
+      return adjustLoad(userId, today, ajuste)
     },
 
     // PATCH /api/preparations/current { model: 'geral' | 'especifico' } -> troca o modelo
