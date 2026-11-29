@@ -1153,7 +1153,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       sendJson(res, 200, { preparation: preparationResponse(user.id, today), refeitos })
     },
 
-    // GET /api/plan-changes -> o que mudou no planejamento da preparação atual (DEC-L42):
+    // GET /api/plan-changes?today=AAAA-MM-DD -> o que mudou no planejamento da preparação atual (DEC-L42):
     // as alterações (da mais nova) e o original × o atual (treinos e metros, no total e por fase)
     getPlanChanges(req, res) {
       const user = requireUser(req)
@@ -1172,7 +1172,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         }
         return { treinos: lista.length, metros: lista.reduce((x, t) => x + t.metros, 0), porFase }
       }
+      // Atual: os feitos e os que ainda vão acontecer (as faltas ficam no histórico e no Resumo)
+      const today = readToday(req)
       const atual = trainingsOfPreparation.all(user.id, prep.id)
+        .filter((r) => r.completed_at || r.date >= today)
         .map((r) => ({ ...resumoDoTreino(r.date, r.title, JSON.parse(r.parts ?? '[]'), JSON.parse(r.plan ?? 'null')), feito: Boolean(r.completed_at) }))
       sendJson(res, 200, {
         desde: original.created_at.slice(0, 10),

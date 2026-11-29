@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, ATHLETE_CHANGED, TRAININGS_CHANGED } from '../../services/api'
-import { formatDate, formatShortDate } from '../../utils/format'
+import { formatDate, formatShortDate, todayIso } from '../../utils/format'
 import { FASES, formatMeters } from '../../utils/periodization'
 import styles from './planchanges.module.css'
 
@@ -13,7 +13,7 @@ export const PlanChanges = () => {
     const [erro, setErro] = useState('')
 
     useEffect(() => {
-        const load = () => api('/plan-changes').then(setDados).catch((err) => setErro(err.message))
+        const load = () => api(`/plan-changes?today=${todayIso()}`).then(setDados).catch((err) => setErro(err.message))
         load()
         window.addEventListener(TRAININGS_CHANGED, load)
         window.addEventListener(ATHLETE_CHANGED, load)

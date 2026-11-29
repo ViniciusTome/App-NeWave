@@ -786,8 +786,11 @@ test('histórico do planejamento: guarda o original, registra cada alteração e
   const [primeiro] = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
   await api(`/api/trainings/${primeiro.id}/complete?today=${hoje}`, { method: 'POST', cookie, body: { difficulty: 5 } })
   await api(`/api/trainings/generate?today=${daysFromToday(1)}`, { method: 'POST', cookie })
-  r = (await api('/api/plan-changes', { cookie })).body
+  r = (await api(`/api/plan-changes?today=${daysFromToday(1)}`, { cookie })).body
   assert.equal(r.atual.feitos, 1)
+  // Atual = feitos + os que vão acontecer (sem as faltas)
+  const vao = db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND completed_at IS NULL AND date >= ?').get(user.id, daysFromToday(1)).n
+  assert.equal(r.atual.treinos, vao + 1)
   assert.ok(db.prepare('SELECT completed_at FROM trainings WHERE id = ?').get(primeiro.id).completed_at)
   assert.ok(r.alteracoes.length >= 1)
   assert.equal(r.alteracoes[0].motivo, 'Treinos gerados de novo')

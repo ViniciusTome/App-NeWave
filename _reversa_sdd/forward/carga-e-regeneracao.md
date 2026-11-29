@@ -85,9 +85,12 @@ Com o feedback sem novo sorteio, o motivo passa a mexer na série principal **j�
 | 6 | Histórico e tela do atleta (R12, R13) | feita |
 | 7 | Fechamento: estresse, DV marcadas em `decisions.md` | feita |
 
+## Ajuste depois do fechamento (pedido do usuário)
+
+- **"Atual" no "O que mudou":** conta só os treinos feitos e os que ainda vão acontecer; as faltas ficam no histórico e no Resumo.
+
 ## Fica para depois (fora deste tema)
 
 - **Readaptação (DEC-L21):** a data do gatilho já fica guardada (`readaptation_trigger_date`); a avaliação e a volta ficam para o tema da readaptação.
 - **Situações da preparação (DEC-L41 itens 2 e 3):** ativa, encerrada e substituída ficam para o tema de competições.
 - **Tela do admin (DEC-L42 item 4):** o histórico já está no banco; a tela fica para o tema do suporte (DEC-L45).
-- **"Atual" no "O que mudou":** conta todos os treinos da preparação, inclusive os que passaram como falta. Se preferir só os feitos e os que ainda vão acontecer, é uma mudança simples.
