@@ -1113,6 +1113,52 @@ test('anamnese: faixas de tempo parado (DEC-L21) e a data da resposta', async ()
   assert.equal((await saveProfile(cookie, { ...sampleProfile, recentBreak: '7_9m' })).status, 400)
 })
 
+test('readaptação (DEC-L21): começa na volta, termina com 3 treinos seguidos sem nota pesada; pelas faltas também', async () => {
+  const cookie = await userFor('periodizacao') // (o limite de cadastros por hora: reaproveita um usuário)
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = NULL, readaptation_end_date = NULL WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, recentBreak: 'nao', reported400Hundredths: 42000 })
+  const hoje = daysFromToday(0)
+  // Parado de 1 a 3 meses: em readaptação desde a resposta (sem descer subnível)
+  let r = (await saveProfile(cookie, { ...sampleProfile, recentBreak: '1_3m', reported400Hundredths: 42000 })).body
+  assert.equal(r.level.returning, true)
+  assert.equal(r.level.readaptacao.desde, hoje)
+  assert.equal(r.level.readaptacao.primeiroTreino, null)
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  // (o próximo treino de cada vez: concluir pode refazer os seguintes, ex.: nado contínuo)
+  const fazer = async (difficulty) => {
+    const [t] = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
+    assert.equal((await api(`/api/trainings/${t.id}/complete?today=${hoje}`, { method: 'POST', cookie, body: { difficulty, ...(difficulty >= 8 && { reason: 'respiracao' }) } })).status, 200)
+    return t
+  }
+  const nivel = async () => (await api('/api/athlete-profile', { cookie })).body.level
+  // 1º treino da volta: a readaptação conta dele
+  const primeiro = await fazer(5)
+  assert.equal((await nivel()).readaptacao.primeiroTreino, primeiro.date)
+  // Nota pesada no meio: ainda não terminou
+  await fazer(9)
+  await fazer(5)
+  assert.equal((await nivel()).returning, true)
+  // 3 seguidos sem nota pesada: terminou (e vai para "o que mudou")
+  await fazer(6)
+  await fazer(5)
+  const fim = await nivel()
+  assert.equal(fim.returning, false)
+  assert.equal(fim.readaptacao.terminouEm, hoje)
+  assert.equal(fim.subnivel, r.level.subnivel, 'o subnível não muda')
+  assert.ok(db.prepare("SELECT 1 FROM plan_changes WHERE user_id = ? AND motivo = 'Readaptação concluída'").get(user.id))
+  // Pelas faltas: mais de 2 semanas sem continuidade -> readaptação de novo
+  db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = ? WHERE user_id = ?').run(daysFromToday(1), user.id)
+  const faltas = await nivel()
+  assert.equal(faltas.returning, true)
+  assert.equal(faltas.readaptacao.motivo, 'faltas')
+  db.close()
+})
+
 test('regras da nota (explicação ao concluir) e resumo dos treinos pela API', async () => {
   const cookie = await userFor('periodizacao') // (o limite de cadastros por hora: reaproveita um usuário)
   await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })

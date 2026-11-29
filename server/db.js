@@ -217,6 +217,10 @@ export function openDatabase(path) {
   if (!profileColsAgora.includes('recent_break_date')) {
     db.exec('ALTER TABLE athlete_profiles ADD COLUMN recent_break_date TEXT')
   }
+  // Fim da readaptação (DEC-L21 item 3): a data em que o app viu que ela terminou
+  if (!profileColsAgora.includes('readaptation_end_date')) {
+    db.exec('ALTER TABLE athlete_profiles ADD COLUMN readaptation_end_date TEXT')
+  }
 
   db.exec(`
     -- Adaptações temporárias (DEC-C61, DEC-L31 item 1): ex.: o alívio por faltas, que vale
