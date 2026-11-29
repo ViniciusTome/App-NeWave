@@ -1,0 +1,274 @@
+# Redator (Reversa) · 2026-11-27 · COMPORTAMENTO ATUAL, não contrato desejado.
+# Fonte: inventory.md §5 (38 rotas), code-analysis.md P4, P6a §2, P6b §2-6, P6c §3; data-dictionary.md §11.4, §12, §14, §15; permissions.md.
+# Nenhum código foi relido. Os esquemas detalhados não são copiados: cada um aponta para o data-dictionary.
+# x-confianca: 🟢 confirmado pelo código · 🟡 não registrado nos artefatos aprovados (status exato a conferir) · 🔴 regra a validar.
+# Erros (todas as rotas): HttpError → { error, code }; erro inesperado → 500; sem sessão → 401; bloqueio → 429 + Retry-After (P6b §1, §6).
+openapi: 3.0.3
+info:
+  title: NeWave API (legado)
+  version: 0.6.5
+  description: >
+    Servidor Node sem dependências (ADR-001), roteador central em server/app.js:396-433.
+    Sessão por cookie newave_session (HttpOnly, SameSite=Lax; Secure só em produção).
+    Datas AAAA-MM-DD; "hoje" vem de ?today= (aparelho), senão data UTC do servidor (ADR-010, F-15, U-09).
+servers:
+  - url: /api
+components:
+  securitySchemes:
+    sessao:
+      type: apiKey
+      in: cookie
+      name: newave_session
+  parameters:
+    today:
+      name: today
+      in: query
+      required: false
+      schema: { type: string, format: date }
+      description: Data local do aparelho. Algumas telas não mandam (U-09).
+    id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+      description: Registro do próprio atleta; de outro atleta → 404 (permissions.md §2).
+  schemas:
+    Erro:
+      type: object
+      properties: { error: { type: string }, code: { type: string } }
+    Usuario:      { type: object, description: "data-dictionary.md §15.4 ({ id, name, email, createdAt, tutorialSeen })" }
+    Conta:        { type: object, description: "data-dictionary.md §15.4 ({ account, stats: { realizados, sequencia }, support: { emailConfigured } })" }
+    Perfil:       { type: object, description: "data-dictionary.md §12.1 ({ profile, time400, level, tempos })" }
+    Anamnese:     { type: object, description: "data-dictionary.md §12.2 (regras de validação)" }
+    Competicao:   { type: object, description: "data-dictionary.md §12.3" }
+    Preparacao:   { type: object, description: "data-dictionary.md §12.4" }
+    NovaPreparacao: { type: object, description: "data-dictionary.md §16 ({ goal, competitionId? | competition?, model?, mix?, withTest? })" }
+    Treino:       { type: object, description: "data-dictionary.md §14.1 (treino público)" }
+    Teste:        { type: object, description: "data-dictionary.md §14.2" }
+    Resumo:       { type: object, description: "data-dictionary.md §14.4" }
+    Periodizacao: { type: object, description: "data-dictionary.md §11.4 (o caminho escrito ali, /api/periodization, diverge do real)" }
+  responses:
+    NaoAutenticado: { description: "Não autenticado (401)", content: { application/json: { schema: { $ref: '#/components/schemas/Erro' } } } }
+    Bloqueado:      { description: "Limite de tentativas (429, Retry-After)" }
+security:
+  - sessao: []
+paths:
+  # ---------- Autenticação (app.js) · conta-e-autenticacao/ ----------
+  /auth/register:
+    post:
+      security: []
+      summary: Cadastro sem sessão e sem confirmação de email (C-01 · 🔴 L-33)
+      x-confianca: 🟢
+      requestBody: { content: { application/json: { schema: { type: object, properties: { name: { type: string, minLength: 2, maxLength: 100 }, email: { type: string, maxLength: 254 }, password: { type: string, minLength: 8, maxLength: 128 } } } } } }
+      responses: { '201': { description: Usuário }, '409': { description: Email já existe }, '429': { $ref: '#/components/responses/Bloqueado' } }
+  /auth/login:
+    post:
+      security: []
+      summary: Login por senha; mesma mensagem para email inexistente e senha errada (ADR-003); remember padrão falso (C-06)
+      x-confianca: 🟢
+      requestBody: { content: { application/json: { schema: { type: object, properties: { email: { type: string }, password: { type: string }, remember: { type: boolean } } } } } }
+      responses: { '200': { description: "Usuário + cookie (1 ou 30 dias, sem renovação, C-05)" }, '429': { $ref: '#/components/responses/Bloqueado' } }
+      x-codigo-credencial-invalida: 🟡 não registrado
+  /auth/logout:
+    post:
+      security: []
+      summary: Apaga só a sessão atual; sem corpo JSON (C-09)
+      x-confianca: 🟢
+      responses: { '204': { description: Sessão encerrada } }
+  /auth/me:
+    get:
+      summary: Usuário da sessão
+      x-confianca: 🟢
+      responses: { '200': { description: Usuario }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /auth/forgot-password:
+    post:
+      security: []
+      summary: Resposta sempre igual; link de 1 h; em produção nenhum email é enviado (C-02 · 🔴 L-34)
+      x-confianca: 🟢
+      x-codigo-sucesso: 🟡 não registrado
+      responses: { '429': { $ref: '#/components/responses/Bloqueado' } }
+  /auth/reset-password:
+    post:
+      security: []
+      summary: "{ token, password }; gasta o link e derruba todas as sessões"
+      x-confianca: 🟢
+      x-codigos: 🟡 sucesso e link inválido não registrados
+      responses: { '429': { $ref: '#/components/responses/Bloqueado' } }
+  /auth/config:
+    get:
+      security: []
+      summary: "{ googleClientId } (null sem GOOGLE_CLIENT_ID)"
+      x-confianca: 🟢
+      responses: { '200': { description: Configuração } }
+  /auth/google:
+    post:
+      security: []
+      summary: "{ credential, remember }; liga a conta pelo email (C-01, ADR-012 · 🔴 L-33); remember padrão verdadeiro (C-06, U-06)"
+      x-confianca: 🟢
+      responses: { '200': { description: Usuário + cookie }, '404': { description: Sem client ID }, '429': { $ref: '#/components/responses/Bloqueado' }, '502': { description: Google indisponível } }
+  /account/tutorial:
+    post:
+      summary: Grava tutorial_seen_at; sem corpo JSON (C-09)
+      x-confianca: 🟢
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  # ---------- Conta (account.js) ----------
+  /account:
+    get:
+      summary: Conta, realizados, sequência sem falhar (C-08), suporte configurado
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/today' } ]
+      responses: { '200': { description: Conta }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+    patch:
+      summary: "{ name?, birthDate? }; email não muda (C-11); nascimento só guardado (C-10 · 🔴 L-37)"
+      x-confianca: 🟢
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' } }
+    delete:
+      summary: "{ password } ou { confirm: 'EXCLUIR' } (só Google); cascata menos suporte (C-07 · 🔴 L-36)"
+      x-confianca: 🟢
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '429': { $ref: '#/components/responses/Bloqueado' } }
+  /account/password:
+    post:
+      summary: "{ currentPassword, newPassword }; só Google cria sem a atual (C-14); derruba as outras sessões"
+      x-confianca: 🟢
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '429': { $ref: '#/components/responses/Bloqueado' } }
+  /support:
+    post:
+      summary: "{ message } (5–2000); 5/h por usuário; só grava no banco em produção (C-02)"
+      x-confianca: 🟢
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '429': { $ref: '#/components/responses/Bloqueado' } }
+  # ---------- Natação (swimming.js) · execucao-feedback-e-testes/ ----------
+  /tests:
+    get:
+      summary: Testes do atleta, do mais antigo ao mais novo
+      x-confianca: 🟢
+      responses: { '200': { description: "Teste[]" }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+    post:
+      summary: "{ distance 25–1500, timeHundredths ≤ 2 h, date ≤ amanhã }; só o 400 m reescreve tempos (F-09 · 🔴 L-32)"
+      x-confianca: 🟢
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /tests/{id}:
+    delete:
+      summary: Apaga; teste da anamnese limpa o perfil (L-R8); sempre refreshTimesFor (sem tempo → regenera); sem corpo JSON (C-09)
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '404': { description: Não encontrado } }
+  /trainings:
+    get:
+      summary: Histórico (concluídos e de data passada), máx. 50
+      x-confianca: 🟢
+      parameters: [ { name: limit, in: query, schema: { type: integer } }, { $ref: '#/components/parameters/today' } ]
+      responses: { '200': { description: "Treino[]" }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+    post:
+      summary: "Treino de texto livre: realizado (data ≤ amanhã) ou agendado (≤ 366 dias); sem uso na tela (U-10); apagado na regeneração (F-08)"
+      x-confianca: 🟢
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /trainings/upcoming:
+    get:
+      summary: Não concluídos de hoje em diante, máx. 50
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/today' } ]
+      responses: { '200': { description: "Treino[]" }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /trainings/periodization:
+    get:
+      summary: "Todos os treinos, do mais antigo, máx. 500, com fase, metros e minutos (P-07, D-11). Caminho real; P3 §7 e dicionário §11.4 escrevem /api/periodization"
+      x-confianca: 🟢
+      responses: { '200': { description: Periodizacao }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /trainings/pending:
+    get:
+      summary: Sem resposta dos últimos 21 dias, máx. 20 (F-04 · 🔴 L-30)
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/today' } ]
+      responses: { '200': { description: "Treino[]" }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /trainings/summary:
+    get:
+      summary: Resumo do Desempenho (P6a §6)
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/today' } ]
+      responses: { '200': { description: Resumo }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /trainings/{id}/complete:
+    post:
+      summary: "{ difficulty? 1–10, reason? (obrigatório ≥ 8), nonstop? }; com nota ou nonstop pode regenerar tudo (F-07 · 🔴 L-31); sem corpo conclui sem nota (F-01 · 🔴 L-29)"
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '404': { description: Não encontrado } }
+  /trainings/{id}/missed:
+    post:
+      summary: Falta só com data < hoje e sem conclusão; aplica a regra de faltas; sem corpo JSON (C-09)
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/today' } ]
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '404': { description: Não encontrado } }
+  # ---------- Atleta e geração (athlete.js) ----------
+  /feedback/rules:
+    get:
+      summary: Números do feedback para a tela (F-12)
+      x-confianca: 🟢
+      responses: { '200': { description: Regras }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /trainings/generate:
+    post:
+      summary: "buildPeriodization: apaga todo não concluído de hoje em diante e grava a preparação inteira (F-08, D-05 · 🔴 L-42). Não cria preparação; exige anamnese; sem corpo JSON (C-09)"
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/today' } ]
+      x-codigo-sem-anamnese: 🟡 não registrado
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /athlete-profile:
+    get:
+      summary: Perfil, tempo de 400 m, nível (recalculado) e tabela de tempos
+      x-confianca: 🟢
+      responses: { '200': { description: Perfil }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+    put:
+      summary: Grava a anamnese; tempo novo vira teste "anamnese" e reescreve os textos; não regenera (A-05 · 🔴 L-23)
+      x-confianca: 🟢
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Anamnese' } } } }
+      x-codigo-validacao: 🟡 não registrado
+      responses: { '200': { description: Perfil }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /competitions:
+    get:
+      summary: Competições do atleta (até 100, D-11)
+      x-confianca: 🟢
+      responses: { '200': { description: "Competicao[]" }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+    post:
+      summary: "Competição; prioridade B ou C (A só pela preparação)"
+      x-confianca: 🟢
+      x-codigos: 🟡 sucesso e validação não registrados
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/Competicao' } } } }
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /competitions/{id}:
+    patch:
+      summary: Altera a competição, por exemplo a importância no resumo de "Gerar treinos"
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '404': { description: Não encontrado } }
+    delete:
+      summary: Remove; prova A não pode ser removida (código de recusa 🟡)
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '404': { description: Não encontrado } }
+  /trainings/{id}/planned-test:
+    post:
+      summary: "{ fazer }: sim confirma; não troca por treino normal da etapa"
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '404': { description: Não encontrado } }
+  /trainings/{id}/reschedule-test:
+    post:
+      summary: "{ date } futura sem limite; troca conteúdo e plano com o treino do dia (F-13)"
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '404': { description: Não encontrado } }
+  /preparations:
+    post:
+      summary: "Sempre cria linha nova com created_at = agora; o ATR recomeça (U-01, P-09 · 🔴 L-19, L-38); as outras A viram B (A-11)"
+      x-confianca: 🟢
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/NovaPreparacao' } } } }
+      x-codigo-sucesso: 🟡 não registrado
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' } }
+  /preparations/current:
+    get:
+      summary: Preparação de maior id (D-04), com elegibilidade do Específico
+      x-confianca: 🟢
+      parameters: [ { $ref: '#/components/parameters/today' } ]
+      responses: { '200': { description: Preparacao }, '401': { $ref: '#/components/responses/NaoAutenticado' } }
+    patch:
+      summary: "{ model }; exige preparação ativa; regenera se há treinos gerados futuros"
+      x-confianca: 🟢
+      responses: { '401': { $ref: '#/components/responses/NaoAutenticado' }, '409': { description: Preparação não ativa } }
