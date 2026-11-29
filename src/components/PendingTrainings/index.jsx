@@ -6,6 +6,10 @@ import { formatDate, todayIso } from '../../utils/format'
 import styles from './pendingtrainings.module.css'
 
 const WEEKDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+// Nota da série principal no "Fiz" da lista (opcional, um toque); motivo a partir de 8,
+// como no "Concluir treino" (DEC-L29 item 1)
+const PERGUNTAR_MOTIVO_A_PARTIR_DE = 8
+const MOTIVOS = [['respiracao', 'Faltou ar'], ['forca', 'Faltou força']]
 const dayText = (iso) => `${WEEKDAY[new Date(`${iso}T12:00:00Z`).getUTCDay()]}, ${formatDate(iso)}`
 
 // Ao abrir o app: treinos que passaram da data sem resposta (faltas provisórias). O atleta
@@ -22,6 +26,7 @@ const Aviso = () => (
 export const PendingTrainings = () => {
     const [pending, setPending] = useState([])
     const [answers, setAnswers] = useState({}) // id -> 'fiz' | 'nao'
+    const [notas, setNotas] = useState({}) // id -> { difficulty, reason } (opcional)
     const [feedbackFor, setFeedbackFor] = useState(null) // um treino só: as perguntas de "Concluir treino"
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState('')
@@ -74,7 +79,10 @@ export const PendingTrainings = () => {
         try {
             let maisLeves = 0
             for (const t of pending) {
-                if (answers[t.id] === 'fiz') await api(`/trainings/${t.id}/complete?today=${todayIso()}`, { method: 'POST' })
+                if (answers[t.id] === 'fiz') {
+                    const nota = notas[t.id]
+                    await api(`/trainings/${t.id}/complete?today=${todayIso()}`, { method: 'POST', ...(nota && { body: nota }) })
+                }
                 else maisLeves += await missed(t)
             }
             finish(maisLeves)
@@ -99,7 +107,15 @@ export const PendingTrainings = () => {
 
     if (pending.length === 0) return null
     const one = pending.length === 1
-    const allAnswered = pending.every((t) => answers[t.id])
+    // Nota alta pede o motivo (como no "Concluir treino")
+    const semMotivo = (id) => answers[id] === 'fiz' && notas[id]?.difficulty >= PERGUNTAR_MOTIVO_A_PARTIR_DE && !notas[id]?.reason
+    const allAnswered = pending.every((t) => answers[t.id] && !semMotivo(t.id))
+    const darNota = (id, difficulty) => setNotas((n) => ({
+        ...n,
+        // tocar de novo na mesma nota tira a nota
+        [id]: n[id]?.difficulty === difficulty ? undefined
+            : { difficulty, ...(difficulty >= PERGUNTAR_MOTIVO_A_PARTIR_DE && n[id]?.reason && { reason: n[id].reason }) },
+    }))
 
     return (
         <Modal open={open} onClose={() => setOpen(false)} title={one ? 'Você fez este treino?' : 'Você fez estes treinos?'}>
@@ -141,6 +157,26 @@ export const PendingTrainings = () => {
                                         </button>
                                     ))}
                                 </div>
+                                {answers[t.id] === 'fiz' && (
+                                    <div className={styles.nota}>
+                                        <span className={styles.notaTitulo}>Como foi a série principal? <small>(opcional · 1 fácil, 10 difícil)</small></span>
+                                        <div className={styles.notas} role='group' aria-label={`${t.title}: nota da série principal`}>
+                                            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                                                <button key={n} type='button' aria-pressed={notas[t.id]?.difficulty === n} onClick={() => darNota(t.id, n)}>{n}</button>
+                                            ))}
+                                        </div>
+                                        {notas[t.id]?.difficulty >= PERGUNTAR_MOTIVO_A_PARTIR_DE && (
+                                            <div className={styles.toggle} role='group' aria-label={`${t.title}: o que deixou mais difícil`}>
+                                                {MOTIVOS.map(([value, label]) => (
+                                                    <button key={value} type='button' aria-pressed={notas[t.id]?.reason === value}
+                                                        onClick={() => setNotas((n) => ({ ...n, [t.id]: { ...n[t.id], reason: value } }))}>
+                                                        {label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </li>
                         ))}
                     </ul>

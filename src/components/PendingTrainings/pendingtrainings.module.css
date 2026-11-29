@@ -87,3 +87,42 @@
     background: #eaf3fb;
     font-size: 14px;
 }
+
+.nota {
+    flex-basis: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.notaTitulo {
+    font-size: 13px;
+}
+
+.notaTitulo small {
+    color: #4a6a8a;
+}
+
+.notas {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+}
+
+.notas button {
+    font: inherit;
+    font-size: 13px;
+    min-height: 32px;
+    padding: 0;
+    border: 1px solid #1d6fb8;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1d6fb8;
+    cursor: pointer;
+}
+
+.notas button[aria-pressed='true'] {
+    background: #1d6fb8;
+    color: #ffffff;
+    font-weight: 700;
+}
