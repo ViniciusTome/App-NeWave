@@ -176,7 +176,7 @@ function porcentagemDosEstilos(rows, melhorEstilo) {
 
 export function createSwimmingRoutes({
   db, requireUser, onTrainingCompleted = () => 0, onTimesChanged = () => 0, plannedTest = () => null,
-  onTrainingMissed = () => 0, askAboutLastDays = 21,
+  onAbsencesChanged = () => 0, askAboutLastDays = 21,
 }) {
   const listTests = db.prepare(`
     SELECT id, distance, time_hundredths, date, origin FROM tests
@@ -350,7 +350,9 @@ export function createSwimmingRoutes({
       const user = requireUser(req)
       const today = readToday(new URL(req.url, 'http://localhost'))
       const desde = new Date(Date.parse(`${today}T12:00:00Z`) - askAboutLastDays * DAY_MS).toISOString().slice(0, 10)
-      sendJson(res, 200, { trainings: listPending.all(user.id, today, desde).map(publicTraining) })
+      // (confere as faltas antes: sem resposta também é falta, provisória)
+      const maisLeves = onAbsencesChanged(user.id, today)
+      sendJson(res, 200, { trainings: listPending.all(user.id, today, desde).map(publicTraining), maisLeves })
     },
 
     // POST /api/trainings/:id/missed?today=AAAA-MM-DD -> o atleta não fez esse treino.
@@ -363,7 +365,7 @@ export function createSwimmingRoutes({
         if (!findTraining.get(trainingId, user.id)) throw new HttpError(404, 'Treino não encontrado.')
         throw new HttpError(409, 'Esse treino não pode ser marcado como falta.')
       }
-      const maisLeves = onTrainingMissed(user.id, today)
+      const maisLeves = onAbsencesChanged(user.id, today)
       sendJson(res, 200, { training: publicTraining(findTraining.get(trainingId, user.id)), maisLeves })
     },
 
@@ -378,6 +380,9 @@ export function createSwimmingRoutes({
         if (!findTraining.get(trainingId, user.id)) throw new HttpError(404, 'Treino não encontrado.')
         throw new HttpError(409, 'Esse treino já foi concluído.')
       }
+      // "Fiz" num treino sem resposta desfaz a falta (e o alívio, se a regra deixou de valer);
+      // um treino mais leve feito conta para o fim do alívio
+      onAbsencesChanged(user.id, readToday(new URL(req.url, 'http://localhost')))
       // 3 treinos seguidos fora do esperado: os próximos treinos são refeitos
       const reformulados = difficulty !== null || nonstop !== null ? onTrainingCompleted(user.id) : 0
       sendJson(res, 200, { training: publicTraining(findTraining.get(trainingId, user.id)), reformulados })

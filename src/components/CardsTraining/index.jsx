@@ -11,7 +11,7 @@ import styles from './cardstraining.module.css'
 const situacao = (training, today) => {
     if (training.completed) return 'Realizado'
     if (training.missed) return 'Falta'
-    if (training.date < today) return 'Sem resposta'
+    if (training.date < today) return 'Falta provisória'
     if (training.date === today) return 'Hoje'
     return 'Agendado'
 }
@@ -57,7 +57,7 @@ export const CardsTraining = ({ trainings, fase, today }) => {
                         onClick={() => setSelected(training)}
                         aria-label={`Ver ${titleOf(training)} de ${formatDate(training.date)}`}
                     >
-                        <span className={`${styles.status} ${styles[situacao(training, today).replace(' ', '')]}`}>
+                        <span className={`${styles.status} ${styles[situacao(training, today).split(' ')[0]]}`}>
                             {situacao(training, today)}
                         </span>
                         <Card training={training} inTrainingPage='true' />

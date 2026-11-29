@@ -1345,7 +1345,6 @@ export function lightenTraining(rules, athlete, treino, como = 'degrau') {
     const degrau = (v) => (v === 'A3' ? 'A2' : v === 'A2' || v === 'A1' ? 'A1' : 'A2')
     const semA3 = (v) => (v === 'A3' || /^([1-9]|10) AC$/.test(v) ? 'A2' : v)
     const desce = como === 'tirarA3' ? semA3 : degrau
-    const pronto = prepareAthlete(rules, athlete)
     const montagem = (treino.plano?.montagem ?? []).map((m) => (m?.intensidades
         ? {
             ...m,
@@ -1357,13 +1356,7 @@ export function lightenTraining(rules, athlete, treino, como = 'degrau') {
             },
         }
         : m))
-    const partes = treino.partes.map((p, i) => {
-        const m = montagem[i]
-        if (!m?.intensidades) return p
-        const { texto, aviso } = renderPart(rules, pronto, m)
-        const { aviso: _antigo, ...resto } = p
-        return { ...resto, texto, intensidades: m.intensidades, ...(aviso && { aviso }) }
-    })
+    const partes = comIntensidadesDaMontagem(rules, athlete, treino.partes, montagem)
     const intensidade = treino.plano?.intensidade ? desce(treino.plano.intensidade) : null
     return {
         partes,
@@ -1371,6 +1364,37 @@ export function lightenTraining(rules, athlete, treino, como = 'degrau') {
             ...treino.plano, montagem, maisLeve: true, intensidade,
             esforcoEsperado: rules.feedback?.esforcoEsperado?.[intensidade] ?? treino.plano?.esforcoEsperado,
         },
+    }
+}
+
+// Reescreve as partes que têm intensidades com as da montagem (o resto fica igual)
+function comIntensidadesDaMontagem(rules, athlete, partesAtuais, montagem) {
+    const pronto = prepareAthlete(rules, athlete)
+    return partesAtuais.map((p, i) => {
+        const m = montagem[i]
+        if (!m?.intensidades) return p
+        const { texto, aviso } = renderPart(rules, pronto, m)
+        const { aviso: _antigo, ...resto } = p
+        return { ...resto, texto, intensidades: m.intensidades, ...(aviso && { aviso }) }
+    })
+}
+
+// As intensidades de um treino, para desfazer o alívio depois (lightenTraining)
+export const intensitiesOf = (treino) => ({
+    intensidades: (treino.plano?.montagem ?? []).map((m) => m?.intensidades ?? null),
+    intensidade: treino.plano?.intensidade ?? null,
+    esforcoEsperado: treino.plano?.esforcoEsperado ?? null,
+})
+
+// Desfaz o alívio: volta as intensidades guardadas por intensitiesOf (as séries ficam como estão)
+export function restoreIntensities(rules, athlete, treino, antes) {
+    const montagem = (treino.plano?.montagem ?? []).map((m, i) => (m?.intensidades && antes.intensidades?.[i]
+        ? { ...m, intensidades: antes.intensidades[i] }
+        : m))
+    const { maisLeve: _marca, ...plano } = treino.plano
+    return {
+        partes: comIntensidadesDaMontagem(rules, athlete, treino.partes, montagem),
+        plano: { ...plano, montagem, intensidade: antes.intensidade, esforcoEsperado: antes.esforcoEsperado },
     }
 }
 

@@ -240,11 +240,12 @@
     }
   },
   "faltas": {
-    "_comentario": "Treino que passou da data sem resposta: ao abrir o app, o atleta diz se fez ou não. Faltas deixam as intensidades mais leves (as séries não mudam). 'comoDiminuir': 'degrau' = cada intensidade desce um degrau (A3 -> A2, A2 -> A1; AC, NEG, POS e final forte -> A2); 'tirarA3' = só o A3 (e o AC de 10 segundos ou menos) vira A2. Quem treina mais vezes por semana perde menos: a regra vale só até 'ateTreinosPorSemana'. Iniciante e intermediário: mais de 'faltasSeguidasMaisQue' faltas seguidas deixam os próximos 'treinosMaisLeves' treinos mais leves. Avançado: 'diasSemTreinar' dias ou mais sem treinar deixam o primeiro treino da volta mais leve.",
+    "_comentario": "Falta = treino que passou da data e não foi feito: marcado como falta ou ainda sem resposta (falta provisória; 'Fiz' até 'perguntarDosUltimosDias' dias depois desfaz; depois disso vira definitiva). A mesma definição vale aqui, no Resumo e na sequência do Perfil. Faltas deixam as intensidades mais leves (as séries não mudam), como adaptação temporária para os próximos 'treinosMaisLeves' treinos feitos (continua se o app refizer os treinos). 'comoDiminuir': 'degrau' = cada intensidade desce um degrau (A3 -> A2, A2 -> A1; AC, NEG, POS e final forte -> A2); 'tirarA3' = só o A3 (e o AC de 10 segundos ou menos) vira A2. Iniciante e intermediário: mais de 'faltasSeguidasMaisQue' faltas seguidas (3 para quem treina até 3x por semana, 4 para 4x ou mais). Avançado: 'diasSemTreinar' dias ou mais sem treinar deixam o primeiro treino da volta mais leve (qualquer frequência). Mais de 'readaptacaoDepoisDeDias' dias sem treinar: guarda a data do gatilho da readaptação.",
     "perguntarDosUltimosDias": 21,
-    "iniciante": { "ateTreinosPorSemana": 3, "faltasSeguidasMaisQue": 3, "treinosMaisLeves": 2, "comoDiminuir": "degrau" },
-    "intermediario": { "ateTreinosPorSemana": 3, "faltasSeguidasMaisQue": 3, "treinosMaisLeves": 2, "comoDiminuir": "degrau" },
-    "avancado": { "ateTreinosPorSemana": 3, "diasSemTreinar": 3, "treinosMaisLeves": 1, "comoDiminuir": "tirarA3" }
+    "readaptacaoDepoisDeDias": 14,
+    "iniciante": { "faltasSeguidasMaisQue": { "ate3x": 3, "4xOuMais": 4 }, "treinosMaisLeves": 2, "comoDiminuir": "degrau" },
+    "intermediario": { "faltasSeguidasMaisQue": { "ate3x": 3, "4xOuMais": 4 }, "treinosMaisLeves": 2, "comoDiminuir": "degrau" },
+    "avancado": { "diasSemTreinar": 3, "treinosMaisLeves": 1, "comoDiminuir": "tirarA3" }
   },
   "condicionamento": {
     "_comentario": "Quem não nada 400 m sem parar: não faz teste; a metragem da série principal vai aumentando devagar ('fatorInicial' do tempo da principal, + 'aumentoPorTreino' a cada treino, até 'fatorMaximo') até ele conseguir nadar 400 m sem parar.",

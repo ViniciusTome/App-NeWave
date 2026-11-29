@@ -2,7 +2,7 @@
 // É a base do botão "Gerar treinos": as respostas ficam guardadas para o atleta
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
-import { applyFocus, feedbackAdjustment, generateTrainings, inConditioning, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, seriesUsadas, testSeriesDistance } from './generator.js'
+import { applyFocus, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
 import { timeTable } from './series/regras.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProvas } from './especifico/index.js'
 
@@ -476,7 +476,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // passou o período, fica encerrada
   function applyActiveAdaptations(userId, today) {
     const ativas = activeAdaptations.all(userId).filter((a) => a.tipo.startsWith('foco_'))
-    if (ativas.length === 0) return 0
+    const alivio = applyAbsenceRelief(userId, today)
+    if (ativas.length === 0) return alivio
     const { profile, time400, level } = profileResponse(userId)
     if (!profile || !level) return 0
     const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
@@ -505,7 +506,140 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       db.exec('ROLLBACK')
       throw err
     }
+    return aplicados + alivio
+  }
+
+  // ---------- Faltas (DEC-L30, DEC-L31 item 1) ----------
+  const atletaDe = (userId) => {
+    const { profile, time400, level } = profileResponse(userId)
+    if (!profile || !level) return null
+    return { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
+  }
+  const diasEntre = (de, ate) => Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86_400_000)
+  const reliefOf = (userId) => activeAdaptations.all(userId).find((a) => a.tipo === 'alivio_faltas') ?? null
+  const upcomingForRelief = db.prepare(`
+    SELECT id, parts, plan FROM trainings
+    WHERE user_id = ? AND completed_at IS NULL AND date >= ? AND parts IS NOT NULL AND plan IS NOT NULL
+    ORDER BY date, id
+  `)
+  const doneWithRelief = db.prepare(`
+    SELECT COUNT(*) AS total FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND json_extract(plan, '$.alivioFaltas') = ?
+  `)
+  const setRemaining = db.prepare('UPDATE temporary_adaptations SET treinos_restantes = ? WHERE id = ?')
+  const firstPastTraining = db.prepare('SELECT MIN(date) AS date FROM trainings WHERE user_id = ? AND date < ?')
+  const readTrigger = db.prepare('SELECT readaptation_trigger_date FROM athlete_profiles WHERE user_id = ?')
+  const setTrigger = db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = ? WHERE user_id = ?')
+  // Sem resposta há mais de 21 dias: a falta provisória vira definitiva
+  const markOldMissed = db.prepare(`
+    UPDATE trainings SET missed_at = ? WHERE user_id = ? AND date < ? AND completed_at IS NULL AND missed_at IS NULL
+  `)
+
+  // A regra de faltas vale hoje? Falta = treino que passou e não foi feito (marcado como
+  // falta ou ainda sem resposta: a mesma definição do Resumo e da sequência). Devolve a regra
+  // do nível ou null.
+  function absenceRule(userId, today, athlete) {
+    const regra = rules.faltas?.[athlete.level]
+    if (!regra) return null
+    let seguidas = 0
+    for (const t of pastTrainings.all(userId, today)) {
+      if (t.completed_at) break
+      seguidas++
+    }
+    if (seguidas === 0) return null
+    if (regra.faltasSeguidasMaisQue !== undefined) {
+      // Quem treina 4 vezes ou mais por semana precisa de mais faltas seguidas
+      const limite = typeof regra.faltasSeguidasMaisQue === 'number' ? regra.faltasSeguidasMaisQue
+        : athlete.trainingDays.length >= 4 ? regra.faltasSeguidasMaisQue['4xOuMais'] : regra.faltasSeguidasMaisQue.ate3x
+      return seguidas > limite ? regra : null
+    }
+    const ultimo = lastCompleted.get(userId).date
+    return (ultimo ? diasEntre(ultimo, today) : Infinity) >= regra.diasSemTreinar ? regra : null
+  }
+
+  // O alívio por faltas em vigor nos próximos treinos que faltam fazer (sobrevive quando o
+  // app refaz os treinos). Cada treino guarda as intensidades de antes, para desfazer.
+  // Devolve quantos treinos ficaram mais leves agora.
+  function applyAbsenceRelief(userId, today) {
+    const a = reliefOf(userId)
+    if (!a) return 0
+    const { como, total } = JSON.parse(a.dados || '{}')
+    const restantes = Math.max(0, (total ?? a.treinos_restantes) - doneWithRelief.get(userId, a.id).total)
+    if (restantes !== a.treinos_restantes) setRemaining.run(restantes, a.id)
+    if (restantes === 0) {
+      endAdaptation.run(new Date().toISOString(), a.id)
+      return 0
+    }
+    const athlete = atletaDe(userId)
+    if (!athlete) return 0
+    let aplicados = 0
+    for (const row of upcomingForRelief.all(userId, today).slice(0, restantes)) {
+      const plano = JSON.parse(row.plan)
+      if (plano.alivioFaltas === a.id) continue
+      const treino = { partes: JSON.parse(row.parts), plano }
+      // (já mais leve por uma versão antiga do app: só marca)
+      const novo = plano.maisLeve ? { partes: treino.partes, plano: { ...plano } } : lightenTraining(rules, athlete, treino, como)
+      novo.plano.alivioFaltas = a.id
+      if (!plano.maisLeve) novo.plano.antesDoAlivio = intensitiesOf(treino)
+      const f = legacyFields(novo.partes)
+      replaceTraining.run(JSON.stringify(novo.partes), JSON.stringify(novo.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+      aplicados++
+    }
     return aplicados
+  }
+
+  // "Fiz" num treino que era falta provisória e a regra deixou de valer: o alívio sai dos
+  // treinos (se nenhum treino mais leve foi feito ainda)
+  function undoAbsenceRelief(userId, a, athlete) {
+    endAdaptation.run(new Date().toISOString(), a.id)
+    for (const row of upcomingForRelief.all(userId, '0000-01-01')) {
+      const plano = JSON.parse(row.plan)
+      if (plano.alivioFaltas !== a.id) continue
+      const { alivioFaltas: _a, antesDoAlivio, ...resto } = plano
+      const treino = antesDoAlivio
+        ? restoreIntensities(rules, athlete, { partes: JSON.parse(row.parts), plano: resto }, antesDoAlivio)
+        : { partes: JSON.parse(row.parts), plano: resto }
+      const f = legacyFields(treino.partes)
+      replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+    }
+  }
+
+  // Confere as faltas (ao abrir o app, ao marcar falta e ao concluir um treino):
+  // 1. sem resposta há mais de 21 dias vira falta definitiva;
+  // 2. mais de 2 semanas sem continuidade: guarda a data do gatilho da readaptação (DEC-L21);
+  // 3. a regra de faltas: os próximos treinos mais leves, como adaptação temporária para os
+  //    2 próximos treinos feitos (1 no avançado); a regra deixou de valer antes de fazer um
+  //    deles ("Fiz" num treino sem resposta): o alívio sai.
+  // Devolve quantos treinos ficaram mais leves agora.
+  function checkAbsences(userId, today) {
+    const athlete = atletaDe(userId)
+    if (!athlete) return 0
+    const cfg = rules.faltas ?? {}
+    db.exec('BEGIN')
+    try {
+      markOldMissed.run(new Date().toISOString(), userId, maisDias(today, -(cfg.perguntarDosUltimosDias ?? 21)))
+      // Readaptação: desde o último treino feito (ou o primeiro treino, se nunca fez)
+      const desde = lastCompleted.get(userId).date ?? firstPastTraining.get(userId, today).date
+      const gatilho = readTrigger.get(userId)?.readaptation_trigger_date ?? null
+      if (desde && diasEntre(desde, today) > (cfg.readaptacaoDepoisDeDias ?? 14) && (!gatilho || gatilho <= desde)) {
+        setTrigger.run(today, userId)
+      }
+      const regra = absenceRule(userId, today, athlete)
+      let a = reliefOf(userId)
+      if (a && !regra) {
+        const { total } = JSON.parse(a.dados || '{}')
+        if (doneWithRelief.get(userId, a.id).total === 0 && a.treinos_restantes === total) undoAbsenceRelief(userId, a, athlete)
+        a = null
+      } else if (!a && regra) {
+        insertAdaptation.run(userId, 'alivio_faltas', JSON.stringify({ como: regra.comoDiminuir, total: regra.treinosMaisLeves }),
+          regra.treinosMaisLeves, 'faltas', new Date().toISOString())
+      }
+      const aplicados = applyAbsenceRelief(userId, today)
+      db.exec('COMMIT')
+      return aplicados
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
   }
 
   // Feedback pesado ou fácil (DEC-L31 item 2): muda só a carga dos treinos futuros, com as
@@ -843,45 +977,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       return refreshTimesFor(userId, today)
     },
 
-    // Faltas: quem treina pouco por semana perde mais com elas. Iniciante e intermediário
-    // com mais de 3 faltas seguidas, e avançado com 3 dias ou mais sem treinar, têm os
-    // próximos treinos mais leves (só as intensidades descem um degrau; as séries ficam).
-    // Devolve quantos treinos ficaram mais leves.
-    applyAbsenceRule(userId, today = new Date().toISOString().slice(0, 10)) {
-      const { profile, time400, level } = profileResponse(userId)
-      const regra = rules.faltas?.[level?.level]
-      if (!profile || !regra || profile.trainingDays.length > regra.ateTreinosPorSemana) return 0
-      let seguidas = 0
-      for (const t of pastTrainings.all(userId, today)) {
-        if (!t.missed_at) break
-        seguidas++
-      }
-      if (seguidas === 0) return 0
-      let vale
-      if (regra.faltasSeguidasMaisQue !== undefined) vale = seguidas > regra.faltasSeguidasMaisQue
-      else {
-        const ultimo = lastCompleted.get(userId).date
-        const dias = ultimo ? Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${ultimo}T12:00:00Z`)) / 86_400_000) : Infinity
-        vale = dias >= regra.diasSemTreinar
-      }
-      if (!vale) return 0
-      const proximos = upcomingOrdered.all(userId, today, regra.treinosMaisLeves)
-      // Já ficaram mais leves por essas faltas
-      if (proximos.length === 0 || JSON.parse(proximos[0].plan).maisLeve) return 0
-      const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
-      db.exec('BEGIN')
-      try {
-        for (const row of proximos) {
-          const { partes, plano } = lightenTraining(rules, athlete, { partes: JSON.parse(row.parts), plano: JSON.parse(row.plan) }, regra.comoDiminuir)
-          const f = legacyFields(partes)
-          replaceTraining.run(JSON.stringify(partes), JSON.stringify(plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
-        }
-        db.exec('COMMIT')
-      } catch (err) {
-        db.exec('ROLLBACK')
-        throw err
-      }
-      return proximos.length
+    // Faltas (DEC-L30): confere ao abrir o app, ao marcar falta e ao concluir um treino.
+    // Devolve quantos treinos ficaram mais leves agora.
+    checkAbsences(userId, today = new Date().toISOString().slice(0, 10)) {
+      return checkAbsences(userId, today)
     },
 
     // Teste de 400 m planejado (o de quem não tinha tempo) que o atleta ainda não disse
