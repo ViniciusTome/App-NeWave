@@ -410,6 +410,16 @@ test('3 treinos seguidos pesados deixam os próximos mais leves, com as mesmas s
   const seriesDepois = db.prepare('SELECT id, plan FROM trainings WHERE completed_at IS NULL AND plan IS NOT NULL AND date >= ? ORDER BY date')
     .all(hoje).map((r) => [r.id, JSON.parse(r.plan).montagem.map((m) => m?.serie?.id ?? null)])
   assert.deepEqual(seriesDepois, seriesAntes, 'as mesmas séries, nos mesmos treinos')
+  // Faltou força nos 3: adaptação temporária nos próximos 4 treinos (o pé de pato perde a preferência)
+  const { user: eu } = (await api('/api/auth/me', { cookie })).body
+  const adaptacao = db.prepare("SELECT tipo, treinos_restantes, ended_at FROM temporary_adaptations WHERE user_id = ? AND tipo LIKE 'foco_%'").get(eu.id)
+  assert.deepEqual([adaptacao.tipo, adaptacao.treinos_restantes, adaptacao.ended_at], ['foco_forca', 4, null])
+  const marcados = () => db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND plan IS NOT NULL AND date >= ? ORDER BY date, id')
+    .all(eu.id, hoje).map((r) => JSON.parse(r.plan).focoAplicado ?? null)
+  assert.deepEqual(marcados().slice(0, 5), ['forca', 'forca', 'forca', 'forca', null])
+  // Gerar os treinos de novo: a adaptação continua nos próximos 4 (DEC-L31 item 1)
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  assert.deepEqual(marcados().slice(0, 5), ['forca', 'forca', 'forca', 'forca', null])
   // Concluir mais um (bem) não refaz de novo pelos mesmos 3
   const [t4] = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
   const quarto = await api(`/api/trainings/${t4.id}/complete`, { method: 'POST', cookie, body: { difficulty: 4 } })

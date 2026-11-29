@@ -1714,3 +1714,35 @@ test('ajuste de carga num treino montado: mesmas séries, só a principal muda e
   }
   assert.ok(vistos > 5)
 })
+
+test('faltou ar / faltou força: mexe na série já montada, sem trocar a série (adaptação temporária)', async () => {
+  const { applyFocus } = await import('./generator.js')
+  const atleta = { ...avancado, strokes: ['crawl'], bestStroke: null, equipment: ['pe_de_pato', 'palmar', 'pull_buoy'] }
+  const treinos = generateTrainings({ rules, library, athlete: atleta, today: '2026-11-23', random: seeded(11), dias: 60 })
+  let divididas = 0
+  let pes = 0
+  let pesDepois = 0
+  for (const t of treinos) {
+    const ar = applyFocus(rules, atleta, { partes: t.partes, plano: t.plano }, 'respiracao', seeded(1))
+    const forca = applyFocus(rules, atleta, { partes: t.partes, plano: t.plano }, 'forca', seeded(2))
+    assert.equal(ar.plano.focoAplicado, 'respiracao')
+    t.partes.forEach((p, i) => {
+      // Mesma série, mesmos metros; fora da principal nada muda
+      for (const novo of [ar.partes[i], forca.partes[i]]) {
+        assert.equal(novo.serieId, p.serieId)
+        assert.equal(novo.metros, p.metros)
+        if (p.parte !== 'principal') assert.equal(novo.texto, p.texto)
+      }
+      if (p.parte !== 'principal') return
+      // Faltou ar: nenhuma repetição de 100 m ou mais sobra onde dava para dividir
+      if (ar.partes[i].texto !== p.texto) divididas++
+      const maior = (txt) => Math.max(...[...txt.matchAll(/(\d+) x (\d+) m/g)].map((m) => Number(m[2])))
+      if (ar.partes[i].texto !== p.texto) assert.ok(maior(ar.partes[i].texto) < maior(p.texto) || /100/.test(p.texto))
+      // Faltou força: o pé de pato aparece menos (sem tirar do A3)
+      pes += (p.texto.match(/c\/PÉ/g) ?? []).length
+      pesDepois += (forca.partes[i].texto.match(/c\/PÉ/g) ?? []).length
+    })
+  }
+  assert.ok(divididas > 3, `divididas ${divididas}`)
+  assert.ok(pes > 5 && pesDepois < pes * 0.75, `pé de pato ${pes} -> ${pesDepois}`)
+})

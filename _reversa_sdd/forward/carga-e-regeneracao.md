@@ -18,6 +18,21 @@
 4. **Tela do atleta (R13):** no Perfil, perto de "Meu treino". A tela do admin fica para depois.
 5. **PRs:** um por etapa.
 
+## Faltou ar / faltou força (aprovado pelo usuário em 2026-11-29, junto da Etapa 2)
+
+Com o feedback sem novo sorteio, o motivo passa a mexer na série principal **já montada**, sem trocar a série:
+- **Quando ativa:** junto com o ajuste dos 3 treinos seguidos pesados; vale o motivo que mais apareceu.
+- **Faltou ar:** repetições de 100 m ou mais divididas em duas da metade (200 → 2 x 100, 4 x 100 → 8 x 50),
+  com os mesmos metros e a saída recalculada.
+- **Faltou força:** o pé de pato **perde a preferência** (pedido do usuário): cada série com pé de pato vira
+  palmar (ou palmar + pull buoy) em ~70% das vezes (`feedback.focoTemporario.chanceDeTirarOPe`); com mais de
+  uma série com pé de pato, pelo menos uma troca. Sem material e com (2x) ou mais, a última série vai com palmar
+  (sempre fica uma nadando). O A3 continua com pé de pato.
+- **Duração:** adaptação temporária (`temporary_adaptations`, tipo `foco_respiracao` ou `foco_forca`) nos
+  **4 próximos treinos feitos** (`feedback.focoTemporario.treinos`). A mais nova substitui a anterior.
+  Continua valendo se os treinos forem gerados de novo.
+- **Onde:** só na série principal do Geral (Específico e saúde ficam como estão).
+
 ## Requisitos
 
 - **R1 (L-29):** "Fiz" em lote com nota 1–10 opcional, com um toque. O motivo só aparece com nota alta.

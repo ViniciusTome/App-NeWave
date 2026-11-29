@@ -1542,6 +1542,101 @@ export function rescaleTraining(rules, athlete, treino, razao) {
     }
 }
 
+// ---------- Faltou ar / faltou força na série já montada (adaptação temporária) ----------
+
+// Faltou ar: as repetições longas (100 m ou mais) viram duas da metade (200 -> 2 x 100,
+// 4 x 100 -> 8 x 50), com os mesmos metros. Fica de fora o que não dá para dividir (a metade
+// precisa caber na piscina; trechos, estilos misturados por repetição e ritmo por repetição).
+function comRepeticoesDivididas(serie, variation, intensidades, piscina) {
+    if (variation.porSerie || variation.trocaACada || intensidades?.unidade === 'repeticao' || serie.porSensacao) return null
+    const divide = (b) => !b.trechos && b.distancia >= 100 && (b.distancia / 2) % piscina === 0
+    if (!serie.blocos.some(divide)) return null
+    let k = -1
+    const texto = serie.texto.replace(/(\d+) x (\d+)/g, (m, rep, dist) => {
+        k++
+        const b = serie.blocos[k]
+        return b && divide(b) ? `${Number(rep) * 2} x ${Number(dist) / 2}` : m
+    })
+    return {
+        ...serie,
+        texto,
+        blocos: serie.blocos.map((b) => (divide(b) ? { ...b, repeticoes: b.repeticoes * 2, distancia: b.distancia / 2 } : b)),
+        ...(serie.repeticoesPorSerie && divide(serie.blocos[0]) && { repeticoesPorSerie: serie.repeticoesPorSerie.map((r) => r * 2) }),
+    }
+}
+
+// Faltou força: o pé de pato perde a preferência (regra do usuário, 2026-11-29): cada série com
+// pé de pato vira palmar (ou palmar + pull buoy) em 'chanceDeTirarOPe' das vezes; com mais de
+// uma, pelo menos uma troca. Sem material nenhum e com (2x) ou mais, a última série vai com
+// palmar (sempre fica uma nadando). Material obrigatório e A3 não mudam. Devolve a variação nova ou null.
+function comMaisBraco(rules, serie, variation, athlete, intensidades = null, random = Math.random) {
+    if (['fixo', 'obrigatorio', 'obrigatorio_por_bloco'].includes(variation.padrao) || serie.exigePe) return null
+    const tem = new Set(athlete.equipment ?? [])
+    if (!tem.has('palmar')) return null
+    const borboleta = variation.nado === 'borboleta' || (variation.porSerie ?? []).flat().some((n) => n.startsWith('borboleta')) ||
+        (variation.nados ?? []).includes('borboleta')
+    const comBoia = tem.has('pull_buoy') && !borboleta
+    const chance = rules.feedback?.focoTemporario?.chanceDeTirarOPe ?? 0.7
+    const semPe = () => (comBoia ? ['palmar', 'pull_buoy'] : ['palmar'])
+    const trocar = (m) => (m.includes('pe_de_pato') && random() < chance ? semPe() : m)
+    // (A3 vai sempre com pé de pato: a série em A3 fica como está)
+    const valorDa = (i) => (intensidades?.unidade === 'serie' ? intensidades.valores[i] : intensidades?.unidade === 'serie_toda' ? intensidades.valores[0] : null)
+    if (!Array.isArray(variation.series) && valorDa(0) === 'A3' && intensidades?.unidade === 'serie_toda') return null
+    const s = vezesDe(serie)
+    let nova = null
+    if (Array.isArray(variation.series)) {
+        let series = variation.series.map((m, i) => (valorDa(i) === 'A3' ? m : trocar(m)))
+        // Mais de uma série com pé de pato (fora o A3) e nenhuma trocou: troca uma
+        const podiam = variation.series.map((m, i) => m.includes('pe_de_pato') && valorDa(i) !== 'A3')
+        if (podiam.filter(Boolean).length > 1 && series.every((m, i) => !podiam[i] || m.includes('pe_de_pato'))) {
+            const k = podiam.findIndex(Boolean)
+            series = series.map((m, i) => (i === k ? semPe() : m))
+        }
+        if (series.every((m) => m.length === 0) && series.length >= 2) series = series.map((m, i) => (i === series.length - 1 ? ['palmar'] : m))
+        nova = { ...variation, series }
+    } else if (Array.isArray(variation.porBloco)) {
+        nova = { ...variation, porBloco: variation.porBloco.map(trocar) }
+    } else if ((variation.material ?? []).length > 0) {
+        nova = { ...variation, material: trocar(variation.material) }
+    } else if (s >= 2) {
+        nova = { ...variation, padrao: 'por_serie', series: Array.from({ length: s }, (_, i) => (i === s - 1 ? ['palmar'] : [])) }
+    }
+    if (!nova) return null
+    // (por série ou por bloco: o material da variação é a soma de todos)
+    if (nova.series || nova.porBloco) nova.material = [...new Set([...(nova.series ?? []), ...(nova.porBloco ?? [])].flat())]
+    const igual = JSON.stringify([nova.series, nova.porBloco, nova.material]) === JSON.stringify([variation.series, variation.porBloco, variation.material])
+    return igual ? null : nova
+}
+
+// Aplica o motivo do feedback ('respiracao' ou 'forca') na série principal do Geral de um treino
+// já montado, sem trocar a série. Devolve { partes, plano } (o plano marca `focoAplicado`).
+export function applyFocus(rules, athlete, treino, foco, random = Math.random) {
+    const pronto = prepareAthlete(rules, athlete)
+    const montagem = [...(treino.plano?.montagem ?? [])]
+    const piscina = athlete.poolLength ?? 25
+    const partes = treino.partes.map((p, i) => {
+        const m = montagem[i]
+        if (p.parte !== 'principal' || !m?.serie || m.especifico || p.saude || p.especifico) return p
+        let nova = m
+        if (foco === 'respiracao') {
+            const serie = comRepeticoesDivididas(m.serie, m.variation, m.intensidades, piscina)
+            if (!serie) return p
+            const trocarInicio = (t) => (typeof t === 'string' && t.startsWith(m.serie.texto) ? serie.texto + t.slice(m.serie.texto.length) : t)
+            nova = { ...m, serie, variation: { ...m.variation, texto: trocarInicio(m.variation.texto) } }
+            if (m.variation.textoDaSerie !== undefined) nova.variation.textoDaSerie = trocarInicio(m.variation.textoDaSerie)
+        } else if (foco === 'forca') {
+            const variation = comMaisBraco(rules, describe(m.serie), m.variation, athlete, m.intensidades, random)
+            if (!variation) return p
+            nova = { ...m, variation }
+        } else return p
+        montagem[i] = nova
+        const { texto, aviso } = renderPart(rules, pronto, nova)
+        const { aviso: _antigo, ...resto } = p
+        return { ...resto, texto, ...(aviso && { aviso }), serieTexto: nova.serie.texto, material: nova.variation.material ?? p.material }
+    })
+    return { partes, plano: { ...treino.plano, montagem, focoAplicado: foco } }
+}
+
 // Linhas das séries com outro número de repetições ("3ª série (3 x 100 m): ...")
 function marcarSeriesDiferentes(texto, serie) {
     const porSerie = serie.repeticoesPorSerie

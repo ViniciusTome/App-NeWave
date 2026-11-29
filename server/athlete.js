@@ -2,7 +2,7 @@
 // É a base do botão "Gerar treinos": as respostas ficam guardadas para o atleta
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
-import { feedbackAdjustment, generateTrainings, inConditioning, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, seriesUsadas, testSeriesDistance } from './generator.js'
+import { applyFocus, feedbackAdjustment, generateTrainings, inConditioning, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, seriesUsadas, testSeriesDistance } from './generator.js'
 import { timeTable } from './series/regras.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProvas } from './especifico/index.js'
 
@@ -453,6 +453,55 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return plano?.cargaDoAtleta ?? plano?.fatorPrincipal ?? null
   }
 
+  // ---------- Adaptações temporárias (DEC-C61): o motivo do feedback (faltou ar / faltou força) ----------
+  const insertAdaptation = db.prepare(`
+    INSERT INTO temporary_adaptations (user_id, tipo, dados, treinos_restantes, origem, created_at) VALUES (?, ?, ?, ?, ?, ?)
+  `)
+  const endAdaptations = db.prepare(`
+    UPDATE temporary_adaptations SET ended_at = ? WHERE user_id = ? AND ended_at IS NULL AND tipo LIKE ?
+  `)
+  const activeAdaptations = db.prepare(`
+    SELECT id, tipo, dados, treinos_restantes, created_at FROM temporary_adaptations WHERE user_id = ? AND ended_at IS NULL ORDER BY id
+  `)
+  const endAdaptation = db.prepare('UPDATE temporary_adaptations SET ended_at = ? WHERE id = ?')
+  const completedSince = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE user_id = ? AND completed_at > ?')
+
+  // Deixa as adaptações em vigor nos próximos treinos: vale para os N próximos treinos FEITOS
+  // depois de criada (sobrevive quando o app refaz os treinos); acabou, fica encerrada
+  function applyActiveAdaptations(userId, today) {
+    const ativas = activeAdaptations.all(userId).filter((a) => a.tipo.startsWith('foco_'))
+    if (ativas.length === 0) return 0
+    const { profile, time400, level } = profileResponse(userId)
+    if (!profile || !level) return 0
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
+    const agora = new Date().toISOString()
+    let aplicados = 0
+    db.exec('BEGIN')
+    try {
+      for (const a of ativas) {
+        const restantes = a.treinos_restantes - completedSince.get(userId, a.created_at).total
+        if (restantes <= 0) {
+          endAdaptation.run(agora, a.id)
+          continue
+        }
+        const foco = a.tipo.slice('foco_'.length)
+        for (const row of upcomingOrdered.all(userId, today, restantes)) {
+          const plano = JSON.parse(row.plan)
+          if (!plano.montagem || plano.focoAplicado === foco) continue
+          const treino = applyFocus(rules, athlete, { partes: JSON.parse(row.parts), plano }, foco)
+          const f = legacyFields(treino.partes)
+          replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+          aplicados++
+        }
+      }
+      db.exec('COMMIT')
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
+    return aplicados
+  }
+
   // Feedback pesado ou fácil (DEC-L31 item 2): muda só a carga dos treinos futuros, com as
   // mesmas séries (a principal fica com mais ou menos repetições). Pesado: os 2 primeiros
   // também ficam sem A3. Devolve quantos treinos mudaram.
@@ -492,11 +541,19 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
         mudados++
       })
+      // Pesado com motivo (faltou ar / faltou força): adaptação temporária nos próximos treinos
+      // (a mais nova substitui a anterior)
+      if (carga < 0 && foco) {
+        const agora = new Date().toISOString()
+        endAdaptations.run(agora, userId, 'foco_%')
+        insertAdaptation.run(userId, `foco_${foco}`, '{}', cfg.focoTemporario?.treinos ?? 4, 'feedback', agora)
+      }
       db.exec('COMMIT')
     } catch (err) {
       db.exec('ROLLBACK')
       throw err
     }
+    applyActiveAdaptations(userId, today)
     return mudados
   }
 
@@ -605,6 +662,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       db.exec('ROLLBACK')
       throw err
     }
+    // As adaptações temporárias sobrevivem quando o app refaz os treinos (DEC-L31 item 1)
+    applyActiveAdaptations(userId, today)
     return { trainings, replaced }
   }
 
@@ -895,6 +954,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     reformulateIfNeeded(userId, today = new Date().toISOString().slice(0, 10)) {
       const { profile, level } = profileResponse(userId)
       if (!profile || !level) return 0
+      // (concluiu um treino: a adaptação temporária anda um treino e segue nos próximos)
+      applyActiveAdaptations(userId, today)
       const historico = readHistory(userId)
       const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today), today)
       if (countUpcomingGenerated.get(userId, today).total === 0) return 0
