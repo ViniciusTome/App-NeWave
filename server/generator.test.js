@@ -1330,22 +1330,31 @@ test('regra da borboleta na principal: até 100 m, de preferência com pé de pa
   assert.ok(comPe / comBorboleta > 0.4, `${comPe} de ${comBorboleta} com pé de pato`)
 })
 
-test('volta de 1 mês ou mais (DEC-L21 item 5): borboleta, costas e peito começam curtos e sobem um degrau a cada 2 semanas', () => {
+test('volta de 1 mês ou mais (DEC-L21 item 5): estilos com repetições curtas que aumentam a cada 2 semanas', () => {
   const volta = { ...avancado, voltaDosEstilos: '2026-11-02' }
-  // Avançado começa em 50 m; a cada 2 semanas sem nota pesada sobe: 100, 200 (o teto da borboleta do avançado)
-  assert.deepEqual(limitesNaVolta(rules, volta, '2026-11-10'), { borboleta: 50, costas: 50, peito: 50 })
-  assert.deepEqual(limitesNaVolta(rules, volta, '2026-11-20'), { borboleta: 100, costas: 100, peito: 100 })
-  assert.equal(limitesNaVolta(rules, volta, '2026-12-05'), null) // 200 m: livre (a série manda)
-  // Nota pesada no 1º bloco de 2 semanas: esse bloco não sobe
-  const pesada = [{ date: '2026-11-05', difficulty: 9 }]
-  assert.deepEqual(limitesNaVolta(rules, volta, '2026-11-20', pesada), { borboleta: 50, costas: 50, peito: 50 })
-  // Iniciante começa em 25 m e a borboleta para em 50 m (costas e peito seguem subindo)
+  // Intermediário e avançado: 50 (semanas 1-2), 75 (3-4), 100 (5-6), 200 (7-8)
+  const por = (athlete, d, h) => limitesNaVolta(rules, athlete, d, h)
+  assert.deepEqual(por(volta, '2026-11-10'), { borboleta: 50, costas: 50, peito: 50 })
+  assert.deepEqual(por(volta, '2026-11-20'), { borboleta: 75, costas: 75, peito: 75 })
+  assert.deepEqual(por(volta, '2026-12-03'), { borboleta: 100, costas: 100, peito: 100 })
+  assert.deepEqual(por(volta, '2026-12-15'), { borboleta: 200, costas: 200, peito: 200 })
+  // Acabou: costas e peito livres; a borboleta fica no teto do nível (200 m no avançado)
+  assert.deepEqual(por(volta, '2026-12-30'), { borboleta: 200, costas: Infinity, peito: Infinity })
+  // Intermediário: a borboleta para em 100 m (o teto); costas e peito seguem até 200 e ficam livres
+  const inter = { ...volta, level: 'intermediario' }
+  assert.deepEqual(por(inter, '2026-12-15'), { borboleta: 100, costas: 200, peito: 200 })
+  assert.deepEqual(por(inter, '2026-12-30'), { borboleta: 100, costas: Infinity, peito: Infinity })
+  // Iniciante: borboleta 25 m nas 4 primeiras semanas e 50 m nas 4 seguintes; os outros 25, 50, 75...
   const ini = { ...volta, level: 'iniciante' }
-  assert.deepEqual(limitesNaVolta(rules, ini, '2026-11-10'), { borboleta: 25, costas: 25, peito: 25 })
-  assert.deepEqual(limitesNaVolta(rules, ini, '2026-12-05'), { borboleta: 50, costas: 100, peito: 100 })
+  assert.deepEqual(por(ini, '2026-11-10'), { borboleta: 25, costas: 25, peito: 25 })
+  assert.deepEqual(por(ini, '2026-11-20'), { borboleta: 25, costas: 50, peito: 50 })
+  assert.deepEqual(por(ini, '2026-12-03'), { borboleta: 50, costas: 75, peito: 75 })
+  assert.deepEqual(por(ini, '2026-12-15'), { borboleta: 50, costas: 100, peito: 100 })
+  // Nota pesada no 1º bloco de 2 semanas: esse bloco não avança
+  assert.deepEqual(por(volta, '2026-11-20', [{ date: '2026-11-05', difficulty: 9 }]), { borboleta: 50, costas: 50, peito: 50 })
   // Sem volta (ou antes dela): sem limite
-  assert.equal(limitesNaVolta(rules, avancado, '2026-11-10'), null)
-  assert.equal(limitesNaVolta(rules, volta, '2026-11-01'), null)
+  assert.equal(por(avancado, '2026-11-10'), null)
+  assert.equal(por(volta, '2026-11-01'), null)
   // Nos treinos: no começo da volta, nenhuma repetição de borboleta, costas ou peito acima de 50 m na principal
   let comEstilo = 0
   for (const seed of [1, 2, 3, 4, 5, 6]) {

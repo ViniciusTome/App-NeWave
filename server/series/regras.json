@@ -47,10 +47,13 @@
     "evitarMaterial": [["palmar", "pull_buoy"]]
   },
   "voltaDosEstilos": {
-    "_comentario": "Volta de 1 mês ou mais parado (DEC-L21 item 5, L15.10 item 5): borboleta, costas e peito na série principal começam em 'comeca' m (por nível) e sobem um degrau a cada 'semanasPorDegrau' semanas de treino sem nota pesada, até a distância da série. A borboleta para no 'tetoBorboleta' do nível; costas e peito ficam livres no último degrau. Contado do 1º treino depois da volta. Substitui a adaptação antiga da borboleta do avançado (30/60 dias).",
-    "comeca": { "iniciante": 25, "intermediario": 50, "avancado": 50 },
-    "degraus": [25, 50, 100, 200],
-    "semanasPorDegrau": 2,
+    "_comentario": "Volta de 1 mês ou mais parado (DEC-L21 item 5, L15.10 item 5; números do usuário em 2026-11-29): na série principal, a maior repetição de borboleta, costas e peito segue a 'sequencia' do nível, um passo a cada 'semanasPorPasso' semanas de treino sem nota pesada (um bloco com nota pesada não avança). Intermediário e avançado: 50, 75, 100, 200 m. Iniciante: borboleta 25 m nas 4 primeiras semanas e 50 m nas 4 seguintes; os outros estilos 25, 50, 75, 100, 200 m. Acabou a sequência: livre, menos a borboleta, que fica no 'tetoBorboleta' do nível. Conta do 1º treino depois da volta.",
+    "semanasPorPasso": 2,
+    "sequencia": {
+      "iniciante": { "borboleta": [25, 25, 50, 50], "outros": [25, 50, 75, 100, 200] },
+      "intermediario": { "borboleta": [50, 75, 100], "outros": [50, 75, 100, 200] },
+      "avancado": { "borboleta": [50, 75, 100, 200], "outros": [50, 75, 100, 200] }
+    },
     "tetoBorboleta": { "iniciante": 50, "intermediario": 100, "avancado": 200 }
   },
   "estiloDaProva": {

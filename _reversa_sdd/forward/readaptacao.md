@@ -37,7 +37,9 @@
 ## Respostas do usuário (2026-11-29)
 
 1. **Fim da readaptação (RA3):** **3 treinos seguidos** concluídos com nota abaixo do "pesado" do nível (8; avançado 9), sem falta entre eles.
-2. **Subida dos estilos na volta (RA5):** **um degrau (25 → 50 → 100 → 200 m) a cada 2 semanas** de treino sem nota pesada, até a distância da série ou o teto.
+2. **Subida dos estilos na volta (RA5):** um passo **a cada 2 semanas** de treino sem nota pesada. Ajustado pelo usuário:
+   - **Intermediário e avançado:** semanas 1–2 até 50 m, 3–4 até 75 m, 5–6 até 100 m, 7–8 até 200 m, depois livre (borboleta no teto: 100 m intermediário, 200 m avançado).
+   - **Iniciante:** borboleta 25 m nas 4 primeiras semanas e 50 m nas 4 seguintes (o teto); costas e peito 25, 50, 75, 100 e 200 m.
 
 ## Plano (um PR por etapa)
 

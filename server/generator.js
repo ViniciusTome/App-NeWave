@@ -308,37 +308,34 @@ export function sorteiaSaidaPorIntensidade(rules, athlete, random = Math.random)
 // Borboleta na série principal (regra do treinador): de preferência com pé de pato;
 // com palmar + pull buoy, bem rara; só em repetições curtas (até 100 m) e mais rara
 // que os outros estilos. Na velocidade pode à vontade.
-// Volta de 1 mês ou mais parado (DEC-L21 item 5, DEC-L15 · L15.10 item 5): borboleta, costas e
-// peito na série principal começam em repetições curtas (25 m iniciante, 50 m intermediário e
-// avançado) e sobem um degrau (25 -> 50 -> 100 -> 200 m) a cada 2 semanas de treino sem nota
-// pesada (resposta do usuário), até a distância da série ou o teto da borboleta (50/100/200 m
-// por nível). Contado do 1º treino depois da volta (`athlete.voltaDosEstilos`). Devolve
-// { borboleta, costas, peito } (maior repetição em cada estilo) ou null (sem limite).
+// Volta de 1 mês ou mais parado (DEC-L21 item 5, DEC-L15 · L15.10 item 5; números do usuário):
+// a maior repetição de borboleta, costas e peito na série principal segue a sequência do nível
+// (intermediário e avançado: 50, 75, 100, 200 m; iniciante: borboleta 25, 25, 50, 50 e os outros
+// 25, 50, 75, 100, 200), um passo a cada 2 semanas de treino sem nota pesada. Acabou: livre, menos
+// a borboleta, que fica no teto do nível. Contado do 1º treino depois da volta
+// (`athlete.voltaDosEstilos`). Devolve { borboleta, costas, peito } ou null (sem limite).
 export function limitesNaVolta(rules, athlete, date, historico = []) {
     const cfg = rules.voltaDosEstilos
     const inicio = athlete.voltaDosEstilos
-    if (!cfg || !inicio || date < inicio) return null
-    const degraus = cfg.degraus
+    const seq = cfg?.sequencia?.[athlete.level]
+    if (!seq || !inicio || date < inicio) return null
     const pesado = rules.feedback?.pesadoAPartirDe?.[athlete.level] ?? rules.feedback?.pesadoAPartirDe?.padrao ?? 8
-    const dias = cfg.semanasPorDegrau * 7
-    // Cada bloco de 2 semanas já fechado sem nota pesada sobe um degrau (os que ainda vão
+    const dias = cfg.semanasPorPasso * 7
+    // Cada bloco de 2 semanas já fechado sem nota pesada avança um passo (os que ainda vão
     // acontecer contam como sem nota pesada: refeitos quando o app gerar de novo)
-    let degrau = degraus.indexOf(cfg.comeca[athlete.level] ?? degraus[1])
+    let passo = 0
     for (let b = 0; ; b++) {
         const de = addDays(inicio, b * dias)
         const ate = addDays(inicio, (b + 1) * dias)
         if (ate > date) break
         const pesada = historico.some((t) => t.date >= de && t.date < ate && Number.isInteger(t.difficulty) && t.difficulty >= pesado)
-        if (!pesada) degrau = Math.min(degrau + 1, degraus.length - 1)
+        if (!pesada) passo++
     }
-    const maior = degraus[degrau]
-    // (no último degrau, só o teto da borboleta; costas e peito ficam livres)
-    if (degrau === degraus.length - 1 && maior >= (cfg.tetoBorboleta[athlete.level] ?? Infinity)) return null
-    return {
-        borboleta: Math.min(maior, cfg.tetoBorboleta[athlete.level] ?? Infinity),
-        costas: degrau === degraus.length - 1 ? Infinity : maior,
-        peito: degrau === degraus.length - 1 ? Infinity : maior,
-    }
+    const teto = cfg.tetoBorboleta?.[athlete.level] ?? Infinity
+    const borboleta = passo < seq.borboleta.length ? seq.borboleta[passo] : teto
+    const outros = passo < seq.outros.length ? seq.outros[passo] : Infinity
+    if (borboleta === Infinity && outros === Infinity) return null
+    return { borboleta, costas: outros, peito: outros }
 }
 function rulesVoltando(rules, athlete, date, historico) {
     const limites = limitesNaVolta(rules, athlete, date, historico)
