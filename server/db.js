@@ -187,6 +187,71 @@ export function openDatabase(path) {
   // Objetivo misto (condicionamento + saúde): como o atleta mistura (JSON)
   if (!preparationColumns.includes('mix')) db.exec('ALTER TABLE preparations ADD COLUMN mix TEXT')
 
+  // ---------- Carga e regeneração (DEC-L41 item 1, DEC-L30, DEC-L31, DEC-L42) ----------
+
+  // Treino ligado à preparação de onde veio (DEC-L41 item 1). Treinos antigos: a preparação
+  // que valia quando o treino foi criado (a mais recente criada até ele); sem nenhuma, fica null.
+  const trainingColsAgora = db.prepare('PRAGMA table_info(trainings)').all().map((col) => col.name)
+  if (!trainingColsAgora.includes('preparation_id')) {
+    db.exec('ALTER TABLE trainings ADD COLUMN preparation_id INTEGER REFERENCES preparations(id) ON DELETE SET NULL')
+    db.exec(`
+      UPDATE trainings SET preparation_id = (
+        SELECT p.id FROM preparations p
+        WHERE p.user_id = trainings.user_id AND p.created_at <= trainings.created_at
+        ORDER BY p.created_at DESC, p.id DESC LIMIT 1
+      )
+    `)
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_trainings_preparation ON trainings(preparation_id)')
+
+  // Gatilho da readaptação (DEC-L30 item 5): a data em que o atleta passou de 2 semanas sem
+  // continuidade. A readaptação em si (DEC-L21) usa depois.
+  const profileColsAgora = db.prepare('PRAGMA table_info(athlete_profiles)').all().map((col) => col.name)
+  if (!profileColsAgora.includes('readaptation_trigger_date')) {
+    db.exec('ALTER TABLE athlete_profiles ADD COLUMN readaptation_trigger_date TEXT')
+  }
+
+  db.exec(`
+    -- Adaptações temporárias (DEC-C61, DEC-L31 item 1): ex.: o alívio por faltas, que vale
+    -- para os próximos treinos feitos e sobrevive quando o app refaz os treinos.
+    -- tipo: 'alivio_faltas'; dados: JSON (ex.: { "comoDiminuir": "degrau" });
+    -- treinos_restantes: quantos treinos feitos ainda recebem a adaptação; ended_at: quando acabou.
+    CREATE TABLE IF NOT EXISTS temporary_adaptations (
+      id                INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tipo              TEXT    NOT NULL,
+      dados             TEXT    NOT NULL DEFAULT '{}',
+      treinos_restantes INTEGER NOT NULL,
+      origem            TEXT    NOT NULL DEFAULT '',
+      created_at        TEXT    NOT NULL,
+      ended_at          TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_adaptations_user ON temporary_adaptations(user_id, ended_at);
+
+    -- Planejamento original de cada periodização (DEC-L42 item 1): os treinos como foram
+    -- gerados no 1º dia (JSON), um por preparação.
+    CREATE TABLE IF NOT EXISTS plan_originals (
+      preparation_id INTEGER PRIMARY KEY REFERENCES preparations(id) ON DELETE CASCADE,
+      user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      trainings      TEXT    NOT NULL,
+      created_at     TEXT    NOT NULL
+    );
+
+    -- Registro de alterações do planejamento (DEC-L42 item 1, DEC-C70): data, motivo e o que
+    -- mudou (texto para o atleta + detalhes em JSON).
+    CREATE TABLE IF NOT EXISTS plan_changes (
+      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      preparation_id INTEGER REFERENCES preparations(id) ON DELETE CASCADE,
+      date           TEXT    NOT NULL,
+      motivo         TEXT    NOT NULL,
+      mudanca        TEXT    NOT NULL,
+      detalhes       TEXT    NOT NULL DEFAULT '{}',
+      created_at     TEXT    NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_plan_changes_user ON plan_changes(user_id, preparation_id, id);
+  `)
+
   // Mensagens para o suporte (Perfil -> Suporte -> Entre em contato)
   db.exec(`
     CREATE TABLE IF NOT EXISTS support_messages (

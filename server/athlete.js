@@ -383,8 +383,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   )
   const insertGenerated = db.prepare(`
     INSERT INTO trainings
-      (user_id, date, title, warm_up, speed, main_series, release, notes, created_at, completed_at, parts, plan)
-    VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, NULL, ?, ?)
+      (user_id, date, title, warm_up, speed, main_series, release, notes, created_at, completed_at, parts, plan, preparation_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, NULL, ?, ?, ?)
   `)
 
   const findCurrentPreparation = db.prepare(`
@@ -536,6 +536,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const trainings = generateTrainings(periodizationInput(userId, today)).filter((t) => !jaFeitos.has(t.date))
 
     const now = new Date().toISOString()
+    // Cada treino guarda de qual preparação veio (DEC-L41 item 1)
+    const preparationId = findCurrentPreparation.get(userId)?.id ?? null
     let replaced = 0
     db.exec('BEGIN')
     try {
@@ -544,7 +546,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         const f = legacyFields(t.partes)
         insertGenerated.run(
           userId, t.date, t.title, f.warmUp, f.speed, f.mainSeries, f.release, now,
-          JSON.stringify(t.partes), JSON.stringify(t.plano),
+          JSON.stringify(t.partes), JSON.stringify(t.plano), preparationId,
         )
       }
       db.exec('COMMIT')
