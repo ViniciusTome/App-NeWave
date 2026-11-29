@@ -194,6 +194,9 @@ export function openDatabase(path) {
   if (!preparationColumns.includes('with_test')) db.exec('ALTER TABLE preparations ADD COLUMN with_test INTEGER')
   // Objetivo misto (condicionamento + saúde): como o atleta mistura (JSON)
   if (!preparationColumns.includes('mix')) db.exec('ALTER TABLE preparations ADD COLUMN mix TEXT')
+  // Subnível do atleta quando a preparação começou (histórico do nível: o Intermediário 1
+  // recém-promovido, DEC-L20 L20.8 item 3)
+  if (!preparationColumns.includes('subnivel')) db.exec('ALTER TABLE preparations ADD COLUMN subnivel TEXT')
 
   // ---------- Carga e regeneração (DEC-L41 item 1, DEC-L30, DEC-L31, DEC-L42) ----------
 

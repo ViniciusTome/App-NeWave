@@ -209,6 +209,8 @@
     },
     "_comentarioMaisDez": "+10 segundos de descanso na Acumulação (DEC-L20 L20.8 + DEC-L21): só no 1º A1 da periodização, para a 1ª periodização do atleta, a volta de mais de 6 meses parado, problema de saúde (lesão na anamnese ou 'sim' no PAR-Q) e Iniciante 1 e 2; em readaptação, em toda Acumulação enquanto ela durar. Os outros A1 ficam iguais ao A2.",
     "maisDezSegundos": 10,
+    "_comentarioReducao": "Volume da etapa no treino todo (DEC-L02 + DEC-C84): a redução sai 50% da principal, 25% da perna, 12,5% da velocidade e 12,5% do aquecimento ou da soltura (alternando); o solto não reduz. A Realização cai até 50% (DEC-L20 L20.1).",
+    "reducaoDaEtapa": { "principal": 0.5, "perna": 0.25, "velocidade": 0.125, "aquecimentoOuSoltura": 0.125 },
     "_comentarioVelocidadeCurta": "Semana de recuperação do Intermediário 3 em diante (L20.4.4): velocidade curta (4 a 6 x 25 m, descanso completo), que não conta como A3; a proibição de A3 continua.",
     "velocidadeCurtaNaRecuperacao": { "subniveis": ["intermediario3", "avancado1", "avancado2", "elite"], "descanso": "D1' (descanso completo)" },
     "recuperacaoDepoisDaTransicao": 7,
@@ -251,7 +253,7 @@
       "realizacao": {
         "nome": "Realização", "fase": "realizacao", "dias": [8, 8],
         "objetivo": "Ritmo de prova e velocidade: baixo volume e alta intensidade. Só uma semana (6 a 8 dias): com duas, o atleta perde condicionamento e sofre mais na volta aos treinos",
-        "tipos": { "intensidades": 30, "AC": 35, "finalForte": 35 }, "volume": [0.85, 0.6], "descansoMaior": [0.3, 0.4]
+        "tipos": { "intensidades": 30, "AC": 35, "finalForte": 35 }, "volume": [0.85, 0.5], "descansoMaior": [0.3, 0.4]
       }
     }
   },

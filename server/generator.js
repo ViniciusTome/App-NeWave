@@ -413,6 +413,25 @@ export function speedFactor(rules, athlete, date, historico = []) {
     return cfg.fatores[Math.min(passo, cfg.fatores.length - 1)]
 }
 
+// Divisão da redução do volume da etapa entre as partes (DEC-C84), em segundos: principal 50%,
+// perna 25%, velocidade 12,5%, aquecimento ou soltura 12,5% (alternando pelo número do treino).
+// Sem velocidade: os 12,5% dela vão para a principal. Sem perna: com velocidade, 12,5% para a
+// principal e 12,5% para a velocidade; sem perna e sem velocidade, os 25% para a principal.
+export function reducaoDaEtapa(rules, estrutura, segundos, numero = 1) {
+    if (segundos <= 0) return {}
+    const cfg = rules.periodizacao?.reducaoDaEtapa ?? { principal: 0.5, perna: 0.25, velocidade: 0.125, aquecimentoOuSoltura: 0.125 }
+    const tem = (p) => estrutura.includes(p)
+    const parte = { principal: cfg.principal, perna: 0, velocidade: 0 }
+    if (tem('perna')) parte.perna = cfg.perna
+    else if (tem('velocidade')) { parte.principal += cfg.perna / 2; parte.velocidade += cfg.perna / 2 } else parte.principal += cfg.perna
+    if (tem('velocidade')) parte.velocidade += cfg.velocidade
+    else parte.principal += cfg.velocidade
+    const ponta = numero % 2 === 1 ? (tem('aquecimento') ? 'aquecimento' : 'soltura') : (tem('soltura') ? 'soltura' : 'aquecimento')
+    if (tem(ponta)) parte[ponta] = cfg.aquecimentoOuSoltura
+    else parte.principal += cfg.aquecimentoOuSoltura
+    return Object.fromEntries(Object.entries(parte).filter(([, f]) => f > 0).map(([p, f]) => [p, segundos * f]))
+}
+
 // +10" de descanso na Acumulação (DEC-L20 L20.8, ampliada pela DEC-L21):
 // - no 1º A1 da periodização (o 1º bloco), quando `athlete.maisDez.primeiroA1` (1ª periodização do
 //   atleta, volta de mais de 6 meses parado, problema de saúde, ou Iniciante 1 e 2);
@@ -1187,7 +1206,7 @@ const especificoDoApp = () => (especificoPadrao ??= loadEspecifico())
 let saudePadrao = null
 const saudeDoApp = () => (saudePadrao ??= loadSaude())
 
-function buildTraining({ rules, library, athlete, pace, random, recentes, proibidas = [], bloqueadas, fatorPrincipal = 1, tecnica = null, estadoTecnica = null, focoDoEstilo = null }) {
+function buildTraining({ rules, library, athlete, pace, random, recentes, proibidas = [], bloqueadas, fatorPrincipal = 1, tecnica = null, estadoTecnica = null, focoDoEstilo = null, volumeDaEtapa = 1, numero = 1 }) {
     // (avançado com "sim" no PAR-Q na 1ª periodização: velocidade aos poucos, `athlete.fatorDaVelocidade`)
     const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve) || athlete.fatorDaVelocidade === 0
     let estrutura = partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => !leve || p !== 'velocidade')
@@ -1230,11 +1249,27 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     const soltoDepoisDaVelocidade = estrutura.some((p, i) => p === 'solto' && estrutura[i - 1] === 'velocidade')
     const parteComTecnica = tecnica ? parteDaTecnica({ tecnica, athlete, soltoDepoisDaVelocidade, random }) : null
 
+    // Volume da etapa no treino todo (DEC-L02 + DEC-C84): a redução sai 50% da principal, 25% da
+    // perna, 12,5% da velocidade e 12,5% do aquecimento ou da soltura (alternando); o solto não reduz
+    const reducao = reducaoDaEtapa(rules, estrutura, segundosLivres * Math.max(0, 1 - volumeDaEtapa), numero)
     // 1º as partes que não são a principal, cada uma com a sua parte do tempo
     let usado = 0
     estrutura.forEach((parte, i) => {
         if (parte === 'principal' || pauseOf(rules, parte)) return
-        const escolha = escolher(i, (segundosLivres * pesoDa(parte)) / somaPesos)
+        const budget = Math.max(0, (segundosLivres * pesoDa(parte)) / somaPesos - (reducao[parte] ?? 0))
+        const escolha = escolher(i, budget)
+        // Com a redução da etapa, a série menor ainda pode passar do tempo (ex.: perna de 400 m):
+        // ela perde repetições até chegar perto, em múltiplos de 50 m (DEC-C84)
+        if (escolha && reducao[parte] && escolha.segundos > budget * 1.15 && budget > 0) {
+            const metros = describe(escolha.serie).volume
+            const alvo = Math.max(50, Math.floor((metros * budget) / escolha.segundos / 50) * 50)
+            const menor = alvo < metros ? scaleSeries(escolha.serie, alvo) : null
+            // (sem virar a mesma série do treino anterior: aí fica a maior)
+            if (menor && describe(menor).volume < metros && !bloqueadas?.has(`texto:${menor.texto}`)) {
+                escolha.serie = { ...menor, volume: describe(menor).volume }
+                escolha.segundos = estimateSeconds(rules, parte, menor, escolha.variation, doAtleta(parte), pace)
+            }
+        }
         if (escolha) usado += escolha.segundos
         // Técnica no aquecimento e no solto depois da velocidade (técnica cansado)
         const comTecnica = parte === parteComTecnica && (parte === 'aquecimento' || estrutura[i - 1] === 'velocidade')
@@ -1269,7 +1304,10 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     }
     // 2º a série principal fica com o tempo que sobrou (dividido se forem duas)
     // (o feedback e o condicionamento aumentam ou diminuem esse tempo: `fatorPrincipal`)
-    const budgetPrincipal = (Math.max(0, segundosLivres - usado) / Math.max(principais, 1)) * fatorPrincipal
+    // (a redução da etapa sai do tempo todo: o que as outras partes já perderam volta para a principal,
+    // que fica só com a parte dela)
+    const reducaoTotal = Object.values(reducao).reduce((x, y) => x + y, 0)
+    const budgetPrincipal = (Math.max(0, segundosLivres - usado - reducaoTotal) / Math.max(principais, 1)) * fatorPrincipal
     let primeiraPrincipal = null
     estrutura.forEach((parte, i) => {
         if (parte !== 'principal') return
@@ -2486,7 +2524,10 @@ export function generateTrainings({
         const cargaDoAtleta = Math.round((deSaude ? 1 : condicionamento
             ? Math.min(cond.fatorMaximo, ajuste.fatorPrincipal + i * cond.aumentoPorTreino)
             : ajuste.fatorPrincipal) * 100) / 100
+        // (o volume da etapa vale para o treino todo, pela divisão da DEC-C84: buildTraining)
         const fatorPrincipal = Math.round(cargaDoAtleta * (deSaude ? 1 : volume) * volumeDaProva(date) * 100) / 100
+        const fatorDaPrincipalNoTreino = Math.round(cargaDoAtleta * volumeDaProva(date) * 100) / 100
+        const volumeDaEtapaNoTreino = deSaude ? 1 : volume
         // (no dia de saúde, o aumento vai para a série de saúde, não para a do Geral)
         const fatorSaude = Math.round(fatorDaSaude * 100) / 100
         // Teste de quem não tem tempo (depois de 1 mês) e o teste da periodização (no
@@ -2508,7 +2549,8 @@ export function generateTrainings({
             : buildTraining({
                 rules: rulesVoltando(rules, athlete, date, historico), library, athlete: { ...doDia, fatorDaVelocidade: speedFactor(rules, athlete, date, historico) },
                 pace, random, recentes, proibidas, bloqueadas,
-                fatorPrincipal, tecnica, estadoTecnica, focoDoEstilo: deSaude ? null : focoDoDia,
+                fatorPrincipal: fatorDaPrincipalNoTreino, volumeDaEtapa: volumeDaEtapaNoTreino, numero,
+                tecnica, estadoTecnica, focoDoEstilo: deSaude ? null : focoDoDia,
             })
         // Específico da prova: na Transição e na Realização, a série principal é a da prova
         // (estilo e ritmo da prova) e o treino inteiro fica dentro do limite (15x ou 10x a prova)
@@ -2584,6 +2626,8 @@ export function generateTrainings({
                 condicionamento,
                 ...(provaDoDia && { provaDoEspecifico: { distancia: provaDoDia.distancia, estilo: provaDoDia.estilo } }),
                 minutosDeTroca: minutosDeTroca(rules, partes),
+                // +10" (L20.8): por quê ('primeiroA1' fica; 'readaptacao' sai quando ela termina)
+                ...(doDia.descansoExtra > 0 && { maisDez: maisDezNaAcumulacao(rules, { ...athlete, maisDez: { primeiroA1: athlete.maisDez?.primeiroA1 } }, etapa, daData.bloco) ? 'primeiroA1' : 'readaptacao' }),
                 // Borboleta de 150/200 m na principal: 'comPe' (obrigado) ou 'livre' (já liberada)
                 ...(temBorboletaLonga(rules, montagem) && { borboletaLonga: borboletaLongaComPe(rules, doDia) ? 'comPe' : 'livre' }),
                 montagem,
