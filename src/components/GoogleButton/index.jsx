@@ -24,10 +24,14 @@ function carregarScript() {
 
 // "Entrar com o Google" (botão oficial do Google). Só aparece quando o servidor tem o
 // client ID configurado (GOOGLE_CLIENT_ID).
-export const GoogleButton = ({ texto = 'continue_with' }) => {
+// `adult`: a caixa "Declaro ter 18 anos ou mais" do cadastro (conta nova precisa dela)
+export const GoogleButton = ({ texto = 'continue_with', adult = false }) => {
     const { loginGoogle } = useAuth()
     const navigate = useNavigate()
     const lugar = useRef(null)
+    // (o Google chama a função que foi passada na primeira vez: lê a caixa na hora)
+    const adultRef = useRef(adult)
+    useEffect(() => { adultRef.current = adult }, [adult])
     const [clientId, setClientId] = useState(null)
     const [erro, setErro] = useState('')
 
@@ -47,7 +51,7 @@ export const GoogleButton = ({ texto = 'continue_with' }) => {
                     client_id: clientId,
                     callback: async ({ credential }) => {
                         setErro('')
-                        const resposta = await loginGoogle(credential)
+                        const resposta = await loginGoogle(credential, adultRef.current)
                         if (resposta.success) navigate('/page/home')
                         else setErro(resposta.error)
                     },

@@ -40,7 +40,7 @@ let contador = 0
 async function novoUsuario(password = 'senha-forte-123') {
   contador++
   const email = `conta${contador}@example.com`
-  await api('/api/auth/register', { method: 'POST', body: { name: `Atleta ${contador}`, email, password } })
+  await api('/api/auth/register', { method: 'POST', body: { name: `Atleta ${contador}`, email, password, adult: true } })
   const login = await api('/api/auth/login', { method: 'POST', body: { email, password } })
   return { email, password, cookie: login.setCookie.split(';')[0] }
 }
@@ -78,20 +78,16 @@ test('conta: os números do Perfil vêm dos treinos do atleta', async () => {
   assert.equal(body.support.emailConfigured, true)
 })
 
-test('conta: editar nome e nascimento (com validação); o telefone saiu', async () => {
+test('conta: editar o nome (com validação); o telefone e a data de nascimento saíram (DEC-L37)', async () => {
   const { cookie } = await novoUsuario()
   const ok = await api('/api/account?today=2026-11-23', { method: 'PATCH', cookie, body: { name: ' Maria Silva ', birthDate: '1990-05-20', phone: '(11) 98765-4321' } })
   assert.equal(ok.status, 200)
-  assert.deepEqual([ok.body.account.name, ok.body.account.birthDate], ['Maria Silva', '1990-05-20'])
+  assert.equal(ok.body.account.name, 'Maria Silva')
   assert.equal('phone' in ok.body.account, false)
+  assert.equal('birthDate' in ok.body.account, false)
   // O nome novo vale no resto do app
   assert.equal((await api('/api/auth/me', { cookie })).body.user.name, 'Maria Silva')
-  for (const body of [{ birthDate: '2030-01-01' }, { birthDate: '1990-02-30' }, { name: 'A' }]) {
-    assert.equal((await api('/api/account?today=2026-11-23', { method: 'PATCH', cookie, body })).status, 400, JSON.stringify(body))
-  }
-  // Vazio apaga
-  const apagado = await api('/api/account', { method: 'PATCH', cookie, body: { birthDate: '' } })
-  assert.equal(apagado.body.account.birthDate, null)
+  assert.equal((await api('/api/account?today=2026-11-23', { method: 'PATCH', cookie, body: { name: 'A' } })).status, 400)
 })
 
 test('conta: trocar a senha pede a atual; as outras sessões caem', async () => {
@@ -129,7 +125,7 @@ test('excluir a conta: pede a senha e apaga tudo', async () => {
   assert.equal((await api('/api/auth/me', { cookie: conta.cookie })).status, 401)
   assert.equal((await api('/api/auth/login', { method: 'POST', body: { email: conta.email, password: conta.password } })).status, 401)
   // O email fica livre para um cadastro novo
-  assert.equal((await api('/api/auth/register', { method: 'POST', body: { name: 'De Novo', email: conta.email, password: 'senha-forte-123' } })).status, 201)
+  assert.equal((await api('/api/auth/register', { method: 'POST', body: { name: 'De Novo', email: conta.email, password: 'senha-forte-123', adult: true } })).status, 201)
 })
 
 test('tutorial: abre na 1ª vez; depois de visto (ou pulado), a conta lembra', async () => {

@@ -44,7 +44,7 @@ async function api(path, { method = 'GET', body, cookie } = {}) {
 
 async function signUpAndLogin(name, email) {
   const password = 'senha-forte-123'
-  await api('/api/auth/register', { method: 'POST', body: { name, email, password } })
+  await api('/api/auth/register', { method: 'POST', body: { name, email, password, adult: true } })
   const login = await api('/api/auth/login', { method: 'POST', body: { email, password } })
   return login.setCookie.split(';')[0]
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnamnesisForm } from './AnamnesisForm'
+import { ParQForm } from './ParQForm'
 import { ChoiceGroup } from '../ChoiceGroup'
 import { RaceFields } from '../RaceFields'
 import { EMPTY_RACE, racePayload, raceProblem } from '../../utils/race'
@@ -21,7 +22,7 @@ const EMPTY_COMPETITION = { name: '', date: '', ...EMPTY_RACE }
 // 3. Resumo, com "Atualizar meus dados".
 // 4. Confirma e salva a preparação.
 export const GenerateTrainings = ({ onClose }) => {
-    const [phase, setPhase] = useState('loading') // loading | anamnese | alvo | resumo | pronto
+    const [phase, setPhase] = useState('loading') // loading | anamnese | alvo | parq | resumo | pronto
     const [loadError, setLoadError] = useState('')
     const [athlete, setAthlete] = useState(null) // { profile, time400, level }
     const [preparation, setPreparation] = useState(null)
@@ -170,6 +171,8 @@ export const GenerateTrainings = ({ onClose }) => {
         const problem = checkTarget()
         if (problem) return setTargetError(problem)
         setSaveError('')
+        // Competição: o PAR-Q respondido há menos de 1 ano (DEC-L37 item 4)
+        if (targetPayload().goal === 'competir' && !athlete?.parq?.emDia) return setPhase('parq')
         setPhase('resumo')
     }
 
@@ -327,6 +330,19 @@ export const GenerateTrainings = ({ onClose }) => {
                     <button type='button' className={styles.primary} onClick={goToSummary}>Continuar</button>
                 </div>
             </div>
+        )
+    }
+
+    if (phase === 'parq') {
+        return (
+            <ParQForm
+                onBack={() => setPhase('alvo')}
+                onDone={(data) => {
+                    setAthlete(data)
+                    notifyAthleteChanged()
+                    setPhase('resumo')
+                }}
+            />
         )
     }
 

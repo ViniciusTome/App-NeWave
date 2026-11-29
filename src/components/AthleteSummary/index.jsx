@@ -85,6 +85,13 @@ export const AthleteSummary = () => {
                             <span className={styles.value}>{levelText(athlete.level)}</span>
                         </div>
                     </div>
+                    {/* Lembrete anual do PAR-Q e da avaliação médica (competição, DEC-L37 item 4) */}
+                    {preparation?.active && preparation.goal === 'competir' && athlete.parq?.data && !athlete.parq.emDia && (
+                        <p className={`${styles.modelHint} ${styles.readaptacao}`} role='status'>
+                            Faz 1 ano que você respondeu o questionário de prontidão (PAR-Q). Faça uma avaliação médica e
+                            responda de novo em "Gerar treinos".
+                        </p>
+                    )}
                     {athlete.level?.returning && (
                         <p className={`${styles.modelHint} ${styles.readaptacao}`}>
                             Readaptação {athlete.level.readaptacao?.motivo === 'faltas' ? 'depois de mais de 2 semanas sem treinar' : 'depois da parada'}:

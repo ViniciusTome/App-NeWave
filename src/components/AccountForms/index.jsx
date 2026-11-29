@@ -39,13 +39,12 @@ const Acoes = ({ onCancel, enviando, texto, perigo = false }) => (
 export const EditPersonalData = ({ account, onDone }) => {
     const { updateUser } = useAuth()
     const [name, setName] = useState(account.name)
-    const [birthDate, setBirthDate] = useState(account.birthDate ?? '')
     const { enviando, erro, enviar } = useEnvio()
 
     const salvar = async (e) => {
         e.preventDefault()
         const resposta = await enviar(() => api(`/account?today=${todayIso()}`, {
-            method: 'PATCH', body: { name, birthDate },
+            method: 'PATCH', body: { name },
         }))
         if (!resposta) return
         updateUser({ name: resposta.account.name })
@@ -58,10 +57,6 @@ export const EditPersonalData = ({ account, onDone }) => {
             <label className={styles.field}>
                 <span>Nome</span>
                 <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={100} autoComplete='name' />
-            </label>
-            <label className={styles.field}>
-                <span>Data de nascimento</span>
-                <input type='date' value={birthDate} onChange={(e) => setBirthDate(e.target.value)} max={todayIso()} autoComplete='bday' />
             </label>
             <p className={styles.hint}>O email é o do seu login e não muda por aqui.</p>
             {erro && <p className={styles.error} role='alert'>{erro}</p>}

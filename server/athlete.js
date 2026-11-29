@@ -300,6 +300,7 @@ const publicProfile = (row) => ({
   swimmingSince: row.swimming_since,
   recentBreak: row.recent_break,
   recentBreakDate: row.recent_break_date ?? null,
+  parq: row.parq_date ? { sim: row.parq_yes === 1, data: row.parq_date } : null,
   continuousDistance: row.continuous_distance,
   strokes: JSON.parse(row.strokes),
   trainingDays: JSON.parse(row.training_days),
@@ -567,6 +568,15 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     }
   }
 
+  // ---------- PAR-Q (DEC-L37 item 4) ----------
+  const setParq = db.prepare('UPDATE athlete_profiles SET parq_yes = ?, parq_date = ? WHERE user_id = ?')
+  const parqValidade = () => rules?.parq?.validadeEmDias ?? 365
+  // Respondido há menos de 1 ano?
+  const parqEmDia = (parq, today) => Boolean(parq?.data) && maisDias(parq.data, parqValidade()) > today
+  const parqState = (parq, today) => (parq
+    ? { ...parq, venceEm: maisDias(parq.data, parqValidade()), emDia: parqEmDia(parq, today) }
+    : { sim: null, data: null, venceEm: null, emDia: false })
+
   function profileResponse(userId) {
     const row = findProfile.get(userId)
     const profile = row ? publicProfile(row) : null
@@ -580,7 +590,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     // subnível perdido na parada não volta sozinho (volta por teste).
     const readaptacao = profile ? readaptationState(userId) : null
     const level = calculado && { ...calculado, returning: readaptacao.ativa, readaptacao }
-    return { profile, time400, trainingTime400, level, tempos, informedTimes: profile ? informedTimesOf(userId) : [] }
+    const parq = profile ? parqState(profile.parq, new Date().toISOString().slice(0, 10)) : null
+    return { profile, time400, trainingTime400, level, tempos, informedTimes: profile ? informedTimesOf(userId) : [], parq }
   }
 
   const countUpcomingGenerated = db.prepare(`
@@ -987,6 +998,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // Volta de 1 mês ou mais parado (DEC-L21 item 5): borboleta, costas e peito começam curtos,
         // contando do 1º treino depois da volta
         voltaDosEstilos: voltaDosEstilosDe(userId),
+        // Avançado começando agora (1ª periodização no app) com algum "sim" no PAR-Q: velocidade
+        // aos poucos a partir do início da preparação (DEC-L37 item 4)
+        velocidadeAosPoucos: level.level === 'avancado' && profile.parq?.sim && countPreparations.get(userId).total <= 1 && ativa
+          ? (ativa.createdAt ?? today).slice(0, 10) : null,
         // Modelo de treino e a prova alvo (distância, estilo e meta), para o Específico
         modelo: ativa?.model ?? 'geral',
         // Objetivo (saúde e misto têm os treinos de saúde) e, no misto, como mistura
@@ -1362,6 +1377,20 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       sendJson(res, 200, { preparation: preparationResponse(user.id, today), refeitos })
     },
 
+    // POST /api/athlete-profile/parq?today=AAAA-MM-DD { respostas: [7 x true/false] } -> PAR-Q.
+    // Guarda só se houve algum "sim" e a data (LGPD, DEC-L37 item 5); as respostas não ficam.
+    async answerParq(req, res) {
+      const user = requireUser(req)
+      const { respostas } = await readJson(req)
+      if (!findProfile.get(user.id)) throw new HttpError(409, 'Responda a anamnese antes.')
+      if (!Array.isArray(respostas) || respostas.length !== 7 || !respostas.every((r) => typeof r === 'boolean')) {
+        throw new HttpError(400, 'Responda as 7 perguntas com sim ou não.')
+      }
+      const today = readToday(req)
+      setParq.run(respostas.some(Boolean) ? 1 : 0, today, user.id)
+      sendJson(res, 200, profileResponse(user.id))
+    },
+
     // GET /api/plan-changes?today=AAAA-MM-DD -> o que mudou no planejamento da preparação atual (DEC-L42):
     // as alterações (da mais nova) e o original × o atual (treinos e metros, no total e por fase)
     getPlanChanges(req, res) {
@@ -1412,6 +1441,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
       if (!findProfile.get(user.id)) {
         throw new HttpError(409, 'Responda a anamnese antes de gerar treinos.')
+      }
+      // Competição: o PAR-Q respondido há menos de 1 ano (DEC-L37 item 4)
+      if (goal === 'competir' && !parqEmDia(profileOf(user.id).parq, readToday(req))) {
+        throw new HttpError(409, 'Responda o questionário de prontidão (PAR-Q) antes de gerar treinos para competição.', {}, 'PARQ')
       }
 
       const now = new Date().toISOString()

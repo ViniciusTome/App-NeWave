@@ -20,6 +20,7 @@ export const Register = () => {
     const navigate = useNavigate();
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [adult, setAdult] = useState(false);
 
     const onSubmit = async (event) => {
         event.preventDefault();
@@ -31,7 +32,8 @@ export const Register = () => {
         const response = await register(
             formData.get('name'),
             formData.get('email'),
-            formData.get('password')
+            formData.get('password'),
+            formData.get('adult') === 'on'
         );
 
         setIsSubmitting(false);
@@ -83,6 +85,11 @@ export const Register = () => {
                             autoComplete='new-password'
                         />
                     </Fieldset>
+                    {/* Primeira versão só para maiores de 18 (vale também para entrar com o Google) */}
+                    <label className={styles.adult}>
+                        <input type='checkbox' name='adult' required checked={adult} onChange={(e) => setAdult(e.target.checked)} />
+                        Declaro ter 18 anos ou mais
+                    </label>
                     {error && <p className={styles.error} role='alert'>{error}</p>}
                     <Button type='submit' disabled={isSubmitting}>
                         {isSubmitting ? 'Cadastrando...' : <>Cadastrar <IconArrowFoward /></>}
@@ -90,7 +97,7 @@ export const Register = () => {
                 </Form>
                 
                 <TextDivider text='ou entre com outras contas' />
-                    <GoogleButton texto='signup_with' />
+                    <GoogleButton texto='signup_with' adult={adult} />
                 <footer className={styles.login}>
                     <p>Já tem conta?</p>
                     <Link to='/auth/login'>Faça seu login! <IconLogin color='#002638ff' /></Link>

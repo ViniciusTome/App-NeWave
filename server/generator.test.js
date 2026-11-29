@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp } from './app.js'
 import {
-  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, borboletaLongaLiberada, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
+  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, borboletaLongaLiberada, speedFactor, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
   saidaVelocidade, setOptions, strokeFactor, trainingDates, withMeters,
 } from './generator.js'
 import { loadLibrary } from './series/index.js'
@@ -459,7 +459,7 @@ async function api(path, { method = 'GET', body, cookie } = {}) {
 
 async function newUser(email) {
   const password = 'senha-forte-123'
-  await api('/api/auth/register', { method: 'POST', body: { name: 'Atleta Teste', email, password } })
+  await api('/api/auth/register', { method: 'POST', body: { name: 'Atleta Teste', email, password, adult: true } })
   const login = await api('/api/auth/login', { method: 'POST', body: { email, password } })
   return login.setCookie.split(';')[0]
 }
@@ -1414,6 +1414,20 @@ test('borboleta longa sem pé de pato: libera com nota até 6 em 2 treinos segui
   const semPe = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap((seed) =>
     generateTrainings({ rules, library, athlete: base, today: '2026-11-23', historico, random: seeded(seed) }))
   assert.ok(semPe.some((x) => x.plano.borboletaLonga === 'livre'))
+})
+
+test('PAR-Q com "sim" no avançado começando agora: velocidade 0, metade e normal a cada 2 semanas sem nota pesada', () => {
+  const at = { ...avancado, velocidadeAosPoucos: '2026-11-02' }
+  assert.equal(speedFactor(rules, at, '2026-11-10'), 0)
+  assert.equal(speedFactor(rules, at, '2026-11-20'), 0.5)
+  assert.equal(speedFactor(rules, at, '2026-12-03'), 1)
+  assert.equal(speedFactor(rules, at, '2026-11-20', [{ date: '2026-11-05', difficulty: 9 }]), 0, 'bloco com nota pesada não avança')
+  assert.equal(speedFactor(rules, { ...at, level: 'intermediario' }, '2026-11-10'), 1, 'só o avançado')
+  assert.equal(speedFactor(rules, avancado, '2026-11-10'), 1)
+  // Metade: a velocidade fica menor
+  const metros = (velocidadeAosPoucos, today) => generateTrainings({ rules, library, athlete: { ...avancado, velocidadeAosPoucos }, today, random: seeded(4) })
+    .slice(0, 3).flatMap((t) => t.partes.filter((p) => p.parte === 'velocidade')).reduce((x, p) => x + p.metros, 0)
+  assert.ok(metros('2026-11-02', '2026-11-16') < metros(null, '2026-11-16'))
 })
 
 test('borboleta dividida no card: "BO/CO T/100" na repetição de 200', () => {
