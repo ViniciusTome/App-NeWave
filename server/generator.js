@@ -2578,6 +2578,9 @@ export function generateTrainings({
             // (dia dentro da etapa e a data: o RP da Realização e a recuperação do RP longo, no Específico)
             diaDaFase: daData.diaDaFase ?? null,
             dataDoTreino: date,
+            // (com prova alvo: quantos dias faltam e se é o último treino antes dela)
+            diasAteAProva: periodizacao && !periodizacao.semProva ? daysBetween(date, periodizacao.fim) : null,
+            ultimoAntesDaProva: Boolean(periodizacao && !periodizacao.semProva && date === datas.filter((d) => d < periodizacao.fim).at(-1)),
             // +10" (DEC-L20 L20.8): só no 1º A1 da periodização, nos casos da decisão; em readaptação,
             // em toda Acumulação enquanto ela durar
             descansoExtra: maisDezNaAcumulacao(rules, athlete, etapa, daData.bloco),

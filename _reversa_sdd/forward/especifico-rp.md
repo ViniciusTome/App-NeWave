@@ -57,3 +57,7 @@
    - o app passa a ajustar cada série às regras novas (tiro menor que a prova, volume, descansos);
    - a auditoria das séries (DEC-C103) fica como pendência, junto da marcação do tipo de cada série.
 - **Biblioteca (DV-06, 2026-11-30):** as séries de RP e da Realização continuam, ajustadas às regras novas; a auditoria (DEC-C103) é pendência obrigatória em `docs/PENDENCIAS.md`.
+- **Volume de RP (usuário, 2026-11-30):**
+  - acima de 400 m continua dobrando (800 → 1.600, 1.500 → 3.000); acima de 1.500 m, 1× a prova;
+  - provas acima de 400 m (750, 800, 1.500 e mais): descanso fixo da tabela de 800/1.500, qualquer nível;
+  - 50 e 100 m: sorteio entre 2× e 3×. Na Realização, a chance de 3× cai conforme a prova chega; o último treino antes da prova é sempre 2×.

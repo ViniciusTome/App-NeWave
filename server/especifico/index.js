@@ -199,10 +199,13 @@ const pelaDistancia = (tabela, distancia) => {
 }
 // Volume máximo em RP no treino (DEC-L15 L15.6): até 2x a prova; provas de 200 m ou mais, 75% disso
 // a partir do 3º dia da Realização (`athlete.diaDaFase`, contando de 0)
+// (acima de 1.500 m, 1x a prova; 50 e 100 m: 2x ou 3x, sorteado em cada treino, `athlete.vezesRP`;
+// usuário, 2026-11-30)
 export const volumeMaximoEmRP = (regras, distancia, athlete = {}) => {
     const cfg = regras.ritmoDeProva.volume
     const reduz = distancia >= (cfg.reduzirAPartirDaProva ?? 200) && athlete.fase === 'realizacao' && (athlete.diaDaFase ?? 0) >= (cfg.reduzirAPartirDoDia ?? 2)
-    return distancia * cfg.vezesAProva * (reduz ? cfg.depois : 1)
+    const vezes = distancia > (cfg.dobrarAte ?? 1500) ? 1 : distancia <= (cfg.sorteioAte ?? 100) ? athlete.vezesRP ?? cfg.vezesAProva : cfg.vezesAProva
+    return distancia * vezes * (reduz ? cfg.depois : 1)
 }
 const emRitmoDeProva = (b) => b.ritmo === 'RP' || b.ritmo === 'max'
 const volumeEmRP = (s) => (s.vezes ?? 1) * s.blocos.filter(emRitmoDeProva).reduce((t, b) => t + b.rep * b.dist, 0)
@@ -362,6 +365,15 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
     const sobra = () => limite - resto.reduce((s, p) => s + p.metros, 0)
 
     const grupo = grupoDaProva(regras, prova.distancia)
+    // 50 e 100 m: o volume em RP do treino é 2x ou 3x a prova, sorteado (usuário, 2026-11-30)
+    const sorteio = regras.ritmoDeProva.volume.sorteio
+    if (prova.distancia <= (regras.ritmoDeProva.volume.sorteioAte ?? 100) && sorteio) {
+        // Na Realização, quanto mais perto da prova, menos chance de 3x; o último treino antes da prova, 2x
+        const perto = athlete.fase === 'realizacao' && athlete.diasAteAProva !== null && athlete.diasAteAProva !== undefined
+        const chance = athlete.ultimoAntesDaProva ? 0
+            : perto ? sorteio.chanceDe3x * Math.min(1, athlete.diasAteAProva / (sorteio.diasDaRealizacao ?? 8)) : sorteio.chanceDe3x
+        athlete = { ...athlete, vezesRP: random() < chance ? 3 : 2 }
+    }
     const todas = [...series, ...fractionedSeries(regras, prova, athlete.poolLength)]
         .filter((s) => s.grupos.includes(grupo) && s.fases.includes(athlete.fase))
         .filter((s) => !s.material || (athlete.equipment ?? []).includes(s.material))
