@@ -452,12 +452,28 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   const latestGoal = db.prepare('SELECT goal FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 1')
   const pesadoDo = (nivel) => rules?.feedback?.pesadoAPartirDe?.[nivel] ?? rules?.feedback?.pesadoAPartirDe?.padrao ?? 8
 
-  // Degrau atual: começa no inicial do nível a cada teste novo (DEC-L25 item 7) e anda um por vez
+  // Degrau atual: começa no inicial do nível a cada teste novo ou mudança de nível (DEC-L25 item 7) e anda um por vez
   // pelas notas desde então: sobe com 4 seguidos com nota até 6; desce com 3 seguidos pesados
   // (respostas do usuário, 2026-11-30); entre o piso (0) e o teto (3)
+  // Também recomeça quando o nível muda: na volta de uma parada (readaptação, DEC-L21) ou na preparação
+  // em que o subnível passou a outro nível
+  const preparationsLevels = db.prepare('SELECT subnivel, created_at FROM preparations WHERE user_id = ? ORDER BY id')
+  const nivelDoSubnivel = (sub) => (!sub ? null : sub.startsWith('iniciante') ? 'iniciante' : sub.startsWith('intermediario') ? 'intermediario' : 'avancado')
+  function mudancaDeNivelEm(userId) {
+    let anterior = null
+    let data = null
+    for (const p of preparationsLevels.all(userId)) {
+      const nivel = nivelDoSubnivel(p.subnivel)
+      if (nivel && anterior && nivel !== anterior) data = p.created_at.slice(0, 10)
+      if (nivel) anterior = nivel
+    }
+    return data
+  }
   function degrauAtualDe(userId, nivel) {
     const cfg = rules?.ritmos?.mudancaDeDegrau ?? {}
-    const desde = lastRegisteredTestDate.get(userId)?.date ?? '0000-00-00'
+    const readaptacao = readaptationState(userId)
+    const desde = [lastRegisteredTestDate.get(userId)?.date, readaptacao.ativa ? readaptacao.desde : null, mudancaDeNivelEm(userId)]
+      .filter(Boolean).sort().at(-1) ?? '0000-00-00'
     let degrau = degrauInicial(rules, nivel)
     let leves = 0
     let pesados = 0

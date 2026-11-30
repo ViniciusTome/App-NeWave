@@ -1357,27 +1357,32 @@ test('degrau (DEC-L25) e teste fora do esperado (DEC-L32 item 4)', async () => {
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(join(dir, 'test.db'))
   for (const t of ['tests', 'trainings', 'preparations']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  db.prepare('UPDATE athlete_profiles SET recent_break_date = NULL, readaptation_trigger_date = NULL, readaptation_end_date = NULL, test_alert = NULL WHERE user_id = ?').run(user.id)
   await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
   const nivel = (await api('/api/athlete-profile', { cookie })).body.level.level
   const inicial = nivel === 'iniciante' ? 1 : 2
   const teste = (distance, timeHundredths, date) => api('/api/tests', { method: 'POST', cookie, body: { distance, timeHundredths, date, stroke: 'crawl', poolLength: 25 } })
   assert.equal((await teste(100, 8000, daysFromToday(-30))).status, 201)
-  await api(`/api/preparations?today=${daysFromToday(-29)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
-  await api(`/api/trainings/generate?today=${daysFromToday(-29)}`, { method: 'POST', cookie })
-  const ids = db.prepare('SELECT id FROM trainings WHERE user_id = ? ORDER BY date').all(user.id).map((t) => t.id)
-  const concluir = async (id, difficulty) => api(`/api/trainings/${id}/complete`, { method: 'POST', cookie, body: { difficulty, ...(difficulty >= 8 && { reason: 'forca' }) } })
+  await api(`/api/preparations?today=${daysFromToday(-24)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
+  await api(`/api/trainings/generate?today=${daysFromToday(-24)}`, { method: 'POST', cookie })
+  // Os treinos que já passaram, todos concluídos: os mais antigos com nota 7 (nem leve nem pesada)
+  const passados = db.prepare('SELECT id FROM trainings WHERE user_id = ? AND date < ? ORDER BY date').all(user.id, daysFromToday(0)).map((t) => t.id)
+  assert.ok(passados.length >= 7, String(passados.length))
+  const nota = db.prepare("UPDATE trainings SET completed_at = '2026-01-01T00:00:00Z', difficulty = ? WHERE id = ?")
+  const ultimos = passados.slice(-7)
+  for (const id of passados.slice(0, -7)) nota.run(7, id)
   // 4 seguidos com nota até 6: sobe um degrau
-  for (const id of ids.slice(0, 4)) await concluir(id, 5)
+  for (const id of ultimos.slice(0, 4)) nota.run(5, id)
   assert.equal((await api('/api/athlete-profile', { cookie })).body.degrau, Math.min(3, inicial + 1))
   // 3 seguidos pesados: desce um
-  for (const id of ids.slice(4, 7)) await concluir(id, 10)
+  for (const id of ultimos.slice(4)) nota.run(10, id)
   assert.equal((await api('/api/athlete-profile', { cookie })).body.degrau, inicial)
   // Teste novo de 100 m bem mais lento (1:20 -> 1:35), com as notas pesadas: a carga cai 5%
   const carga = () => JSON.parse(db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND date >= ? ORDER BY date LIMIT 1').get(user.id, daysFromToday(0)).plan).cargaDoAtleta ?? 1
   const antes = carga()
   assert.equal((await teste(100, 9500, daysFromToday(0))).status, 201)
   assert.ok(Math.abs(carga() - (antes - 0.05)) < 0.011, `${antes} -> ${carga()}`)
-  // Teste novo volta o degrau ao inicial
+  // Teste novo: o degrau volta ao inicial
   assert.equal((await api('/api/athlete-profile', { cookie })).body.degrau, inicial)
   db.close()
 })
