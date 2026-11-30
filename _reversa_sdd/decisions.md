@@ -1063,6 +1063,8 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 > **Atualização 2026-11-29:** DV-53 a DV-58 e DV-62 resolvidas pelo tema Carga e regeneração (`forward/carga-e-regeneracao.md`, PRs #25 a #30). Marcadas na coluna Evidência.
 >
 > **Atualização 2026-11-30:** DV-10, DV-11, DV-12, DV-41 a DV-46, DV-50 e DV-61 resolvidas pelo tema Periodização A-T-R (`forward/periodizacao-atr.md`). Marcadas na coluna Evidência.
+>
+> **Atualização 2026-11-30:** DV-08, DV-09, DV-51 e DV-52 resolvidas pelo tema Divisão do treino e descansos (`forward/divisao-e-descansos.md`). Marcadas na coluna Evidência.
 
 | ID | Decisão | Código atual | Evidência |
 |---|---|---|---|
@@ -1072,8 +1074,8 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-04 | L15.6 (até 2×; 3× excepcional em 50/100) | `volumeMaximo` 50→200 (4×), 100→400 (4×), 200→600 (3×), 400→800 (2×) | `regras.json → ritmoDeProva.volumeMaximo` |
 | DV-05 | L15.5 (razões esforço:descanso por nível e distância) | Fator genérico por prova × 1,5, entre 15 e 180 s | `regras.json → ritmoDeProva.descanso` |
 | DV-06 | L15.3 (só 15 séries aprovadas) | As 71 + 69 séries continuam ativas | `series.json` das duas bibliotecas |
-| DV-08 | DEC-L01 (10/10/5/60/10/5) | 15/12/5/50/12/6 | `generator.js:35` `TEMPO_DAS_PARTES` |
-| DV-09 | DEC-L01 (trocas saem da principal) | Trocas descontadas do total antes de repartir | `code-analysis.md` P1 (`segundosLivres = (aula − pausas) × 60 − trocas`) |
+| DV-08 | DEC-L01 (10/10/5/60/10/5) | 15/12/5/50/12/6 | `generator.js:35` `TEMPO_DAS_PARTES` · **Resolvida em 2026-11-30** (PR #45, tema Divisão do treino e descansos) |
+| DV-09 | DEC-L01 (trocas saem da principal) | Trocas descontadas do total antes de repartir | `code-analysis.md` P1 (`segundosLivres = (aula − pausas) × 60 − trocas`) · **Resolvida em 2026-11-30** (PR #45, tema Divisão do treino e descansos) |
 | DV-10 | DEC-L02 (fator da etapa no treino todo) | Fator só na principal | achado G-08; `code-analysis.md` P1 (`fatorPrincipal`) · **Resolvida em 2026-11-30** (PR #41, tema Periodização A-T-R) |
 | DV-11 | DEC-C01 (continuar preparação mantém o ATR) | Gerar de novo cria preparação nova e reinicia o ATR | achado P-09 (confirmado), U-04 · **Resolvida em 2026-11-30** (PR #42, tema Periodização A-T-R) |
 | DV-12 | DEC-C04 (Realização = 1 semana completa) | Realização com `dias: [6, 8]` | `series/regras.json` → `realizacao` · **Resolvida em 2026-11-30** (PR #41, tema Periodização A-T-R) |
@@ -1114,8 +1116,8 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-47 | DEC-L21 itens 1 e 2 (faixas de parada, −1/−2 subníveis, data da resposta) | `recentBreak` sem data; opções até `mais_6m`; `mais_6m` = nível −1 permanente | Achado A-01 |
 | DV-48 | DEC-L21 itens 3 e 4 (fim conferido por feedback; subnível volta por indicadores/teste) | Readaptação só termina se o atleta editar a anamnese | Achado A-01 |
 | DV-49 | DEC-L21 item 5 (progressão de estilos na volta, todos os níveis) | Só borboleta do avançado, 30/60 dias contados do 1º treino no app | Achado A-02; `generator.js:308-328`; `regras.json → borboleta.voltandoDaParada` |
-| DV-51 | DEC-L27 (base por distância; acréscimo só no iniciante; tempo = card) | Iniciante e `intermediarioInicio`: descanso só por intensidade (A1 10 · A2 15 · A3 30 s), sem distância; tempo estimado usa a tabela por distância e o card o descanso por intensidade | Achado M-07; `generator.js:63-81`; `regras.json:342-347` |
-| DV-52 | DEC-L28 (outras partes pela aula real; divisão 50–70% entre as principais) | Peso da principal entra duas vezes (Σ 150 hoje; 160 com a DEC-L01): todas as partes encolhem e as duas principais ficam iguais | Achado M-15; `generator.js:1081-1083` |
+| DV-51 | DEC-L27 (base por distância; acréscimo só no iniciante; tempo = card) | Iniciante e `intermediarioInicio`: descanso só por intensidade (A1 10 · A2 15 · A3 30 s), sem distância; tempo estimado usa a tabela por distância e o card o descanso por intensidade | Achado M-07; `generator.js:63-81`; `regras.json:342-347` · **Resolvida em 2026-11-30** (PR #47, tema Divisão do treino e descansos) |
+| DV-52 | DEC-L28 (outras partes pela aula real; divisão 50–70% entre as principais) | Peso da principal entra duas vezes (Σ 150 hoje; 160 com a DEC-L01): todas as partes encolhem e as duas principais ficam iguais | Achado M-15; `generator.js:1081-1083` · **Resolvida em 2026-11-30** (PR #46, tema Divisão do treino e descansos) |
 | DV-53 | DEC-L29 (nota no "Fiz" em lote; pular os sem nota, janela de 21 dias) | "Fiz" em lote conclui sem nota; o ajuste exige nota nos 3 últimos e trava | Achado F-01; `PendingTrainings/index.jsx:58-73`; `generator.js:1568-1570` · **Resolvida em 2026-11-29** (PRs #26 e #28, tema Carga e regeneração) |
 | DV-54 | DEC-L30 (falta provisória, definição única, regra para 4x+) | Sem resposta não é falta na regra de faltas (e quebra a contagem), é falta no Resumo e quebra a sequência; depois de 21 dias fica "sem resposta"; regra de faltas só até 3x/semana (`ateTreinosPorSemana: 3`) | Achados F-04, F-05, C-08; `regras.json → faltas` · **Resolvida em 2026-11-29** (PR #27, tema Carga e regeneração) |
 | DV-55 | DEC-L31 item 1 (alívio sobrevive) | Alívio fica no plano dos 2 próximos treinos e some na regeneração | Achado F-06 · **Resolvida em 2026-11-29** (PR #27, tema Carga e regeneração) |
