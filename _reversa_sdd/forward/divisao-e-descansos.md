@@ -48,3 +48,8 @@
   - Sem histórico: o ritmo de 100 m do teste de 400 + uma folga para descansos, perna, solto e outros estilos.
   - Proposta aprovada: +15%. Na implementação, os treinos que o app monta mostraram **~55%** (1,4 a 1,7 vez o ritmo do 400).
   - Com 15%, a meta de metros das outras partes ficaria alta e apertaria a principal; ficou **55%** (`regras.json → divisao.descansoSemHistorico`).
+
+- **Uma principal só (pedido do usuário, 2026-11-30, fora do Reversa):** nas aulas de duas principais (intermediário e avançado, Elite incluído), um treino com **uma principal só**, com o tempo das duas, para séries mais longas.
+  - Só na **Acumulação**.
+  - A cada **2 semanas**; **3 semanas** para quem treina 1x por semana; **toda semana** para quem treina 4x ou mais.
+  - Configuração em `regras.json → divisao.duasPrincipais.umaSo` (PR #47).

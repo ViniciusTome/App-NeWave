@@ -1233,6 +1233,10 @@ function segundosComIntensidades(rules, escolha, athlete, pace) {
     return validos.reduce((t, v) => t + com(() => v), 0) / validos.length
 }
 
+// Dias entre os treinos de uma principal só, pelos treinos por semana
+const intervaloDaPrincipalUnica = (cfg, porSemana) =>
+    porSemana <= 1 ? cfg.diasCom1xPorSemana : porSemana >= (cfg.aPartirDe ?? 4) ? cfg.diasAPartirDe : cfg.dias
+
 // Tempo de cada série principal (DEC-L28). Uma: tudo. Duas: a maior com 50 a 70% (padrão 2/3 em
 // metade dos treinos, senão sorteado na faixa), e qual delas é a maior também sai no sorteio; a
 // menor precisa ter `minimoDaMenor` metros (pelo ritmo médio), senão fica uma só
@@ -1352,7 +1356,7 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     const tempoDasPrincipais = Math.max(0, segundosLivres - usado - reducaoTotal) * fatorPrincipal
     // Duas principais (DEC-L28): dividem o tempo, a maior com 50 a 70% (padrão 2/3), sorteando qual
     // das duas é a maior; a menor com no mínimo 400 m, senão fica uma principal só com tudo
-    const fatias = fatiasDasPrincipais(rules, principais, tempoDasPrincipais, porMetro, random)
+    const fatias = athlete.umaPrincipal ? [tempoDasPrincipais] : fatiasDasPrincipais(rules, principais, tempoDasPrincipais, porMetro, random)
     const posicoes = estrutura.flatMap((p, i) => (p === 'principal' ? [i] : []))
     // (uma principal só: a troca da 2ª volta para a 1ª)
     if (fatias.length < principais) fatias[0] += (principais - fatias.length) * tempoMorto(rules) * fatorPrincipal
@@ -2457,6 +2461,7 @@ export function generateTrainings({
     // Teste de 400 m de quem não tem tempo: o primeiro treino depois de 1 mês de treino
     const testeAPartirDe = addDays(inicioDosTreinos, rules.diaDoTeste?.semTemposAposDias ?? 30)
     let testeMarcado = false
+    let ultimaUmaPrincipal = null // treino com uma principal só (aulas de duas principais, na Acumulação)
     // Periodização: todos os treinos até o fim, com a fase de cada um
     const faseDe = periodizacao ? periodPhases(rules, periodizacao.inicio, periodizacao.fim, athlete.level, athlete.trainingDays?.length ?? null, Boolean(periodizacao.semProva),
         { subnivel: athlete.subnivel ?? null, bagagem: Boolean(athlete.bagagem) })
@@ -2598,10 +2603,20 @@ export function generateTrainings({
         const focoDoDia = semMeta
             ? { categoria: provaDoDia.estilo === 'crawl' ? 'crawl' : 'prova', estilos: provaDoDia.estilo === 'crawl' ? [] : [provaDoDia.estilo] }
             : focoDe[numero - 1]
+        // Uma principal só, longa (regra do usuário, 2026-11-30): nas aulas de duas principais (intermediário
+        // e avançado), na Acumulação, um treino a cada 2 semanas (a cada 3 para quem treina 1x por semana;
+        // toda semana para quem treina 4x ou mais)
+        const cfgUma = rules.divisao?.duasPrincipais?.umaSo
+        const umaPrincipal = Boolean(cfgUma && !deSaude && !testeSemTempo && !testeNaTransicao && !doDia.serieDeTeste &&
+            (cfgUma.fases ?? []).includes(fase) &&
+            partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => p === 'principal').length >= 2 &&
+            (!ultimaUmaPrincipal || daysBetween(ultimaUmaPrincipal, date) >=
+                intervaloDaPrincipalUnica(cfgUma, athlete.trainingDays?.length ?? 0)))
+        if (umaPrincipal) ultimaUmaPrincipal = date
         const doGeral = testeSemTempo || testeNaTransicao
             ? buildTestTraining({ rules, library, athlete: doDia, pace, random, recentes })
             : buildTraining({
-                rules: rulesVoltando(rules, athlete, date, historico), library, athlete: { ...doDia, fatorDaVelocidade: speedFactor(rules, athlete, date, historico) },
+                rules: rulesVoltando(rules, athlete, date, historico), library, athlete: { ...doDia, fatorDaVelocidade: speedFactor(rules, athlete, date, historico), umaPrincipal },
                 pace, random, recentes, proibidas, bloqueadas,
                 fatorPrincipal: fatorDaPrincipalNoTreino, volumeDaEtapa: volumeDaEtapaNoTreino, numero,
                 tecnica, estadoTecnica, focoDoEstilo: deSaude ? null : focoDoDia,
@@ -2684,6 +2699,8 @@ export function generateTrainings({
                 ...(doDia.descansoExtra > 0 && { maisDez: maisDezNaAcumulacao(rules, { ...athlete, maisDez: { primeiroA1: athlete.maisDez?.primeiroA1 } }, etapa, daData.bloco) ? 'primeiroA1' : 'readaptacao' }),
                 // Borboleta de 150/200 m na principal: 'comPe' (obrigado) ou 'livre' (já liberada)
                 ...(temBorboletaLonga(rules, montagem) && { borboletaLonga: borboletaLongaComPe(rules, doDia) ? 'comPe' : 'livre' }),
+                // Uma principal só, longa (a cada 2 semanas na Acumulação)
+                ...(umaPrincipal && { umaPrincipal: true }),
                 montagem,
                 tecnica: tecnicaDoTreino,
                 ...(partes.some((p) => p.parte === 'continuo') && { serieDeTeste: doDia.serieDeTeste }),

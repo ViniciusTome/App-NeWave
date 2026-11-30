@@ -1910,3 +1910,28 @@ test('descanso do iniciante e do Intermediário 1 (DEC-L27): base pela distânci
   const ts = generateTrainings({ rules, library, athlete: base, today: '2026-11-23', random: seeded(3) })
   assert.ok(ts.length > 0 && ts.every((t) => t.partes.every((p) => p.minutos >= 0)))
 })
+
+test('uma principal só (regra do usuário): na Acumulação, 1 treino a cada 2 semanas (3 para quem treina 1x por semana)', () => {
+  const periodizacao = { inicio: '2026-11-23', fim: '2027-03-31' }
+  const gerar = (athlete) => generateTrainings({ rules, library, athlete: { ...avancado, sessionMinutes: 90, ...athlete }, today: '2026-11-23', periodizacao, random: seeded(4) })
+  const umaSo = (ts) => ts.filter((t) => t.plano.umaPrincipal)
+  const ts = gerar({})
+  assert.ok(umaSo(ts).every((t) => t.partes.filter((p) => p.parte === 'principal').length === 1))
+  const unicas = umaSo(ts)
+  assert.ok(unicas.length >= 2)
+  assert.ok(unicas.every((t) => t.plano.fase === 'acumulacao'), unicas.map((t) => t.plano.etapa).join(', '))
+  const dias = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000
+  for (let i = 1; i < unicas.length; i++) assert.ok(dias(unicas[i - 1].date, unicas[i].date) >= 14)
+  // A principal única é maior que cada uma das duas
+  const maiorDeDuas = Math.max(...ts.filter((t) => !unicas.includes(t)).flatMap((t) => t.partes.filter((p) => p.parte === 'principal').map((p) => p.metros)))
+  assert.ok(Math.max(...unicas.map((t) => t.partes.find((p) => p.parte === 'principal').metros)) >= maiorDeDuas * 0.9)
+  // 1x por semana: a cada 3 semanas
+  const uma = umaSo(gerar({ trainingDays: [3] }))
+  for (let i = 1; i < uma.length; i++) assert.ok(dias(uma[i - 1].date, uma[i].date) >= 21)
+  // 4x ou mais por semana: toda semana
+  const cinco = umaSo(gerar({ trainingDays: [1, 2, 4, 5] }))
+  assert.ok(cinco.length > unicas.length)
+  for (let i = 1; i < cinco.length; i++) assert.ok(dias(cinco[i - 1].date, cinco[i].date) >= 7)
+  // Aula de 60 min (uma principal sempre): nada muda
+  assert.equal(umaSo(gerar({ sessionMinutes: 60 })).length, 0)
+})
