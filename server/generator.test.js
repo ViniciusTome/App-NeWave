@@ -1997,3 +1997,14 @@ test('competir sem data (DEC-C76): Acumulação com 1 treino de Transição a ca
   assert.ok(pos.filter((t) => t.date <= '2026-11-29').every((t) => t.plano.etapa === 'recuperacao'))
   assert.ok(pos.filter((t) => t.date > '2026-11-29').every((t) => t.plano.fase === 'acumulacao'))
 })
+
+test('misto (DEC-L18 item 4): A1 14 + A2 14 + T 21 + recuperação 7, sem Realização', () => {
+  const ts = generateTrainings({ rules, library, athlete: { ...avancado, objetivo: 'misto', misto: { modo: 'alternar' } }, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, misto: true } })
+  const doCondicionamento = ts.filter((t) => !t.plano.saude)
+  assert.ok(doCondicionamento.length > 0)
+  assert.ok(!ts.some((t) => t.plano.fase === 'realizacao'))
+  const etapa = (d) => doCondicionamento.filter((t) => t.date >= d[0] && t.date < d[1]).map((t) => t.plano.etapa)
+  assert.ok(etapa(['2026-11-23', '2026-12-07']).every((e) => e === 'acumulacao1'))
+  assert.ok(etapa(['2026-12-21', '2027-01-11']).every((e) => e === 'transicao1'))
+  assert.ok(etapa(['2027-01-11', '2027-01-18']).every((e) => e === 'recuperacao'))
+})

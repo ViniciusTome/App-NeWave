@@ -1439,3 +1439,26 @@ test('situação da preparação (DEC-L41): a nova substitui a ativa; só uma at
   assert.equal(atual.status, 'encerrada')
   db.close()
 })
+
+test('fim do bloco (DEC-L18): condicionamento avisa e espera; saúde gera o próximo bloco sozinha', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['trainings', 'preparations']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  // Condicionamento que começou há 9 semanas: o bloco acabou
+  await api(`/api/preparations?today=${daysFromToday(-63)}`, { method: 'POST', cookie, body: { goal: 'condicionamento' } })
+  db.prepare('UPDATE preparations SET created_at = ? WHERE user_id = ?').run(`${daysFromToday(-63)}T10:00:00Z`, user.id)
+  await api(`/api/trainings/generate?today=${daysFromToday(-63)}`, { method: 'POST', cookie })
+  db.prepare('DELETE FROM trainings WHERE user_id = ? AND date >= ?').run(user.id, daysFromToday(0))
+  let prep = (await api('/api/preparations/current', { cookie })).body.preparation
+  assert.equal(prep.blocoConcluido, true)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND date >= ?').get(user.id, daysFromToday(0)).n, 0, 'nada novo sem confirmar')
+  // Saúde: o próximo bloco sai sozinho ao abrir o app
+  db.prepare("UPDATE preparations SET goal = 'saude' WHERE user_id = ?").run(user.id)
+  prep = (await api('/api/preparations/current', { cookie })).body.preparation
+  assert.equal(prep.blocoConcluido, false)
+  assert.ok(db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND date >= ?').get(user.id, daysFromToday(0)).n > 0)
+  db.close()
+})
