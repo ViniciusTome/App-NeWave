@@ -142,3 +142,39 @@ test('tutorial: abre na 1ª vez; depois de visto (ou pulado), a conta lembra', a
   assert.equal((await api('/api/account/tutorial', { method: 'POST', cookie })).status, 200)
   assert.equal((await api('/api/auth/me', { cookie })).body.user.tutorialSeen, true)
 })
+
+test('administrador (DEC-L45): só pelo email na configuração; vê contagens e suporte, sem dados de saúde; exclui a pedido', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'newave-admin-'))
+  const comAdmin = createApp({ dbPath: join(d, 'test.db'), mailer: { send: async () => {} }, adminEmails: ['chefe@exemplo.com'] })
+  await new Promise((resolve) => comAdmin.server.listen(0, '127.0.0.1', resolve))
+  const url = `http://127.0.0.1:${comAdmin.server.address().port}`
+  const chamar = async (path, { method = 'GET', body, cookie } = {}) => {
+    const r = await fetch(url + path, { method, headers: { ...(body && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) }, body: body ? JSON.stringify(body) : undefined })
+    const text = await r.text()
+    return { status: r.status, body: text ? JSON.parse(text) : null, cookie: r.headers.getSetCookie()[0]?.split(';')[0] }
+  }
+  const entrar = async (name, email) => {
+    await chamar('/api/auth/register', { method: 'POST', body: { name, email, password: 'senha-forte-123', adult: true } })
+    return chamar('/api/auth/login', { method: 'POST', body: { email, password: 'senha-forte-123' } })
+  }
+  const chefe = await entrar('Chefe', 'chefe@exemplo.com')
+  const atleta = await entrar('Atleta Um', 'um@exemplo.com')
+  assert.equal(chefe.body.user.isAdmin, true)
+  assert.equal(atleta.body.user.isAdmin, false)
+  await chamar('/api/support', { method: 'POST', cookie: atleta.cookie, body: { message: 'Quero excluir a minha conta.' } })
+  // O atleta não entra no painel
+  assert.equal((await chamar('/api/admin/resumo', { cookie: atleta.cookie })).status, 403)
+  const resumo = (await chamar('/api/admin/resumo', { cookie: chefe.cookie })).body
+  assert.equal(resumo.atletas, 2)
+  assert.equal(resumo.mensagens, 1)
+  const { atletas } = (await chamar('/api/admin/atletas?busca=um', { cookie: chefe.cookie })).body
+  assert.deepEqual(Object.keys(atletas[0]).sort(), ['createdAt', 'email', 'feitos', 'id', 'name', 'treinos'])
+  assert.equal((await chamar('/api/admin/suporte', { cookie: chefe.cookie })).body.mensagens[0].message, 'Quero excluir a minha conta.')
+  // Excluir a pedido: precisa escrever o email da conta
+  assert.equal((await chamar(`/api/admin/atletas/${atletas[0].id}`, { method: 'DELETE', cookie: chefe.cookie, body: { confirmEmail: 'outro@exemplo.com' } })).status, 400)
+  assert.equal((await chamar(`/api/admin/atletas/${atletas[0].id}`, { method: 'DELETE', cookie: chefe.cookie, body: { confirmEmail: 'um@exemplo.com' } })).status, 200)
+  assert.equal((await chamar('/api/auth/me', { cookie: atleta.cookie })).status, 401)
+  assert.equal((await chamar('/api/admin/resumo', { cookie: chefe.cookie })).body.mensagens, 0)
+  await comAdmin.close()
+  rmSync(d, { recursive: true, force: true })
+})

@@ -1,0 +1,134 @@
+.division {
+    display: flex;
+    justify-content: center;
+}
+
+/* Celular: o menu fica em cima/embaixo e o painel embaixo dele (como as outras páginas) */
+@media screen and (max-width: 768px) {
+    .division {
+        flex-direction: column;
+        justify-content: flex-start;
+    }
+}
+
+.pagina {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 16px 96px;
+    color: #ffffff;
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.titulo {
+    font-size: 26px;
+}
+
+.erro {
+    background: #ffffff;
+    color: #b00020;
+    padding: 8px 12px;
+    border-radius: 8px;
+}
+
+.numeros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.numeros div {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    border-radius: 14px;
+    border: var(--pool-border);
+    background-color: var(--pool-color);
+}
+
+.numeros strong {
+    font-size: 26px;
+}
+
+.numeros span {
+    font-size: 13px;
+    color: #bfe9ff;
+}
+
+.bloco {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    border: var(--pool-border);
+    background-color: var(--pool-color);
+}
+
+.lista {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+}
+
+.lista li {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.quem {
+    font-weight: 700;
+    color: #bfe9ff;
+}
+
+.vazio {
+    color: #bfe9ff;
+    font-size: 14px;
+}
+
+.busca {
+    display: flex;
+    gap: 8px;
+}
+
+.busca input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #7fd1ff;
+}
+
+.busca button,
+.excluir {
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid #7fd1ff;
+    background: #7fd1ff;
+    color: #0b2f57;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.atleta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.excluir {
+    background: transparent;
+    color: #ffb4b4;
+    border-color: #ffb4b4;
+}

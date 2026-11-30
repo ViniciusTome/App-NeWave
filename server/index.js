@@ -58,6 +58,8 @@ const app = createApp({
   // Atrás do proxy da hospedagem (HTTPS): quantos proxies na frente (ex.: TRUST_PROXY=1), para o limite
   // de tentativas pegar o IP real de quem errou (DEC-L35)
   trustProxyHops: Number(process.env.TRUST_PROXY ?? 0),
+  // Administradores (DEC-L45): emails separados por vírgula
+  adminEmails: (process.env.ADMIN_EMAILS ?? '').split(','),
 })
 
 app.server.listen(port, host, () => {

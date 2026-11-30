@@ -154,3 +154,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 > - **Resend:** configurar `RESEND_API_KEY` e `EMAIL_FROM` (ex.: `NeWave <ola@seudominio.com>`, com o domínio verificado no Resend). Sem eles, os emails aparecem no terminal.
 > - **Confirmação de email:** `EMAIL_CONFIRMATION=1` liga. Quem já tem conta com senha recebe o link no próximo login.
 > - **Deep link** dos emails no celular (Universal Links / App Links): na publicação, com o domínio.
+
+> ## Administrador (DEC-L45)
+>
+> O papel é definido só na configuração do servidor: `ADMIN_EMAILS=email1@...,email2@...`. Quem tem esse
+> email vê "Administração" no Perfil. Edição de séries pela tela: depois (até lá, pelos arquivos).

@@ -6,9 +6,12 @@ import { PersonalData } from '../../components/PersonalData'
 import { PlanChanges } from '../../components/PlanChanges'
 import { Profile } from '../../components/Profile'
 import { Support } from '../../components/Support'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth'
 import styles from './profilepage.module.css'
 
 export const ProfilePage = () => {
+    const { user } = useAuth()
 
     return (
         <div className={styles.division}>
@@ -19,6 +22,13 @@ export const ProfilePage = () => {
                     <h2>Perfil</h2>
                     <Profile/>
                 </div>
+                {/* Só o administrador (DEC-L45) vê a entrada do painel */}
+                {user?.isAdmin && (
+                    <div className={styles.container}>
+                        <h2>Administração</h2>
+                        <Link to='/page/admin' className={styles.adminLink}>Abrir o painel do administrador</Link>
+                    </div>
+                )}
                 
                 <div className={styles.container}>
                     <h2>Meu treino</h2>
