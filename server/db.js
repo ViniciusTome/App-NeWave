@@ -348,6 +348,17 @@ export function openDatabase(path) {
     )
   `)
 
+  // Avaliação opcional do bloco pelo atleta (DEC-C71): respostas por estímulo (JSON) e observação
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS period_evaluations (
+      review_id  INTEGER PRIMARY KEY REFERENCES block_reviews(id) ON DELETE CASCADE,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      respostas  TEXT    NOT NULL,
+      observacao TEXT    NOT NULL DEFAULT '',
+      created_at TEXT    NOT NULL
+    )
+  `)
+
   // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
   db.exec(`
     CREATE TABLE IF NOT EXISTS rate_limits (

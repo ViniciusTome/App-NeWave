@@ -6,6 +6,7 @@ import { Input } from '../../components/Input'
 import { Modal } from '../../components/Modal'
 import { TrainingSummary } from '../../components/TrainingSummary'
 import { PastPeriodizations } from '../../components/PastPeriodizations'
+import { AvaliacoesDosBlocos } from '../../components/BlockEvaluation'
 import { Training } from '../../components/Training'
 import { TrainingGlossary } from '../../components/TrainingGlossary'
 import { api } from '../../services/api'
@@ -137,6 +138,9 @@ export const PerformancePage = () => {
                 <div className={styles.EvolutionTimes}>
                     <EvolutionOfTheTimes/>
                 </div>
+                <AvaliacoesDosBlocos className={styles.TestAndTimes}>
+                    <h2 className={styles.SectionName}>Avaliações dos blocos</h2>
+                </AvaliacoesDosBlocos>
                 <PastPeriodizations className={styles.TestAndTimes}>
                     <h2 className={styles.SectionName}>Periodizações anteriores</h2>
                 </PastPeriodizations>

@@ -1494,6 +1494,22 @@ test('avaliação do bloco (DEC-L18 item 6): no fim do bloco o app avalia, ajust
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM block_reviews WHERE user_id = ?').get(user.id).n, 1)
   await api(`/api/block-reviews/${review.id}/seen`, { method: 'POST', cookie })
   assert.equal((await api('/api/preparations/current', { cookie })).body.resumoDoBloco, null)
+  // Avaliação opcional do bloco (DEC-C71): perguntas só dos estímulos que o bloco teve
+  const av = (await api(`/api/block-reviews/${review.id}/evaluation`, { cookie })).body
+  assert.ok(av.perguntas.some((p) => p.id === 'principal'))
+  assert.equal(av.respostas, null)
+  assert.equal((await api(`/api/block-reviews/${review.id}/evaluation`, { method: 'POST', cookie, body: { respostas: { inventado: 'igual' } } })).status, 400)
+  assert.equal((await api(`/api/block-reviews/${review.id}/evaluation`, { method: 'POST', cookie, body: { respostas: { principal: 'dificil' }, observacao: 'cansei' } })).status, 200)
+  assert.deepEqual((await api(`/api/block-reviews/${review.id}/evaluation`, { cookie })).body.respostas, { principal: 'dificil' })
+  // 2 blocos seguidos com "ficou difícil" no mesmo estímulo: ponto de atenção (não muda o treino sozinho)
+  const outro = Number(db.prepare("INSERT INTO block_reviews (user_id, inicio, fim, situacao, dados, created_at) VALUES (?, '2025-01-01', '2025-02-01', 'manteve', '{}', 'x')").run(user.id).lastInsertRowid)
+  db.prepare("INSERT INTO period_evaluations (review_id, user_id, respostas, created_at) VALUES (?, ?, '{\"principal\":\"dificil\"}', 'x')").run(outro, user.id)
+  const lista = (await api('/api/block-reviews', { cookie })).body
+  assert.equal(lista.blocos.length, 2)
+  assert.deepEqual(lista.atencao, ['principal'])
+  // Avaliação de outro atleta: não encontra
+  const outroAtleta = await userFor('outro-bloco')
+  assert.equal((await api(`/api/block-reviews/${review.id}/evaluation`, { cookie: outroAtleta })).status, 404)
   db.close()
 })
 

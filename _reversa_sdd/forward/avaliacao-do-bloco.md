@@ -22,3 +22,11 @@
 - **Ajuste do próximo bloco:** evoluiu +10% na carga; sobrecarga −10%; manteve ou sem dados, igual. A carga continua de onde parou. Na saúde, o mesmo passo no volume da saúde.
 - **Tela:** card "Resumo do bloco" no Início, com o que foi feito e o que muda.
 - **Configuração:** `series/regras.json → avaliacaoDoBloco`.
+
+## Etapa 2 · Avaliação opcional do bloco pelo atleta, DEC-C71 (feita)
+
+- No card "Resumo do bloco", o botão "Avaliar o bloco (opcional)"; nunca bloqueia nada.
+- Perguntas só dos estímulos que o bloco teve (velocidade, série principal, pernada, fôlego, força), com 4 opções: melhorei, igual, ficou difícil, não sei; e uma observação opcional.
+- As respostas complementam os indicadores e **não mudam o treino sozinhas**.
+- No Desempenho, "Avaliações dos blocos": cada bloco com a situação e as respostas (dá para avaliar depois ou editar).
+- Comparação entre blocos: o mesmo estímulo "ficou difícil" em 2 blocos seguidos vira um ponto de atenção ("vale conversar com o treinador ou reavaliar").

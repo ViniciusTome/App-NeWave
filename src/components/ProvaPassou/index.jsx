@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, TRAININGS_CHANGED } from '../../services/api'
 import { todayIso } from '../../utils/format'
 import { ABRIR_GERAR_TREINOS } from '../TrainingButton'
+import { AvaliacaoDoBloco } from '../BlockEvaluation'
 import styles from './provapassou.module.css'
 
 // Depois da prova alvo (DEC-L18 item 2): a semana de recuperação e a Acumulação já estão montadas;
@@ -78,6 +79,7 @@ const data = (iso) => iso.split('-').reverse().slice(0, 2).join('/')
 
 // Resumo do bloco (DEC-L18 item 6): o que o app viu no bloco que terminou e o que muda no próximo
 const ResumoDoBloco = ({ resumo, onFechar }) => {
+    const [avaliando, setAvaliando] = useState(false)
     const s = SITUACOES[resumo.situacao] ?? SITUACOES.manteve
     const ind = resumo.indicadores ?? {}
     const linhas = [
@@ -93,7 +95,11 @@ const ResumoDoBloco = ({ resumo, onFechar }) => {
             {linhas.length > 0 && <p>{linhas.join(' · ')}.</p>}
             {resumo.motivos?.length > 0 && <p>Por quê: {resumo.motivos.map((m) => MOTIVOS[m] ?? m).join('; ')}.</p>}
             <p>{s.proximo}</p>
-            <button type='button' className={styles.botao} onClick={onFechar}>Entendi</button>
+            <div className={styles.botoes}>
+                <button type='button' className={styles.botao} onClick={onFechar}>Entendi</button>
+                <button type='button' className={styles.botaoSecundario} onClick={() => setAvaliando(true)}>Avaliar o bloco (opcional)</button>
+            </div>
+            <AvaliacaoDoBloco reviewId={resumo.id} open={avaliando} onClose={() => setAvaliando(false)} />
         </section>
     )
 }
