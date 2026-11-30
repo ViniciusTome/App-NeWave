@@ -943,6 +943,16 @@ export function strokeMeters(texto, metros, melhorEstilo = null) {
 
 // ---------- Estilo da prova na preparação toda ----------
 
+// Parte dos treinos das outras provas na fase. Acumulação e Transição (usuário, 2026-11-30): quanto
+// mais provas, menor a parte da prova alvo (65% com 1 outra, -10% a cada outra a mais), nunca abaixo
+// de 40%. Sem a regra: 'parte' fixa (65/35, DEC-L15 L15.10 item 6).
+export function parteDasOutrasProvas(cfg, fase, quantas) {
+    const acc = (cfg?.porNumeroDeProvas?.fases ?? []).includes(fase) ? cfg.porNumeroDeProvas : null
+    if (!acc) return cfg?.parte ?? 0
+    const principal = Math.max(acc.minimo, acc.principal - acc.menosPorProva * Math.max(0, quantas - 1))
+    return Math.round((1 - principal) * 100) / 100
+}
+
 // As outras provas do atleta além da principal: as da competição alvo e as importantes
 // (prioridade B), sem repetir e só nos estilos que ele nada (medley: os quatro)
 export function otherRaces(athlete) {
@@ -1441,6 +1451,8 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
         }
         // (2x), (3x), (4x)...: um material diferente em cada série, sem repetir em seguida
         escolha.variation = rotateSetMaterials(rules, parte, escolha.serie, escolha.variation, escolha.intensidades, athlete, random)
+        // Peito com palmar + boia só até 25 m (regra do usuário, 2026-11-30)
+        escolha.variation = peitoSemPalmarEBoia(rules, escolha.serie, escolha.variation, athlete, random)
         // Intervalo entre as séries (Acumulação 1: maior)
         const faixa = intervalRangeFor(rules, parte, escolha.serie, athlete.level)
         const extra = parte === 'principal' ? athlete.intervaloExtra ?? 0 : 0
@@ -1819,6 +1831,83 @@ function comRepeticoesDivididas(serie, variation, intensidades, piscina) {
 // pé de pato vira palmar (ou palmar + pull buoy) em 'chanceDeTirarOPe' das vezes; com mais de
 // uma, pelo menos uma troca. Sem material nenhum e com (2x) ou mais, a última série vai com
 // palmar (sempre fica uma nadando). Material obrigatório e A3 não mudam. Devolve a variação nova ou null.
+// Peito com palmar + boia só em repetições até 25 m (regra do usuário, 2026-11-30). Acima disso:
+// - prova de peito: o peito fica e sai a boia (o palmar sozinho pode);
+// - sem prova de peito: sorteio (50%): o peito fica (sai a boia) ou o palmar + boia ficam (sai o peito);
+// - o peito sai: entra o melhor estilo; se o melhor for o peito, crawl, costas ou borboleta (sem repetir
+//   o estilo vizinho, na mistura). O medley (tem peito) fica com o peito: sai o material.
+export function peitoSemPalmarEBoia(rules, serie, variation, athlete, random = Math.random) {
+    const cfg = rules.peitoComPalmarEBoia
+    if (!cfg || !variation) return variation
+    const maior = describe(serie).maiorDistancia
+    if (maior <= (cfg.ateMetros ?? 25)) return variation
+    const comPB = (m) => Array.isArray(m) && m.includes('palmar') && m.includes('pull_buoy')
+    const listas = [variation.material, ...(variation.series ?? []), ...(variation.porBloco ?? [])]
+    const temMedley = /medley/.test(variation.nado ?? '') || (variation.nados ?? []).includes('medley') ||
+        (variation.porSerie ?? []).flat().includes('medley')
+    if (!(temEstilo(variation, 'peito') || temMedley) || !listas.some(comPB)) return variation
+    let materialOk = true
+    const semOMaterial = () => {
+        // (sem a boia; sem ficar igual à série vizinha: nadando ou com pé de pato)
+        const temPe = (athlete.equipment ?? []).includes('pe_de_pato')
+        const sem = (m, k, todas) => {
+            if (!comPB(m)) return m
+            // (só o par é proibido: sai a boia e o palmar fica)
+            const resto = m.filter((x) => x !== 'pull_buoy')
+            if (!todas) return resto
+            const igual = (a, b) => Array.isArray(b) && a.length === b.length && a.every((x) => b.includes(x))
+            const vizinhas = [todas[k - 1], todas[k + 1]].filter(Boolean)
+            const opcoes = [resto, [], ...(temPe ? [['pe_de_pato']] : []), ['pull_buoy']]
+            const boa = opcoes.find((o) => !vizinhas.some((v) => igual(o, v)))
+            if (!boa) materialOk = false
+            return boa ?? resto
+        }
+        return {
+            ...variation,
+            material: sem(variation.material ?? []),
+            ...(variation.series && { series: variation.series.map((m, k, todas) => sem(m, k, todas)) }),
+            ...(variation.porBloco && { porBloco: variation.porBloco.map((m, k, todas) => sem(m, k, todas)) }),
+        }
+    }
+    const ficaOPeito = (athlete.estilosDaProva ?? []).includes('peito') || temMedley || random() < (cfg.chanceDeFicarOPeito ?? 0.5)
+    if (ficaOPeito) {
+        const v = semOMaterial()
+        // (sem material que não repita a série vizinha e sem prova de peito: sai o peito)
+        if (materialOk || (athlete.estilosDaProva ?? []).includes('peito') || temMedley) return v
+    }
+
+    // Sai o peito: o melhor estilo (se não for o peito) ou crawl, costas ou borboleta, dos que ele nada
+    const nada = new Set(athlete.strokes?.length ? athlete.strokes : ['crawl'])
+    const borboletaCabe = maior <= (rules.borboleta?.maiorRepeticaoNaPrincipal ?? 100)
+    const opcoes = ['crawl', 'costas', 'borboleta'].filter((e) => nada.has(e) && (e !== 'borboleta' || borboletaCabe))
+    const melhor = athlete.bestStroke && athlete.bestStroke !== 'peito' && opcoes.includes(athlete.bestStroke) ? athlete.bestStroke : null
+    // (sem estilo livre para trocar, sem repetir o vizinho: fica o peito e sai o material)
+    let deuCerto = true
+    const trocar = (vizinhos) => {
+        if (melhor && !vizinhos.includes(melhor)) return melhor
+        const livres = opcoes.filter((e) => !vizinhos.includes(e))
+        if (livres.length === 0) {
+            deuCerto = false
+            return 'peito'
+        }
+        return livres[Math.floor(random() * livres.length)]
+    }
+    const naLista = (lista) => {
+        const nova = [...lista]
+        nova.forEach((n, k) => { if (n === 'peito') nova[k] = trocar([nova[k - 1], lista[k + 1]].filter(Boolean)) })
+        return nova
+    }
+    const semPeito = {
+        ...variation,
+        ...(variation.nado === 'peito' && { nado: trocar([]) }),
+        ...(variation.nados && { nados: naLista(variation.nados) }),
+        ...(variation.porSerie && { porSerie: variation.porSerie.map((lista) => (Array.isArray(lista) ? naLista(lista) : lista === 'peito' ? trocar([]) : lista)) }),
+    }
+    if (deuCerto) return semPeito
+    materialOk = true
+    return semOMaterial()
+}
+
 function comMaisBraco(rules, serie, variation, athlete, intensidades = null, random = Math.random) {
     if (['fixo', 'obrigatorio', 'obrigatorio_por_bloco'].includes(variation.padrao) || serie.exigePe) return null
     const tem = new Set(athlete.equipment ?? [])
@@ -1879,9 +1968,9 @@ export function applyFocus(rules, athlete, treino, foco, random = Math.random) {
             nova = { ...m, serie, variation: { ...m.variation, texto: trocarInicio(m.variation.texto) } }
             if (m.variation.textoDaSerie !== undefined) nova.variation.textoDaSerie = trocarInicio(m.variation.textoDaSerie)
         } else if (foco === 'forca') {
-            const variation = comMaisBraco(rules, describe(m.serie), m.variation, athlete, m.intensidades, random)
-            if (!variation) return p
-            nova = { ...m, variation }
+            const comBraco = comMaisBraco(rules, describe(m.serie), m.variation, athlete, m.intensidades, random)
+            if (!comBraco) return p
+            nova = { ...m, variation: peitoSemPalmarEBoia(rules, m.serie, comBraco, athlete, random) }
         } else return p
         montagem[i] = nova
         const { texto, aviso } = renderPart(rules, pronto, nova)
@@ -2524,12 +2613,15 @@ export function generateTrainings({
     // fases de 'outrasProvas' (regra do treinador). Devolve a outra prova do treino, ou null (a principal)
     const outras = especifico ? otherRaces(athlete) : []
     const cfgOutras = especifico?.regras.outrasProvas
-    const contaDasProvas = { principal: 0, outras: outras.map(() => 0) }
+    // (contagem separada por fase: cada fase tem a sua divisão)
+    const contasPorFase = {}
     const escolherProva = (faseDoDia) => {
         if (!outras.length || !cfgOutras || !(cfgOutras.fases ?? []).includes(faseDoDia)) return null
+        const contaDasProvas = (contasPorFase[faseDoDia] ??= { principal: 0, outras: outras.map(() => 0) })
+        const parte = parteDasOutrasProvas(cfgOutras, faseDoDia, outras.length)
         const feitos = contaDasProvas.principal + contaDasProvas.outras.reduce((t, n) => t + n, 0) + 1
-        const faltaPrincipal = (1 - cfgOutras.parte) * feitos - contaDasProvas.principal
-        const faltas = outras.map((_, k) => (cfgOutras.parte / outras.length) * feitos - contaDasProvas.outras[k])
+        const faltaPrincipal = (1 - parte) * feitos - contaDasProvas.principal
+        const faltas = outras.map((_, k) => (parte / outras.length) * feitos - contaDasProvas.outras[k])
         const k = faltas.indexOf(Math.max(...faltas))
         if (faltaPrincipal >= faltas[k]) {
             contaDasProvas.principal++
@@ -2643,9 +2735,9 @@ export function generateTrainings({
         if (testeSemTempo) testeMarcado = true
         if (testeNaTransicao) testeDaPeriodizacao = true
         // Específico: as outras provas (da competição alvo e as importantes) revezam com a principal
-        const provaDoDia = especifico && !testeSemTempo && !testeNaTransicao ? escolherProva(fase) : null
-        // (prova sem meta: sem o ritmo de prova, a principal é a do Geral no estilo dela)
-        const semMeta = provaDoDia && !provaDoDia.metaCentesimos
+        const provaDoDia = especifico && !deSaude && !testeSemTempo && !testeNaTransicao ? escolherProva(fase) : null
+        // (prova sem meta, ou fora das fases do Específico (Acumulação): a principal é a do Geral no estilo dela)
+        const semMeta = provaDoDia && (!provaDoDia.metaCentesimos || !especifico.regras.fases.includes(fase))
         const focoDoDia = semMeta
             ? { categoria: provaDoDia.estilo === 'crawl' ? 'crawl' : 'prova', estilos: provaDoDia.estilo === 'crawl' ? [] : [provaDoDia.estilo] }
             : focoDe[numero - 1]

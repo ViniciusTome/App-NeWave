@@ -93,6 +93,9 @@ export const AthleteSummary = () => {
                             <span className={styles.value}>{levelText(athlete.level)}</span>
                         </div>
                     </div>
+                    {preparation?.active && preparation.tempoCurto && (
+                        <p className={`${styles.modelHint} ${styles.readaptacao}`} role='status'>Tempo curto: a preparação será reduzida.</p>
+                    )}
                     {/* A meta da prova alvo (DEC-L15 L15.10 item 3): compatível, desafiadora ou pouco compatível */}
                     {preparation?.active && preparation.viabilidade && (
                         <p className={`${styles.modelHint} ${preparation.viabilidade.classe === 'pouco_compativel' ? styles.readaptacao : ''}`} role='status'>

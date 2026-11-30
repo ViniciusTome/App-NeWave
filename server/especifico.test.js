@@ -220,6 +220,45 @@ test('Específico na Transição: as outras provas (da competição e importante
   }
 })
 
+test('Acumulação e Transição: as outras provas também têm séries; quanto mais provas, menor a parte da alvo (mínimo 40%)', async () => {
+  const { generateTrainings, parteDasOutrasProvas } = await import('./generator.js')
+  const { loadLibrary } = await import('./series/index.js')
+  const { loadRules } = await import('./series/regras.js')
+  const cfg = loadEspecifico().regras.outrasProvas
+  assert.deepEqual([1, 2, 3, 4, 6].map((n) => parteDasOutrasProvas(cfg, 'acumulacao', n)), [0.35, 0.45, 0.55, 0.6, 0.6])
+  assert.equal(parteDasOutrasProvas(cfg, 'transicao', 4), 0.6)
+  assert.equal(parteDasOutrasProvas(cfg, 'transicao', 1), 0.35)
+  assert.ok(!cfg.fases.includes('realizacao'), 'Realização: só a prova alvo')
+  const rules = loadRules()
+  const library = loadLibrary()
+  const base = {
+    swimmingSince: 'mais_5a', recentBreak: 'nao', continuousDistance: 'mais_2000', strokes: ['crawl', 'costas', 'peito', 'borboleta'],
+    trainingDays: [1, 2, 3, 4, 5], sessionMinutes: 60, poolLength: 25, equipment: ['palmar', 'pe_de_pato'], injuries: '', bestStroke: 'crawl',
+    level: 'avancado', time400: { hundredths: 33000 }, modalidade: 'piscina_25', modelo: 'especifico',
+  }
+  const alvo = { distancia: 200, estilo: 'crawl', metaCentesimos: 13500, modalidade: 'piscina_25' }
+  const outras = [{ distancia: 100, estilo: 'costas', metaCentesimos: 7500 }, { distancia: 100, estilo: 'peito', metaCentesimos: 8500 }, { distancia: 100, estilo: 'borboleta', metaCentesimos: 7500 }]
+  const periodizacao = { inicio: '2026-11-24', fim: '2027-03-15', semProva: false, provas: [], numeroInicial: 1, testeNaTransicao: false }
+  let s = 11
+  const random = () => ((s = (s * 9301 + 49297) % 233280) / 233280)
+  for (const n of [1, 3]) {
+    const treinos = generateTrainings({ rules, library, athlete: { ...base, prova: alvo, provas: [alvo, ...outras.slice(0, n)] }, today: '2026-11-24', random, periodizacao })
+    const parte = parteDasOutrasProvas(cfg, 'acumulacao', n)
+    for (const fase of ['acumulacao', 'transicao']) {
+      const daFase = treinos.filter((t) => t.plano.fase === fase)
+      const n2 = daFase.filter((t) => t.plano.provaDoEspecifico).length
+      assert.ok(Math.abs(n2 - parte * daFase.length) < 1.5, `${fase} ${n}: ${n2} de ${daFase.length}`)
+    }
+    const daOutra = treinos.filter((t) => t.plano.fase === 'acumulacao' && t.plano.provaDoEspecifico)
+    for (const t of daOutra) {
+      const p = t.partes.find((x) => x.parte === 'principal')
+      assert.match(p.titulo, new RegExp(`${t.plano.provaDoEspecifico.distancia} m ${t.plano.provaDoEspecifico.estilo}`))
+      assert.ok(!p.especifico, 'na Acumulação a série é do Geral (sem RP)')
+      assert.doesNotMatch(JSON.stringify(p.intensidades ?? {}), /A3/)
+    }
+  }
+})
+
 test('ritmo de prova (DEC-L15 L15.4 a L15.6, L15.10): só na Realização (50/100 m também na Transição), tiro menor que a prova, volume 2x, descanso pela razão', async () => {
   const { volumeMaximoEmRP } = await import('./especifico/index.js')
   const { regras } = loadEspecifico()

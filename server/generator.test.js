@@ -2016,3 +2016,26 @@ test('dia de saúde (DEC-L12): sem A3 quando amanhã tem treino ou a etapa não 
   assert.ok(comAmanha.length > 5)
   assert.ok(comAmanha.every((t) => t.plano.intensidade !== 'A3'), comAmanha.map((t) => `${t.date} ${t.plano.intensidade}`).join(', '))
 })
+
+test('peito com palmar + boia só até 25 m (palmar sozinho pode); com prova de peito sai a boia; sem prova, sorteio (regra do usuário)', async () => {
+  const { peitoSemPalmarEBoia } = await import('./generator.js')
+  const s100 = { blocos: [{ repeticoes: 4, distancia: 100 }], texto: '4 x 100 m' }
+  const s25 = { blocos: [{ repeticoes: 8, distancia: 25 }], texto: '8 x 25 m' }
+  const pb = { nado: 'peito', material: ['palmar', 'pull_buoy'] }
+  assert.deepEqual(peitoSemPalmarEBoia(rules, s25, pb, {}), pb, 'até 25 m pode')
+  // Sem prova de peito: sorteio (fica o peito sem o material, ou o material com outro estilo)
+  assert.deepEqual(peitoSemPalmarEBoia(rules, s100, pb, {}, () => 0.1).material, ['palmar'], 'sorteio: ficou o peito; sai só a boia')
+  assert.equal(peitoSemPalmarEBoia(rules, s100, pb, { strokes: ['crawl', 'costas', 'peito'], bestStroke: 'costas' }, () => 0.9).nado, 'costas', 'sorteio: ficou o material; entra o melhor estilo')
+  assert.ok(['crawl', 'costas'].includes(peitoSemPalmarEBoia(rules, s100, pb, { strokes: ['crawl', 'costas', 'peito'], bestStroke: 'peito' }, () => 0.9).nado), 'melhor estilo é o peito: outro')
+  const comProva = peitoSemPalmarEBoia(rules, s100, pb, { estilosDaProva: ['peito'] })
+  assert.equal(comProva.nado, 'peito')
+  assert.deepEqual(comProva.material, ['palmar'], 'com prova de peito: sai a boia, o palmar fica')
+  // Nos treinos: nenhuma linha com peito + palmar + boia acima de 25 m
+  for (const extra of [{}, { provas: [{ distancia: 200, estilo: 'peito' }], prova: { distancia: 200, estilo: 'peito' } }]) {
+    const ts = [1, 2, 3, 4].flatMap((seed) => generateTrainings({ rules, library, athlete: { ...avancado, sessionMinutes: 90, bestStroke: 'peito', ...extra }, today: '2026-11-23', random: seeded(seed), periodizacao: { inicio: '2026-11-23', fim: '2027-02-15' } }))
+    for (const t of ts) for (const p of t.partes) {
+      const maior = Math.max(0, ...[...(p.serieTexto ?? '').matchAll(/x (\d+)/g)].map((m) => Number(m[1])))
+      if (maior > 25) assert.ok(!p.texto.split('\n').some((l) => /PALM \+ BOIA/.test(l) && /\bPE\b/.test(l)), p.texto)
+    }
+  }
+})
