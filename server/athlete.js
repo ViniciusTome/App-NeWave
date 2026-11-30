@@ -902,6 +902,32 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   }
   // Intermediário 1 recém-promovido (L20.8 item 3): a preparação atual é a 1ª como Intermediário 1
   // e a anterior foi como iniciante
+  // O teste da preparação já foi feito? E a prova mudou em relação à preparação anterior?
+  const testDoneInPreparation = db.prepare(`
+    SELECT COUNT(*) AS total FROM trainings
+    WHERE preparation_id = ? AND completed_at IS NOT NULL AND parts LIKE '%"parte":"teste"%'
+  `)
+  const previousPreparationEvent = db.prepare(`
+    SELECT p.goal, c.distance, c.stroke, c.events FROM preparations p LEFT JOIN competitions c ON c.id = p.competition_id
+    WHERE p.user_id = ? AND p.id < ? ORDER BY p.id DESC LIMIT 1
+  `)
+  function provaDiferenteDaAnterior(userId, ativa) {
+    if (!ativa?.id) return true
+    const anterior = previousPreparationEvent.get(userId, ativa.id)
+    if (!anterior) return true
+    const principal = (row) => {
+      try {
+        const [e] = row.events ? JSON.parse(row.events) : []
+        return e ? `${e.distance}|${e.stroke}` : row.distance ? `${row.distance}|${row.stroke}` : null
+      } catch {
+        return row.distance ? `${row.distance}|${row.stroke}` : null
+      }
+    }
+    const atual = ativa.competition ? principal({ events: JSON.stringify(ativa.competition.events ?? []), distance: ativa.competition.distance, stroke: ativa.competition.stroke }) : null
+    const antes = principal(anterior)
+    return atual !== antes || (!atual && ativa.goal !== anterior.goal)
+  }
+
   const lastTwoPreparations = db.prepare('SELECT subnivel FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 2')
   const recemPromovido = (userId, level) => {
     if (level.subnivel !== 'intermediario1') return false
@@ -1253,7 +1279,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       : new RegExp(`\\b${regra.excecao.prova}\\b`).test(ativa?.competition?.event ?? ''))
     // O atleta respondeu se quer o teste: vale a resposta. Sem resposta: a regra (a partir da geração)
     const escolheu = ativa?.withTest ?? null
-    const testeNaTransicao = Boolean(regra && time400 && !provaDe400 && (escolheu === null ? geracao >= aPartirDe : escolheu))
+    // Teste (DEC-L16 + usuário, 2026-11-30): só se a prova for diferente da preparação anterior E o atleta
+    // quiser; e nunca de novo se o teste desta preparação já foi feito (refazer os treinos não marca outro)
+    const testeJaFeito = ativa?.id ? testDoneInPreparation.get(ativa.id).total > 0 : false
+    const testeNaTransicao = Boolean(regra && time400 && !provaDe400 && !testeJaFeito && provaDiferenteDaAnterior(userId, ativa) &&
+      (escolheu === null ? geracao >= aPartirDe : escolheu))
 
     let seriesAnteriores = []
     try {
@@ -1433,6 +1463,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       especifico,
       createdAt: row.created_at,
       replanFrom: row.replan_from ?? null,
+      // Menos de 21 dias da preparação até a prova (DEC-L17 item 4): "Tempo curto: a preparação será reduzida."
+      tempoCurto: row.goal === 'competir' && Boolean(competition) && competition.date >= today &&
+        diasEntre(row.created_at.slice(0, 10), competition.date) < (rules?.periodizacao?.tempoCurtoAbaixoDeDias ?? 21),
       // A meta da prova alvo é compatível, desafiadora ou pouco compatível? (DEC-L15 L15.4 e L15.10)
       viabilidade: row.goal === 'competir' && competition && competition.date >= today ? viabilidadeDaMeta(userId, competition, today) : null,
       // Condicionamento: o bloco de 8 semanas terminou (DEC-L18 item 3): nada novo até o atleta confirmar

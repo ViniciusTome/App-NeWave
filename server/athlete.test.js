@@ -520,8 +520,12 @@ test('periodização: com prova alvo, vai até a prova; o teste na Transição d
   assert.ok(datas.at(-1) <= prova && datas.at(-1) > daysFromToday(50), datas.at(-1))
   const temTeste = (res) => res.body.trainings.some((t) => t.partes.some((p) => p.parte === 'teste'))
   assert.equal(temTeste(primeira), false)
-  // 2ª geração: o teste entra no começo da Transição
+  // 2ª geração com a mesma prova: sem teste (usuário, 2026-11-30: só com prova diferente da anterior)
   await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...competition, name: 'Copa 2' } } })
+  assert.equal(temTeste(await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })), false)
+  // Prova diferente: o teste entra no começo da Transição
+  const outraDistancia = competition.distance === 200 ? 100 : 200
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...competition, name: 'Copa 2b', distance: outraDistancia, events: undefined } } })
   assert.equal(temTeste(await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })), true)
   // Prova de 400 m em piscina: o teste é a própria prova
   await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...competition, name: 'Copa 3', distance: 400 } } })
@@ -1526,5 +1530,26 @@ test('trocar a meta da prova (PATCH /api/competitions/:id/goal): a viabilidade e
   assert.equal(prep.viabilidade.classe, 'compativel')
   // Meta absurda: recusada
   assert.equal((await api(`/api/competitions/${prep.competition.id}/goal`, { method: 'PATCH', cookie, body: { goalHundredths: 1000 } })).status, 400)
+  db.close()
+})
+
+test('teste já feito na preparação não volta ao refazer (DEC-L16); "Tempo curto" com menos de 21 dias (DEC-L17)', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['tests', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 36000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25 } })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', withTest: true, competition: { ...sampleCompetition, date: daysFromToday(70) } } })
+  const gerar = async () => (await api('/api/trainings/generate', { method: 'POST', cookie })).body.trainings
+  const temTeste = (ts) => ts.some((t) => t.partes.some((p) => p.parte === 'teste'))
+  assert.equal(temTeste(await gerar()), true)
+  // O atleta fez o teste: refazer os treinos não marca outro
+  db.prepare(`UPDATE trainings SET completed_at = '2026-01-01T00:00:00Z' WHERE user_id = ? AND parts LIKE '%"parte":"teste"%'`).run(user.id)
+  assert.equal(temTeste(await gerar()), false)
+  // Tempo curto: prova daqui a 15 dias
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, name: 'Logo ali', date: daysFromToday(15) } } })
+  assert.equal((await api('/api/preparations/current', { cookie })).body.preparation.tempoCurto, true)
   db.close()
 })
