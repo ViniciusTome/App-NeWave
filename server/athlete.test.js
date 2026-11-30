@@ -993,6 +993,8 @@ test('prova com distância, estilo e meta; o modelo Específico só para quem po
 
   // Trocar o modelo no Perfil: refaz os treinos que ainda não foram feitos
   await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competitionId: criada.body.competition.id } })
+  // (sem escolher o modelo, fica o da preparação atual: DEC-L39 item 2)
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competitionId: criada.body.competition.id, model: 'geral' } })
   const atual = await api('/api/preparations/current', { cookie })
   assert.equal(atual.body.preparation.model, 'geral')
   await api('/api/trainings/generate', { method: 'POST', cookie })
@@ -1236,6 +1238,34 @@ test('+10" (DEC-L20 L20.8): Intermediário 1 recém-promovido ganha no 1º A1; d
   assert.equal(await primeiroA1(), true)
   // Na preparação seguinte (a anterior já como Intermediário 1): sem
   assert.equal(await primeiroA1(), false)
+  db.close()
+})
+
+test('continuar a preparação (DEC-C01, L39): mantém o início, o modelo e o teste; nova recomeça', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  const hoje = daysFromToday(0)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  const nova = (date) => ({ ...sampleCompetition, name: `Prova ${date}`, date, priority: 'C' })
+  const p1 = (await api(`/api/preparations?today=${hoje}`, { method: 'POST', cookie, body: { goal: 'competir', competition: nova(daysFromToday(120)), withTest: false } })).body.preparation
+  // Prova adiada, continuando: a mesma preparação (o mesmo início), com a prova nova
+  const adiada = await api(`/api/preparations?today=${hoje}`, { method: 'POST', cookie, body: { goal: 'competir', competition: nova(daysFromToday(180)), continuar: true } })
+  assert.equal(adiada.status, 201)
+  assert.equal(adiada.body.preparation.id, p1.id)
+  assert.equal(adiada.body.preparation.createdAt, p1.createdAt)
+  assert.equal(adiada.body.preparation.competition.date, daysFromToday(180))
+  assert.equal(adiada.body.preparation.withTest, false, 'o teste fica (DEC-L16)')
+  const ts = (await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })).body.trainings
+  assert.ok(ts.at(-1).date > daysFromToday(170), 'vai até a nova data')
+  assert.ok(db.prepare("SELECT 1 FROM plan_changes WHERE user_id = ? AND motivo = 'Prova alvo trocada'").get(user.id))
+  // Nova: outra preparação
+  const p2 = (await api(`/api/preparations?today=${hoje}`, { method: 'POST', cookie, body: { goal: 'competir', competition: nova(daysFromToday(90)) } })).body.preparation
+  assert.notEqual(p2.id, p1.id)
+  // Sem preparação em andamento: não dá para continuar
+  db.prepare("UPDATE competitions SET date = ? WHERE id = ?").run(daysFromToday(-1), p2.competition.id)
+  assert.equal((await api(`/api/preparations?today=${hoje}`, { method: 'POST', cookie, body: { goal: 'saude', continuar: true } })).status, 409)
   db.close()
 })
 

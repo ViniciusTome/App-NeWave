@@ -531,6 +531,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     INSERT INTO preparations (user_id, goal, competition_id, model, with_test, mix, created_at, subnivel) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const setModel = db.prepare('UPDATE preparations SET model = ? WHERE id = ? AND user_id = ?')
+  const continuePreparation = db.prepare(`
+    UPDATE preparations SET goal = ?, competition_id = ?, model = ?, with_test = ?, mix = ? WHERE id = ? AND user_id = ?
+  `)
 
   // Tempo nos 400 m: o teste registrado tem preferência sobre o tempo informado na anamnese
   function time400Of(userId, profile) {
@@ -1530,7 +1533,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           demoteOtherTargets.run(user.id, null)
         }
 
-        const model = oneOf(MODELOS, body.model ?? 'geral', 'Escolha o modelo de treino: Geral ou Específico da prova.')
+        // Modelo: sem escolher, fica o da preparação atual (DEC-L39 item 2: nunca volta ao Geral sem aviso)
+        const atual = findCurrentPreparation.get(user.id)
+        const model = oneOf(MODELOS, body.model ?? atual?.model ?? 'geral', 'Escolha o modelo de treino: Geral ou Específico da prova.')
         if (model === 'especifico') {
           const pode = podeUsarEspecifico({ goal, competition: competitionId ? publicCompetition(findCompetition.get(competitionId, user.id)) : null, profile: profileOf(user.id) })
           if (!pode.ok) throw new HttpError(400, pode.motivo)
@@ -1539,11 +1544,27 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         if (body.withTest !== undefined && body.withTest !== null && typeof body.withTest !== 'boolean') {
           throw new HttpError(400, 'Responda se quer fazer o teste de 400 m.')
         }
-        // (sem resposta, ex.: "Tornar prova alvo" no calendário: vale a da preparação anterior)
-        const withTest = typeof body.withTest === 'boolean' ? Number(body.withTest) : findCurrentPreparation.get(user.id)?.with_test ?? null
         // Misto: os dias de saúde (dias da semana do treino) ou alternando (ex.: 2 de condicionamento, 1 de saúde)
         const mix = goal === 'misto' ? JSON.stringify(validateMix(body.mix, findProfile.get(user.id))) : null
-        insertPreparation.run(user.id, goal, competitionId, model, withTest, mix, now, profileResponse(user.id).level?.subnivel ?? null)
+        if (body.continuar === true) {
+          // Continuar a preparação atual (DEC-C01, DEC-L39): mantém o início (as fases do A-T-R
+          // seguem de onde estão) e o teste (DEC-L16); só a prova alvo, o modelo e o objetivo
+          // mudam. A periodização é remontada do início até a data nova (prova adiada ou antecipada,
+          // DEC-C02 e C03); os treinos feitos ficam.
+          if (!atual || !preparationResponse(user.id, readToday(req))?.active) {
+            throw new HttpError(409, 'Não há preparação em andamento para continuar. Comece uma nova.')
+          }
+          const withTest = typeof body.withTest === 'boolean' ? Number(body.withTest) : atual.with_test
+          continuePreparation.run(goal, competitionId, model, withTest, mix, atual.id, user.id)
+          if (atual.competition_id !== competitionId) {
+            logChange(user.id, readToday(req), 'Prova alvo trocada', 'a preparação continua de onde está (as fases do A-T-R seguem até a nova data)')
+          }
+        } else {
+          // Nova preparação: recomeça o A-T-R. O teste: a resposta (o "Gerar treinos" pergunta e o
+          // "Tornar prova alvo" manda o teste novo, DEC-L16); sem resposta, vale a da preparação anterior
+          const withTest = typeof body.withTest === 'boolean' ? Number(body.withTest) : atual?.with_test ?? null
+          insertPreparation.run(user.id, goal, competitionId, model, withTest, mix, now, profileResponse(user.id).level?.subnivel ?? null)
+        }
         db.exec('COMMIT')
       } catch (err) {
         db.exec('ROLLBACK')
