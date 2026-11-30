@@ -631,6 +631,12 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Situação (DEC-L41): a nova substitui a ativa; a prova que passou encerra a preparação
   const replaceActivePreparation = db.prepare("UPDATE preparations SET status = 'substituida' WHERE user_id = ? AND status = 'ativa'")
   const closePreparation = db.prepare("UPDATE preparations SET status = 'encerrada' WHERE id = ? AND status = 'ativa'")
+  const setReplanFrom = db.prepare('UPDATE preparations SET replan_from = ? WHERE id = ?')
+  // Dias de Acumulação já feitos na preparação (treinos concluídos em Acumulação: do 1º ao último)
+  const acumulacaoFeita = db.prepare(`
+    SELECT MIN(date) AS de, MAX(date) AS ate FROM trainings
+    WHERE preparation_id = ? AND completed_at IS NOT NULL AND json_extract(plan, '$.fase') = 'acumulacao'
+  `)
   const countOfPreparation = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE preparation_id = ?')
   const findCurrentPreparation = db.prepare(`
     SELECT * FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 1
@@ -941,6 +947,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return fatores
   }
 
+  function acumulacaoJaFeita(preparationId) {
+    const { de, ate } = acumulacaoFeita.get(preparationId) ?? {}
+    return de && ate ? diasEntre(de, ate) + 1 : 0
+  }
+
   function bagagemDe(userId, today) {
     const completas = pastCompetitivePreparations.all(userId, today).filter((p) => {
       const fases = new Set(donePlansOf.all(userId, p.id).map((t) => parsePlan(t.plan)?.fase).filter(Boolean))
@@ -1194,7 +1205,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const desde = [ativa?.createdAt?.slice(0, 10) ?? today, today].sort()[0]
     const semanasDoBloco = (rules.periodizacao?.semanasSemProva ?? 8) * 7
     const blocoDeHoje = ['misto', 'saude'].includes(ativa?.goal) ? maisDias(desde, Math.floor(diasEntre(desde, today) / semanasDoBloco) * semanasDoBloco) : desde
-    const inicio = posProva ? maisDias(posProva, 1) : blocoDeHoje
+    // Prova adiada ou antecipada: a periodização recomeça a contar do dia da troca (DEC-C02, C03)
+    const remontada = ativa?.goal === 'competir' && ativa.replanFrom && ativa.replanFrom <= today ? ativa.replanFrom : null
+    const inicio = posProva ? maisDias(posProva, 1) : remontada ?? blocoDeHoje
     const semanas = rules.periodizacao?.semanasSemProva ?? 8
     const semProva = new Date(`${inicio}T12:00:00Z`)
     semProva.setUTCDate(semProva.getUTCDate() + semanas * 7 - 1)
@@ -1255,7 +1268,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         },
         // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
         subnivel: level.subnivel ?? null,
-        bagagem: bagagemDe(userId, today),
+        // (prova antecipada: o avançado que já fez a 1ª Acumulação pode ir direto à Transição; o
+        // iniciante e o intermediário mantêm a Acumulação, DEC-C03)
+        bagagem: bagagemDe(userId, today) || (remontada && level.level === 'avancado' && acumulacaoJaFeita(ativa.id) >= (rules.periodizacao?.montagem?.primeiraAcumulacaoMinima ?? 21)),
         // Estilos com teste próprio (DEC-L25 + L32): o ritmo do estilo pela tabela de degraus, como
         // fator sobre o crawl; sem teste do estilo, o fator padrão (crawl +30%)
         fatoresDosEstilos: fatoresDosEstilosDe(userId, profile, level, time400),
@@ -1387,6 +1402,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       withTest: row.with_test === null || row.with_test === undefined ? null : row.with_test === 1,
       especifico,
       createdAt: row.created_at,
+      replanFrom: row.replan_from ?? null,
       // Condicionamento: o bloco de 8 semanas terminou (DEC-L18 item 3): nada novo até o atleta confirmar
       blocoConcluido: row.goal === 'condicionamento' && countOfPreparation.get(row.id).total > 0 &&
         countUpcomingGenerated.get(userId, today).total === 0,
@@ -1829,7 +1845,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           const withTest = typeof body.withTest === 'boolean' ? Number(body.withTest) : atual.with_test
           continuePreparation.run(goal, competitionId, model, withTest, mix, atual.id, user.id)
           if (atual.competition_id !== competitionId) {
-            logChange(user.id, readToday(req), 'Prova alvo trocada', 'a preparação continua de onde está (as fases do A-T-R seguem até a nova data)')
+            // Prova adiada ou antecipada (DEC-C02, C03): o que já foi feito fica; o resto é remontado de
+            // hoje até a nova data, contando a Acumulação já feita
+            setReplanFrom.run(readToday(req), atual.id)
+            logChange(user.id, readToday(req), 'Prova alvo trocada', 'a preparação continua: o que já foi feito fica e o resto é remontado até a nova data')
           }
         } else {
           // Nova preparação: recomeça o A-T-R. O teste: a resposta (o "Gerar treinos" pergunta e o
