@@ -232,6 +232,8 @@ export function openDatabase(path) {
   if (!profileColsAgora.includes('readaptation_end_date')) {
     db.exec('ALTER TABLE athlete_profiles ADD COLUMN readaptation_end_date TEXT')
   }
+  // Teste fora do esperado (DEC-L32 item 4): { testId, ativo } enquanto a carga cai pelas notas pesadas
+  if (!profileColsAgora.includes('test_alert')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN test_alert TEXT')
 
   db.exec(`
     -- Adaptações temporárias (DEC-C61, DEC-L31 item 1): ex.: o alívio por faltas, que vale

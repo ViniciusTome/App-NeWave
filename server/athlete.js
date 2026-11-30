@@ -3,7 +3,7 @@
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
 import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
-import { estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
+import { degrauInicial, estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProvas } from './especifico/index.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -430,6 +430,72 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return por
   }
 
+  // Degrau da tabela de percentuais (DEC-L25 itens 5 a 7) e teste fora do esperado (DEC-L32 item 4)
+  const lastRegisteredTestDate = db.prepare(`
+    SELECT MAX(date) AS date FROM tests WHERE user_id = ? AND (origin IS NULL OR origin <> 'anamnese')
+  `)
+  const notesSince = db.prepare(`
+    SELECT difficulty FROM trainings
+    WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL AND date > ? ORDER BY date, id
+  `)
+  const lastNotes = db.prepare(`
+    SELECT difficulty FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL
+    ORDER BY date DESC, id DESC LIMIT ?
+  `)
+  const lastTwoCrawlTests = db.prepare(`
+    SELECT id, distance, time_hundredths FROM tests
+    WHERE user_id = ? AND stroke = 'crawl' AND distance IN (50, 100, 200, 400) AND (origin IS NULL OR origin <> 'anamnese')
+    ORDER BY date DESC, id DESC LIMIT 2
+  `)
+  const findTestAlert = db.prepare('SELECT test_alert FROM athlete_profiles WHERE user_id = ?')
+  const setTestAlert = db.prepare('UPDATE athlete_profiles SET test_alert = ? WHERE user_id = ?')
+  const latestGoal = db.prepare('SELECT goal FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 1')
+  const pesadoDo = (nivel) => rules?.feedback?.pesadoAPartirDe?.[nivel] ?? rules?.feedback?.pesadoAPartirDe?.padrao ?? 8
+
+  // Degrau atual: começa no inicial do nível a cada teste novo (DEC-L25 item 7) e anda um por vez
+  // pelas notas desde então: sobe com 4 seguidos com nota até 6; desce com 3 seguidos pesados
+  // (respostas do usuário, 2026-11-30); entre o piso (0) e o teto (3)
+  function degrauAtualDe(userId, nivel) {
+    const cfg = rules?.ritmos?.mudancaDeDegrau ?? {}
+    const desde = lastRegisteredTestDate.get(userId)?.date ?? '0000-00-00'
+    let degrau = degrauInicial(rules, nivel)
+    let leves = 0
+    let pesados = 0
+    for (const { difficulty } of notesSince.all(userId, desde)) {
+      leves = difficulty <= (cfg.subirComNotaAte ?? 6) ? leves + 1 : 0
+      pesados = difficulty >= pesadoDo(nivel) ? pesados + 1 : 0
+      if (leves >= (cfg.subirComTreinos ?? 4)) { degrau = Math.min(3, degrau + 1); leves = 0 }
+      if (pesados >= (cfg.descerComTreinos ?? 3)) { degrau = Math.max(0, degrau - 1); pesados = 0 }
+    }
+    return degrau
+  }
+
+  // Teste novo de crawl mais lento que o esperado (o estimado pelo teste anterior), além do limite do
+  // objetivo (competição 3,3%; os outros 5%), E as notas já vinham pesadas (2 dos últimos 4): a carga
+  // cai 5% e continua caindo 5% a cada treino pesado, até a nota voltar ao normal. Um teste sozinho
+  // (um dia ruim) não muda nada. Devolve quantos treinos mudaram.
+  function avaliarTeste(userId, today, nivel) {
+    const cfg = rules?.ritmos?.discrepancia
+    if (!cfg) return 0
+    const [novo, anterior] = lastTwoCrawlTests.all(userId)
+    const alerta = parseAlert(findTestAlert.get(userId)?.test_alert)
+    if (!novo || !anterior || alerta?.testId === novo.id) return 0
+    const esperado = estimarDistancia(rules, nivel, anterior.distance, anterior.time_hundredths / 100, novo.distance)
+    const limite = latestGoal.get(userId)?.goal === 'competir' ? cfg.competicao : cfg.outros
+    const maisLento = esperado && novo.time_hundredths / 100 > esperado * (1 + limite)
+    const notas = lastNotes.all(userId, cfg.ultimosTreinos ?? 4).filter((t) => t.difficulty >= pesadoDo(nivel)).length
+    const ativo = Boolean(maisLento && notas >= (cfg.pesadosNecessarios ?? 2))
+    setTestAlert.run(JSON.stringify({ testId: novo.id, ativo, esperado, data: today }), userId)
+    return ativo ? adjustLoad(userId, today, { carga: -1, passo: cfg.passo ?? 0.05 }) : 0
+  }
+  const parseAlert = (txt) => {
+    try {
+      return txt ? JSON.parse(txt) : null
+    } catch {
+      return null
+    }
+  }
+
   const informedTimesOf = (userId) => {
     const porProva = new Map()
     for (const r of latestInformed.all(userId)) porProva.set(`${r.distance}|${r.stroke}`, { distance: r.distance, stroke: r.stroke, hundredths: r.time_hundredths })
@@ -635,7 +701,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const readaptacao = profile ? readaptationState(userId) : null
     const level = calculado && { ...calculado, returning: readaptacao.ativa, readaptacao }
     const parq = profile ? parqState(profile.parq, new Date().toISOString().slice(0, 10)) : null
-    return { profile, time400, trainingTime400, level, tempos, informedTimes: profile ? informedTimesOf(userId) : [], parq }
+    // Degrau atual da tabela de percentuais (DEC-L25)
+    const degrau = level ? degrauAtualDe(userId, level.level) : null
+    return { profile, time400, trainingTime400, level, tempos, degrau, informedTimes: profile ? informedTimesOf(userId) : [], parq }
   }
 
   const countUpcomingGenerated = db.prepare(`
@@ -818,7 +886,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       // (na piscina do treino, como o 400: DEC-L04 item 9)
       const tempos = Object.fromEntries(Object.entries(por[estilo]).map(([d, t]) =>
         [d, forTrainingPool({ hundredths: t.hundredths, poolLength: t.poolLength }, profile.poolLength).hundredths / 100]))
-      const f = fatorDoEstiloPeloTeste(rules, { level: level?.level }, tempos, tabela)
+      const f = fatorDoEstiloPeloTeste(rules, { level: level?.level, degrau: degrauAtualDe(userId, level?.level) }, tempos, tabela)
       if (f) fatores[estilo] = f
     }
     return fatores
@@ -996,14 +1064,14 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Feedback pesado ou fácil (DEC-L31 item 2): muda só a carga dos treinos futuros, com as
   // mesmas séries (a principal fica com mais ou menos repetições). Pesado: os 2 primeiros
   // também ficam sem A3. Devolve quantos treinos mudaram.
-  function adjustLoad(userId, today, { carga, foco = null }) {
+  function adjustLoad(userId, today, { carga, foco = null, passo: passoFixo = null }) {
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
     const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
     const cfg = rules.feedback ?? {}
     const cond = inConditioning(rules, athlete) ? rules.condicionamento : null
     const minimo = cfg.fatorMinimo ?? 0.5
     const maximo = (cond ? cond.fatorMaximo : cfg.fatorMaximo) ?? 1
-    const passo = carga * (cfg.ajusteDaPrincipal ?? 0.1)
+    const passo = carga * (passoFixo ?? cfg.ajusteDaPrincipal ?? 0.1)
     let mudados = 0
     db.exec('BEGIN')
     try {
@@ -1385,8 +1453,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     // Tempo novo (teste de 400 m): reescreve os treinos que ainda não foram feitos com
     // os tempos atuais (cd, ritmo, velocidade). As séries e as intensidades não mudam.
     // Devolve quantos treinos foram atualizados.
-    refreshTrainingTimes(userId, today) {
-      return refreshTimesFor(userId, today)
+    refreshTrainingTimes(userId, today = new Date().toISOString().slice(0, 10)) {
+      const mudados = refreshTimesFor(userId, today)
+      // Teste novo fora do esperado (DEC-L32 item 4)
+      const nivel = profileResponse(userId).level?.level
+      return mudados + (nivel ? avaliarTeste(userId, today, nivel) : 0)
     },
 
     // Faltas (DEC-L30): confere ao abrir o app, ao marcar falta e ao concluir um treino.
@@ -1476,6 +1547,14 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (!profile || !level) return 0
       // (concluiu um treino: a adaptação temporária anda um treino e segue nos próximos)
       applyActiveAdaptations(userId, today)
+      // Teste fora do esperado com notas pesadas: mais 5% a cada treino pesado; nota normal encerra
+      const alerta = parseAlert(findTestAlert.get(userId)?.test_alert)
+      let peloTeste = 0
+      if (alerta?.ativo) {
+        const [ultima] = lastNotes.all(userId, 1)
+        if (ultima && ultima.difficulty >= pesadoDo(level.level)) peloTeste = adjustLoad(userId, today, { carga: -1, passo: rules.ritmos?.discrepancia?.passo ?? 0.05 })
+        else setTestAlert.run(JSON.stringify({ ...alerta, ativo: false, fim: today }), userId)
+      }
       const historico = readHistory(userId)
       const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today), today)
       if (countUpcomingGenerated.get(userId, today).total === 0) return 0
@@ -1487,7 +1566,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         const pace = (athlete.time400?.hundredths ?? 0) / 400 || null
         mudouContinuo = testSeriesDistance(rules, prepareAthlete(rules, athlete), historico, pace)?.distancia !== proximo.serieDeTeste.distancia
       }
-      if (ajuste.carga === 0 && !mudouContinuo) return 0
+      if (ajuste.carga === 0 && !mudouContinuo) return peloTeste
       // Nado contínuo mudou de passo: refaz (como antes). Só o feedback: ajusta a carga, sem novo sorteio
       if (mudouContinuo) {
         const feedback = ajuste.carga < 0 ? ' e feedback pesado em 3 treinos seguidos' : ajuste.carga > 0 ? ' e feedback fácil em 3 treinos seguidos' : ''
