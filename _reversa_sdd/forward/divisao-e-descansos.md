@@ -38,8 +38,8 @@
 | Etapa | Conteúdo | DV |
 |---|---|---|
 | 1 | Pesos novos, troca de 1'30", divisão por metros e principal absorvendo a sobra (R1, R2) | DV-08, DV-09 · feita (PR #45) |
-| 2 | Duas principais (R3) | DV-52 · feita (PR aguardando teste do usuário) |
-| 3 | Descanso do iniciante e do Intermediário 1; tempo estimado igual ao card (R4) | DV-51 |
+| 2 | Duas principais (R3) | DV-52 · feita (PR #46) |
+| 3 | Descanso do iniciante e do Intermediário 1; tempo estimado igual ao card (R4) | DV-51 · feita (PR aguardando teste do usuário) |
 | 4 | Fechamento: estresse e DV marcadas | — |
 
 ## Respostas do usuário (2026-11-30)
@@ -48,3 +48,8 @@
   - Sem histórico: o ritmo de 100 m do teste de 400 + uma folga para descansos, perna, solto e outros estilos.
   - Proposta aprovada: +15%. Na implementação, os treinos que o app monta mostraram **~55%** (1,4 a 1,7 vez o ritmo do 400).
   - Com 15%, a meta de metros das outras partes ficaria alta e apertaria a principal; ficou **55%** (`regras.json → divisao.descansoSemHistorico`).
+
+- **Uma principal só (pedido do usuário, 2026-11-30, fora do Reversa):** nas aulas de duas principais (intermediário e avançado, Elite incluído), um treino com **uma principal só**, com o tempo das duas, para séries mais longas.
+  - Só na **Acumulação**.
+  - A cada **2 semanas**; **3 semanas** para quem treina 1x por semana; **toda semana** para quem treina 4x ou mais.
+  - Configuração em `regras.json → divisao.duasPrincipais.umaSo` (PR #47).

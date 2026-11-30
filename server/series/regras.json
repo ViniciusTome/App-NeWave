@@ -306,7 +306,15 @@
       "_comentario": "DEC-L28: intermediário e avançado em aulas acima de 75 min (as estruturas dos níveis). A maior fica com 50 a 70% do tempo das principais (padrão 2/3 em metade dos treinos, senão sorteado na faixa); o app sorteia qual das duas é a maior. A menor com no mínimo 400 m; abaixo disso, uma principal só com tudo.",
       "maior": [0.5, 0.7],
       "padrao": 0.6667,
-      "minimoDaMenor": 400
+      "minimoDaMenor": 400,
+      "umaSo": {
+        "_comentario": "Regra do usuário (2026-11-30): nas aulas de duas principais, um treino com uma principal só (com o tempo das duas, para séries mais longas). Só na Acumulação; a cada 2 semanas (a cada 3 para quem treina 1x por semana; toda semana para quem treina 4x ou mais por semana).",
+        "fases": ["acumulacao"],
+        "dias": 14,
+        "diasCom1xPorSemana": 21,
+        "aPartirDe": 4,
+        "diasAPartirDe": 7
+      }
     }
   },
   "tempoMorto": {
@@ -372,6 +380,11 @@
     "100": { "divisor": 4, "ajustes": { "A1": [0, 0], "A2": [-2, -2], "A3": [-4, -4] } },
     "200": { "divisor": 2, "ajustes": { "A1": [4, 6], "A2": [0, 0], "A3": [-6, -4] } },
     "400": { "divisor": 1, "ajustes": { "AC": [30, 30] } }
+  },
+  "descansoDoIniciante": {
+    "_comentario": "DEC-L27: iniciante e Intermediário 1 (descansoPorIntensidadePara) descansam pela distância (tabela 'descansos.iniciante', o meio da faixa: 50 m 32\", 100 m 35\", 200 m 50\", 400 m 60\", 800 m 120\"). Só o iniciante soma o acréscimo da intensidade. Os +10\" da Acumulação/readaptação, o mínimo de quem nada até 400 m e a Realização somam por cima. O tempo estimado usa o mesmo descanso do card.",
+    "tabela": "iniciante",
+    "acrescimo": { "A1": 0, "A2": 5, "A3": 10 }
   },
   "descansoPorIntensidadePara": ["iniciante", "intermediarioInicio"],
   "descansos": {
