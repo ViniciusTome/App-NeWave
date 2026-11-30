@@ -60,7 +60,7 @@ function paceFactor(rules, intensidade, athlete) {
 }
 
 // Descanso de uma repetição: o escrito no bloco; senão, para iniciante e recém
-// intermediário, o da intensidade; para os outros, o da tabela por distância.
+// intermediário, a base pela distância (+ a intensidade no iniciante); para os outros, a tabela por distância.
 // Dentro da faixa, o meio (PROVISÓRIO).
 // `soCrawl`: série só de crawl (o avançado tem a tabela de descanso do crawl)
 function blockRest(rules, bloco, athlete, soCrawl = false) {
@@ -68,8 +68,14 @@ function blockRest(rules, bloco, athlete, soCrawl = false) {
     const meio = (f) => (f[0] + f[1]) / 2
     const intensidade = intensityName(rules, bloco.trechos ? bloco.trechos[0].intensidade : bloco.intensidade)
     let descanso
-    if (intensidade && usesIntensityRest(rules, athlete)) descanso = meio(rules.intensidades[intensidade].descanso)
-    else {
+    if (usesIntensityRest(rules, athlete)) {
+        // Iniciante e Intermediário 1 (DEC-L27): base pela distância (tabela do iniciante, o meio da
+        // faixa); o iniciante soma o acréscimo da intensidade (A1 +0, A2 +5", A3 +10")
+        const cfg = rules.descansoDoIniciante ?? {}
+        const { min, max } = restFor(rules, cfg.tabela ?? 'iniciante', bloco.distancia)
+        const acrescimo = athlete.level === 'iniciante' && intensidade ? cfg.acrescimo?.[intensidade] ?? 0 : 0
+        descanso = (min + max) / 2 + acrescimo
+    } else {
         const { min, max } = restFor(rules, athlete.level, bloco.distancia, soCrawl)
         descanso = (min + max) / 2
     }
@@ -1215,6 +1221,19 @@ const especificoDoApp = () => (especificoPadrao ??= loadEspecifico())
 let saudePadrao = null
 const saudeDoApp = () => (saudePadrao ??= loadSaude())
 
+// Tempo da série com as intensidades sorteadas (o descanso do iniciante muda com elas): a série
+// toda ou cada bloco na sua; nas outras formas (por série, por repetição), a média das intensidades
+function segundosComIntensidades(rules, escolha, athlete, pace) {
+    const { serie, variation, intensidades } = escolha
+    const { unidade, valores } = intensidades
+    const com = (f) => estimateSeconds(rules, 'principal', { ...serie, blocos: serie.blocos.map((b, i) => ({ ...b, intensidade: f(i) })) }, variation, athlete, pace)
+    if (unidade === 'serie_toda') return com(() => valores[0])
+    if (unidade === 'bloco' && valores.length === serie.blocos.length) return com((i) => valores[i])
+    const validos = valores.filter((v) => /^A[123]$/.test(v))
+    if (validos.length === 0) return escolha.segundos
+    return validos.reduce((t, v) => t + com(() => v), 0) / validos.length
+}
+
 // Tempo de cada série principal (DEC-L28). Uma: tudo. Duas: a maior com 50 a 70% (padrão 2/3 em
 // metade dos treinos, senão sorteado na faixa), e qual delas é a maior também sai no sorteio; a
 // menor precisa ter `minimoDaMenor` metros (pelo ritmo médio), senão fica uma só
@@ -1359,6 +1378,10 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
             if (sorteio) {
                 escolha.variation = sorteio.variation
                 escolha.intensidades = { tipo: sorteio.tipo, unidade: sorteio.unidade, valores: sorteio.valores }
+                // Iniciante: o descanso depende da intensidade sorteada; o tempo estimado usa o mesmo do card (DEC-L27)
+                if (athlete.level === 'iniciante' && usesIntensityRest(rules, athlete)) {
+                    escolha.segundos = segundosComIntensidades(rules, escolha, doAtleta('principal'), pace)
+                }
             }
         }
     })

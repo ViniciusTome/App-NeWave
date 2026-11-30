@@ -521,9 +521,9 @@ test('saída = tempo da intensidade + descanso, de 5 em 5 segundos', () => {
   assert.equal(saidaFor(rules, avancado, { distancia: 100 }, 'A1', 1.35), 145)
   // 400 com 30 AC: melhor (6'00") + 30" + 1' de descanso = 7'30"
   assert.equal(saidaFor(rules, avancado, { distancia: 400 }, '30 AC'), 450)
-  // Iniciante: descanso pela intensidade (A1 10", A2 15", A3 30")
+  // Iniciante (DEC-L27): base do 100 (35") + A2 5" / A3 10"; A2/A3 nunca abaixo da saída do A1
   const iniciante = { level: 'iniciante', tabela: timeTable(rules, 360), teste400: 360 }
-  assert.deepEqual(['A1', 'A2', 'A3'].map((v) => saidaFor(rules, iniciante, { distancia: 100 }, v)), [100, 105, 115])
+  assert.deepEqual(['A1', 'A2', 'A3'].map((v) => saidaFor(rules, iniciante, { distancia: 100 }, v)), [125, 130, 130])
   // Sem o teste (sem tabela) fica sem saída
   assert.equal(saidaFor(rules, { level: 'avancado' }, { distancia: 100 }, 'A1'), null)
 })
@@ -542,9 +542,9 @@ test('Realização: descansos 30 a 40% maiores (35%), arredondados de 5 em 5', (
   assert.equal(saidaFor(rules, naR, { distancia: 400 }, '30 AC'), 470)
   // NEG/POS nos 100: 25" -> 35"
   assert.equal(saidaFor(rules, naR, { distancia: 100 }, 'NEG') - saidaFor(rules, base, { distancia: 100 }, 'NEG'), 10)
-  // Sem tempos: o descanso escrito também cresce (iniciante A3: 30" -> 40,5 -> 40")
-  assert.equal(descansoFor(rules, { level: 'iniciante' }, { distancia: 100 }, 'A3'), 30)
-  assert.equal(descansoFor(rules, { level: 'iniciante', descansoMaior: realizacao }, { distancia: 100 }, 'A3'), 40)
+  // Sem tempos: o descanso escrito também cresce (iniciante 100 A3: 45" -> 60,75 -> 60")
+  assert.equal(descansoFor(rules, { level: 'iniciante' }, { distancia: 100 }, 'A3'), 45)
+  assert.equal(descansoFor(rules, { level: 'iniciante', descansoMaior: realizacao }, { distancia: 100 }, 'A3'), 60)
   // Velocidade: o avançado nos 25 m (cd 30") descansa mais: cd 35"
   assert.equal(saidaVelocidade(rules, base, { distancia: 25 }), 30)
   assert.equal(saidaVelocidade(rules, naR, { distancia: 25 }), 35)
@@ -591,8 +591,8 @@ test('na acumulação, A2/A3 perto do A1 ficam com a saída do A1; na transiçã
 test('iniciante: a saída do A3 fica no máximo 20" acima da do A1', () => {
   const I = { unidade: 'repeticao', valores: ['A1', 'A2', 'A3'] }
   const iniciante = { level: 'iniciante', tabela: timeTable(rules, 360), teste400: 360 }
-  // 100 m: 1'40" / 1'45" / 1'55" (dentro do limite)
-  assert.deepEqual(saidasDaSerie(rules, iniciante, { blocos: [{ repeticoes: 3, distancia: 100 }] }, I), [100, 105, 115])
+  // 100 m: 2'05" / 2'10" / 2'10" (dentro do limite)
+  assert.deepEqual(saidasDaSerie(rules, iniciante, { blocos: [{ repeticoes: 3, distancia: 100 }] }, I), [125, 130, 130])
   // Teste lento (9'): no 100 o A3 passaria 25" do A1; fica 20" acima
   const lento = { level: 'iniciante', tabela: timeTable(rules, 540), teste400: 540 }
   const [a1, , a3] = saidasDaSerie(rules, lento, { blocos: [{ repeticoes: 3, distancia: 100 }] }, I)
@@ -1890,4 +1890,23 @@ test('duas principais (DEC-L28): a maior com 50 a 70% (sorteando qual), a menor 
   const ts = generateTrainings({ rules, library, athlete: { ...avancado, sessionMinutes: 90 }, today: '2026-11-23', random: seeded(7) }).slice(0, 9)
   assert.ok(ts.every((t) => t.partes.filter((p) => p.parte === 'principal').length >= 1))
   assert.ok(ts.some((t) => { const [a, b] = t.partes.filter((p) => p.parte === 'principal').map((p) => p.metros); return b && a !== b }))
+})
+
+test('descanso do iniciante e do Intermediário 1 (DEC-L27): base pela distância; acréscimo da intensidade só no iniciante', () => {
+  const d = (athlete, distancia, v) => descansoFor(rules, athlete, { distancia }, v)
+  const ini = { level: 'iniciante' }
+  const int1 = { level: 'intermediario', recemIntermediario: true }
+  // 8 x 50 A3 = 32,5 + 10 = 42,5 (card de 5 em 5: 45"); 2 x 200 A3 = 50 + 10 = 60"
+  assert.equal(d(ini, 50, 'A3'), 45)
+  assert.equal(d(ini, 200, 'A3'), 60)
+  assert.equal(d(ini, 200, 'A1'), 50)
+  // Intermediário 1: só a base (8 x 50 A3 = 32,5 -> 35")
+  assert.equal(d(int1, 50, 'A3'), 35)
+  assert.equal(d(int1, 50, 'A1'), 35)
+  // +10" da Acumulação por cima (4 x 100 A1 no 1º A1 = 35 + 10 = 45")
+  assert.equal(d({ ...ini, descansoExtra: 10 }, 100, 'A1'), 45)
+  // O tempo estimado do treino do iniciante usa o mesmo descanso do card: com mais A3, mais tempo
+  const base = { level: 'iniciante', sessionMinutes: 45, trainingDays: [1, 3, 5], poolLength: 25, continuousDistance: '400_800', strokes: ['crawl'], equipment: [], time400: { hundredths: 48000 } }
+  const ts = generateTrainings({ rules, library, athlete: base, today: '2026-11-23', random: seeded(3) })
+  assert.ok(ts.length > 0 && ts.every((t) => t.partes.every((p) => p.minutos >= 0)))
 })

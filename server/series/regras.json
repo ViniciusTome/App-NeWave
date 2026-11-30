@@ -373,6 +373,11 @@
     "200": { "divisor": 2, "ajustes": { "A1": [4, 6], "A2": [0, 0], "A3": [-6, -4] } },
     "400": { "divisor": 1, "ajustes": { "AC": [30, 30] } }
   },
+  "descansoDoIniciante": {
+    "_comentario": "DEC-L27: iniciante e Intermediário 1 (descansoPorIntensidadePara) descansam pela distância (tabela 'descansos.iniciante', o meio da faixa: 50 m 32\", 100 m 35\", 200 m 50\", 400 m 60\", 800 m 120\"). Só o iniciante soma o acréscimo da intensidade. Os +10\" da Acumulação/readaptação, o mínimo de quem nada até 400 m e a Realização somam por cima. O tempo estimado usa o mesmo descanso do card.",
+    "tabela": "iniciante",
+    "acrescimo": { "A1": 0, "A2": 5, "A3": 10 }
+  },
   "descansoPorIntensidadePara": ["iniciante", "intermediarioInicio"],
   "descansos": {
     "iniciante": { "50": [25, 40], "100": [30, 40], "200": [40, 60], "400": [60, 60], "800": [120, 120] },
