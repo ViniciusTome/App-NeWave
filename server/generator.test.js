@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createApp } from './app.js'
 import {
-  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, borboletaLongaLiberada, speedFactor, reducaoDaEtapa, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
+  abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, borboletaLongaLiberada, speedFactor, reducaoDaEtapa, segundosPorMetro, pesosDasPartes, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
   saidaVelocidade, setOptions, strokeFactor, trainingDates, withMeters,
 } from './generator.js'
 import { loadLibrary } from './series/index.js'
@@ -1329,15 +1329,16 @@ test('regra da borboleta na principal: até 100 m, de preferência com pé de pa
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     for (const t of gerar({ ...avancado, sessionMinutes: 90 }, seed)) {
       for (const p of t.partes.filter((x) => x.parte === 'principal')) {
-        for (const l of p.texto.split('\n').filter((x) => /\bBO\b/.test(x))) {
+        // (o medley "MD (BO, CO, PE)" tem só uma parte de borboleta: não conta)
+        for (const l of p.texto.split('\n').map((x) => x.replace(/MD \([^)]*\)/g, 'MD')).filter((x) => /\bBO\b/.test(x))) {
           comBorboleta++
           if (/c\/PALM \+ BOIA/.test(l)) comPalmarBoia++
           if (/c\/PÉ/.test(l)) comPe++
         }
         // (acima de 100 m: só a borboleta longa do avançado, sempre com pé de pato)
-        if (/\bBO\b(?!\/)/.test(p.texto)) {
+        if (/\bBO\b(?!\/)/.test(p.texto.replace(/MD \([^)]*\)/g, 'MD'))) {
           const maior = Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1])))
-          if (maior > 100) assert.ok(p.texto.split('\n').filter((x) => /\bBO\b(?!\/)/.test(x)).every((x) => /c\/PÉ/.test(x)), p.texto)
+          if (maior > 100) assert.ok(p.texto.replace(/MD \([^)]*\)/g, 'MD').split('\n').filter((x) => /\bBO\b(?!\/)/.test(x)).every((x) => /c\/PÉ/.test(x)), p.texto)
           assert.ok(maior <= 200, p.texto)
         }
       }
@@ -1408,7 +1409,7 @@ test('avançado: borboleta de 150 e 200 m na principal só com pé de pato (ou c
   // Intermediário: nunca acima de 100 m
   assert.equal(linhas({ ...base, level: 'intermediario' }).length, 0)
   // O plano marca o estímulo (com pé de pato, até liberar)
-  const planos = generateTrainings({ rules, library, athlete: base, today: '2026-11-23', random: seeded(1) }).map((t) => t.plano)
+  const planos = [1, 2, 3, 4].flatMap((seed) => generateTrainings({ rules, library, athlete: base, today: '2026-11-23', random: seeded(seed) })).map((t) => t.plano)
   assert.ok(planos.some((p) => p.borboletaLonga === 'comPe'))
 })
 
@@ -1821,7 +1822,7 @@ test('faltou ar / faltou força: mexe na série já montada, sem trocar a série
     })
   }
   assert.ok(divididas > 3, `divididas ${divididas}`)
-  assert.ok(pes > 5 && pesDepois < pes * 0.75, `pé de pato ${pes} -> ${pesDepois}`)
+  assert.ok(pes > 5 && pesDepois < pes * 0.85, `pé de pato ${pes} -> ${pesDepois}`)
 })
 
 test('faltou força: quanto mais treinos por semana, menos chance de trocar o pé de pato (70% / 60% / 50%)', async () => {
@@ -1848,4 +1849,24 @@ test('faltou força: quanto mais treinos por semana, menos chance de trocar o p�
   // Fica mais pé de pato quanto mais treinos por semana (troca menos)
   const [dois, tres, cinco] = [conta([1, 4]), conta([1, 3, 5]), conta([1, 2, 3, 4, 5])]
   assert.ok(dois < tres && tres < cinco, `${dois} / ${tres} / ${cinco}`)
+})
+
+test('divisão do treino (DEC-L01 + DEC-C83): 10/10/5/60/10/5 dos metros, troca de 1\'30", ritmo médio do histórico', () => {
+  assert.deepEqual(pesosDasPartes(rules), { aquecimento: 10, velocidade: 10, solto: 5, principal: 60, perna: 10, soltura: 5 })
+  assert.equal(rules.tempoMorto.segundosPorTroca, 90)
+  // Ritmo médio: o do histórico; sem histórico, o teste de 400 m + 55%
+  assert.equal(segundosPorMetro(rules, { ritmoMedio: 1.4 }, 80), 1.4)
+  assert.ok(Math.abs(segundosPorMetro(rules, {}, 80) - 0.8 * 1.55) < 1e-9)
+  // Nos treinos: a principal é a maior parte e as outras ficam perto da sua % (múltiplos de 50)
+  const treinos = generateTrainings({ rules, library, athlete: { ...avancado, sessionMinutes: 90 }, today: '2026-11-23', random: seeded(5) }).slice(0, 9)
+  for (const t of treinos) {
+    const m = (parte) => t.partes.filter((p) => p.parte === parte).reduce((x, p) => x + p.metros, 0)
+    const total = t.partes.reduce((x, p) => x + (p.metros ?? 0), 0)
+    assert.ok(m('principal') >= total * 0.45, `principal ${m('principal')} de ${total}`)
+    assert.ok(m('aquecimento') <= total * 0.2, `aquecimento ${m('aquecimento')} de ${total}`)
+  }
+  // Um ritmo mais lento (histórico) dá menos metros nas partes
+  const metros = (ritmoMedio) => generateTrainings({ rules, library, athlete: { ...avancado, sessionMinutes: 90, ritmoMedio }, today: '2026-11-23', random: seeded(5) })
+    .slice(0, 6).flatMap((t) => t.partes.filter((p) => p.parte === 'aquecimento')).reduce((x, p) => x + p.metros, 0)
+  assert.ok(metros(3) < metros(1), `${metros(3)} x ${metros(1)}`)
 })

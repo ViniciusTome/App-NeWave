@@ -454,6 +454,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     SELECT id, parts, plan FROM trainings
     WHERE user_id = ? AND completed_at IS NULL AND date >= ? AND parts IS NOT NULL AND plan IS NOT NULL
   `)
+  // Ritmo médio do atleta (DEC-C83): os últimos treinos concluídos
+  const recentCompletedParts = db.prepare(`
+    SELECT parts FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND parts IS NOT NULL
+    ORDER BY date DESC, id DESC LIMIT ?`)
   const findTrainingRow = db.prepare('SELECT id, date, title, parts, plan, completed_at FROM trainings WHERE id = ? AND user_id = ?')
   const trainingNear = db.prepare(`
     SELECT parts FROM trainings WHERE user_id = ? AND parts IS NOT NULL AND date < ? ORDER BY date DESC, id DESC LIMIT 1
@@ -760,6 +764,21 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     WHERE p.user_id = ? AND p.goal = 'competir' AND c.date < ? ORDER BY c.date
   `)
   const donePlansOf = db.prepare('SELECT plan, difficulty FROM trainings WHERE user_id = ? AND preparation_id = ? AND completed_at IS NOT NULL')
+  // Segundos por metro (com descansos) dos últimos treinos concluídos: metros ÷ tempo estimado
+  // de cada parte nadada (sem a hidratação). Sem histórico: null (o gerador usa o teste de 400 m)
+  function ritmoMedioDe(userId, rules) {
+    let metros = 0
+    let segundos = 0
+    for (const { parts } of recentCompletedParts.all(userId, rules.divisao?.treinosParaORitmo ?? 5)) {
+      for (const p of JSON.parse(parts)) {
+        if (p.parte === 'hidratacao' || !(p.metros > 0) || !(p.minutos > 0)) continue
+        metros += p.metros
+        segundos += p.minutos * 60
+      }
+    }
+    return metros > 0 ? segundos / metros : null
+  }
+
   function bagagemDe(userId, today) {
     const completas = pastCompetitivePreparations.all(userId, today).filter((p) => {
       const fases = new Set(donePlansOf.all(userId, p.id).map((t) => parsePlan(t.plan)?.fase).filter(Boolean))
@@ -1062,6 +1081,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
         subnivel: level.subnivel ?? null,
         bagagem: bagagemDe(userId, today),
+        // Ritmo médio com descansos (segundos por metro) para dividir o treino em metros (DEC-C83)
+        ritmoMedio: ritmoMedioDe(userId, rules),
         // Avançado começando agora (1ª periodização no app) com algum "sim" no PAR-Q: velocidade
         // aos poucos a partir do início da preparação (DEC-L37 item 4)
         velocidadeAosPoucos: level.level === 'avancado' && profile.parq?.sim && countPreparations.get(userId).total <= 1 && ativa

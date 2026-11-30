@@ -37,13 +37,14 @@
 
 | Etapa | Conteúdo | DV |
 |---|---|---|
-| 1 | Pesos novos, troca de 1'30", divisão por metros e principal absorvendo a sobra (R1, R2) | DV-08, DV-09 |
+| 1 | Pesos novos, troca de 1'30", divisão por metros e principal absorvendo a sobra (R1, R2) | DV-08, DV-09 · feita (PR aguardando teste do usuário) |
 | 2 | Duas principais (R3) | DV-52 |
 | 3 | Descanso do iniciante e do Intermediário 1; tempo estimado igual ao card (R4) | DV-51 |
 | 4 | Fechamento: estresse e DV marcadas | — |
 
-## Pergunta ao usuário
+## Respostas do usuário (2026-11-30)
 
-1. **Ritmo médio do aluno (R1):** proposta:
-   - o ritmo médio dos últimos treinos concluídos (metros ÷ tempo estimado);
-   - sem histórico, o ritmo de 100 m do teste de 400 (400 ÷ 4) + 15% de descanso.
+- **Ritmo médio do aluno (R1):** o ritmo médio dos últimos 5 treinos concluídos (metros ÷ tempo estimado de cada parte).
+  - Sem histórico: o ritmo de 100 m do teste de 400 + uma folga para descansos, perna, solto e outros estilos.
+  - Proposta aprovada: +15%. Na implementação, os treinos que o app monta mostraram **~55%** (1,4 a 1,7 vez o ritmo do 400).
+  - Com 15%, a meta de metros das outras partes ficaria alta e apertaria a principal; ficou **55%** (`regras.json → divisao.descansoSemHistorico`).

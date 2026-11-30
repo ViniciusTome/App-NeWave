@@ -29,10 +29,13 @@ const ESFORCO_SOLTO = 60
 const RITMO_PERNA = 1.6 // pernada é bem mais lenta que o nado
 const RITMO_PE_DE_PATO = 0.9 // pé de pato deixa mais rápido
 
-// PROVISÓRIO: parte do tempo de aula (descontadas as pausas) de cada parte do
-// treino. As partes que o treino não tem são ignoradas e o resto é dividido
-// na mesma proporção. Com duas séries principais, cada uma fica com metade.
-const TEMPO_DAS_PARTES = { aquecimento: 15, velocidade: 12, solto: 5, principal: 50, perna: 12, soltura: 6 }
+// Divisão do treino (DEC-L01 + DEC-C83): % dos METROS do treino de cada parte (`regras.json → divisao`).
+// As partes que o treino não tem (ex.: sem velocidade) ficam com a principal, que absorve a sobra.
+const PESOS_PADRAO = { aquecimento: 10, velocidade: 10, solto: 5, principal: 60, perna: 10, soltura: 5 }
+export const pesosDasPartes = (rules) => rules.divisao?.pesos ?? PESOS_PADRAO
+// Segundos por metro do atleta, com descansos: o ritmo médio dos últimos treinos concluídos
+// (`athlete.ritmoMedio`) ou, sem histórico, o ritmo do teste de 400 m + 55% (descansos, perna, solto e estilos)
+export const segundosPorMetro = (rules, athlete, pace) => athlete.ritmoMedio ?? (pace / 100) * (1 + (rules.divisao?.descansoSemHistorico ?? 0.55))
 
 const DIAS_PADRAO = 14 // PROVISÓRIO: gera duas semanas de treinos
 
@@ -360,7 +363,9 @@ function returnStrokeLimits(rules, serie, variations) {
     // (a borboleta longa com pé de pato: o material é obrigado na hora de escolher, chooseMaterial)
     const { borboletaComPe, ...porEstilo } = limites
     const maior = (v, estilo) => (estilo === 'borboleta' && borboletaComPe ? borboletaComPe : porEstilo[estilo])
-    return variations.filter((v) => Object.keys(porEstilo).every((estilo) => !temEstilo(v, estilo) || serie.maiorDistancia <= maior(v, estilo)))
+    // Medley (inteiro ou "MD (BO, CO, PE)"): a repetição toda conta para cada estilo dele
+    const temMedley = (v) => /medley/.test(v.nado ?? '') || v.nados?.includes('medley') || v.porSerie?.flat().includes('medley')
+    return variations.filter((v) => Object.keys(porEstilo).every((estilo) => !(temEstilo(v, estilo) || temMedley(v)) || serie.maiorDistancia <= maior(v, estilo)))
 }
 // Borboleta de 150/200 m do avançado já pode vir sem pé de pato? (regras do usuário, 2026-11-29)
 // Libera com nota até 6 em 2 treinos seguidos desse estímulo (com pé de pato). Liberada: se a
@@ -1090,10 +1095,14 @@ export function setOptions(rules, parte, serie, level, sessionMinutes = null) {
     return opcoes
 }
 
-function pickAmong({ rules, library, parte, budget, athlete, pace, random, recentes, primeiraPrincipal, semAlternar = false, focoDeEstilo = null }, evitar) {
+function pickAmong({ rules, library, parte, budget, alvo = null, athlete, pace, random, recentes, primeiraPrincipal, semAlternar = false, focoDeEstilo = null }, evitar) {
     const candidatas = []
     // Passar do tempo é pior que ficar um pouco abaixo (a aula tem hora para acabar)
     const foraDoTempo = (segundos) => (segundos > budget ? 1.5 : 1) * Math.abs(segundos - budget)
+    // Partes com meta em metros (DEC-C83): a distância da meta, contada em segundos pelo ritmo médio
+    const foraDaMeta = (serie, segundos) => (alvo
+        ? (metrosDaSerie(serie) > alvo.metros ? 1.5 : 1) * Math.abs(metrosDaSerie(serie) - alvo.metros) * alvo.porMetro
+        : foraDoTempo(segundos))
     for (const daBiblioteca of library[parte] ?? []) {
         const original = adaptToDistance(rules, daBiblioteca, athlete)
         if (!original || !seriesFits(original, athlete)) continue
@@ -1109,7 +1118,7 @@ function pickAmong({ rules, library, parte, budget, athlete, pace, random, recen
             .filter((s) => !evitar?.has(`texto:${s.texto}`) && s.texto !== primeiraPrincipal?.serie.texto)
         if (opcoes.length === 0) continue
         const serie = opcoes.length === 1 ? opcoes[0] : opcoes
-            .map((s) => ({ s, fora: foraDoTempo(estimateSeconds(rules, parte, s, { material: [] }, athlete, pace)) }))
+            .map((s) => ({ s, fora: foraDaMeta(s, estimateSeconds(rules, parte, s, { material: [] }, athlete, pace)) }))
             .reduce((melhor, o) => (o.fora < melhor.fora ? o : melhor)).s
         // Série adaptada com os 75 m: só com pé de pato
         const serve = (v) => variationFits(v, athlete) && (!serie.exigePe || v.material.includes('pe_de_pato'))
@@ -1151,7 +1160,7 @@ function pickAmong({ rules, library, parte, budget, athlete, pace, random, recen
         (pernaDePeito && c.variations.some(semPe) ? (rules.estiloDaProva?.perna?.bonusSemPeDePato ?? 0) : 0)
     // (o solto e a soltura podem repetir: lá, só o tempo conta)
     const variar = (rules.naoRepetirNoTreinoSeguinte?.partes ?? []).includes(parte)
-    const distancia = (c) => foraDoTempo(c.segundos) - bonus(c) + (variar ? 60 * (recentes.vezes(c.serie.id) +
+    const distancia = (c) => foraDaMeta(c.serie, c.segundos) - bonus(c) + (variar ? 60 * (recentes.vezes(c.serie.id) +
         recentes.vezes(`texto:${c.serie.texto}`) + (c.serie.familia ? recentes.vezes(`familia:${c.serie.familia}`) : 0)) : 0)
     // Sorteia só entre as que ficam perto da melhor (até 1 min ou 15% do tempo da parte a mais)
     const ordenadas = candidatas.sort((a, b) => distancia(a) - distancia(b))
@@ -1210,7 +1219,7 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     // (avançado com "sim" no PAR-Q na 1ª periodização: velocidade aos poucos, `athlete.fatorDaVelocidade`)
     const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve) || athlete.fatorDaVelocidade === 0
     let estrutura = partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => !leve || p !== 'velocidade')
-    const pesoDa = (p) => (TEMPO_DAS_PARTES[p] ?? 0) * (p === 'velocidade' ? athlete.fatorDaVelocidade ?? 1 : 1)
+    const pesoDa = (p) => (pesosDasPartes(rules)[p] ?? 0) * (p === 'velocidade' ? athlete.fatorDaVelocidade ?? 1 : 1)
     // Com o nado contínuo (série de teste), ele fica no lugar da 2ª série principal
     if (athlete.serieDeTeste) {
         const primeira = estrutura.indexOf('principal')
@@ -1220,7 +1229,10 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     // Tempo morto: a troca de uma parte para a outra (1' cada; a hidratação já é parada)
     const trocas = Math.max(0, estrutura.filter((p) => !pauseOf(rules, p)).length - 1 + (athlete.serieDeTeste ? 1 : 0))
     const segundosLivres = (athlete.sessionMinutes - pausas.reduce((s, p) => s + p.minutos, 0)) * 60 - trocas * tempoMorto(rules)
-    const somaPesos = estrutura.filter((p) => !pauseOf(rules, p)).reduce((s, p) => s + pesoDa(p), 0)
+    // Metros do treino = tempo de nado ÷ ritmo médio; cada parte com a sua % (múltiplos de 50 m)
+    const porMetro = segundosPorMetro(rules, athlete, pace)
+    const metrosDoTreino = segundosLivres / porMetro
+    const multiplo = rules.divisao?.multiplo ?? 50
     const principais = estrutura.filter((p) => p === 'principal').length
 
     const escolhas = new Map() // posição na estrutura -> escolha
@@ -1231,11 +1243,11 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     // Triatlo e maratona aquática: o aquecimento e a velocidade também são de crawl
     const soCrawl = NO_CRAWL.includes(athlete.modalidade) ? { ...athlete, strokes: ['crawl'], bestStroke: null } : athlete
     const doAtleta = (parte) => (parte === 'principal' ? daPrincipal : ['aquecimento', 'velocidade'].includes(parte) ? soCrawl : athlete)
-    const escolher = (i, budget, primeiraPrincipal = null) => {
+    const escolher = (i, budget, primeiraPrincipal = null, alvo = null) => {
         const parte = estrutura[i]
         // Prova num estilo: a 1ª série principal segue o foco do treino (prova, crawl ou outros)
         const focoDeEstilo = parte === 'principal' && !primeiraPrincipal ? focoDoEstilo : null
-        const escolha = pickForPart({ rules, library, parte, budget, athlete: doAtleta(parte), pace, random, recentes, primeiraPrincipal, bloqueadas, focoDeEstilo })
+        const escolha = pickForPart({ rules, library, parte, budget, alvo, athlete: doAtleta(parte), pace, random, recentes, primeiraPrincipal, bloqueadas, focoDeEstilo })
         if (escolha) {
             escolhas.set(i, escolha)
             recentes.add(escolha.serie.id)
@@ -1252,20 +1264,19 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     // Volume da etapa no treino todo (DEC-L02 + DEC-C84): a redução sai 50% da principal, 25% da
     // perna, 12,5% da velocidade e 12,5% do aquecimento ou da soltura (alternando); o solto não reduz
     const reducao = reducaoDaEtapa(rules, estrutura, segundosLivres * Math.max(0, 1 - volumeDaEtapa), numero)
-    // 1º as partes que não são a principal, cada uma com a sua parte do tempo
+    // 1º as partes que não são a principal, cada uma com a sua % dos metros
     let usado = 0
     estrutura.forEach((parte, i) => {
         if (parte === 'principal' || pauseOf(rules, parte)) return
-        const budget = Math.max(0, (segundosLivres * pesoDa(parte)) / somaPesos - (reducao[parte] ?? 0))
-        const escolha = escolher(i, budget)
-        // Com a redução da etapa, a série menor ainda pode passar do tempo (ex.: perna de 400 m):
+        const metros = Math.max(0, Math.round(((metrosDoTreino * pesoDa(parte)) / 100 - (reducao[parte] ?? 0) / porMetro) / multiplo) * multiplo)
+        const escolha = escolher(i, metros * porMetro, null, { metros, porMetro })
+        // Com a redução da etapa, a série menor ainda pode passar da meta (ex.: perna de 400 m):
         // ela perde repetições até chegar perto, em múltiplos de 50 m (DEC-C84)
-        if (escolha && reducao[parte] && escolha.segundos > budget * 1.15 && budget > 0) {
-            const metros = describe(escolha.serie).volume
-            const alvo = Math.max(50, Math.floor((metros * budget) / escolha.segundos / 50) * 50)
-            const menor = alvo < metros ? scaleSeries(escolha.serie, alvo) : null
+        if (escolha && reducao[parte] && metros > 0 && metrosDaSerie(escolha.serie) > metros * 1.15) {
+            const total = metrosDaSerie(escolha.serie)
+            const menor = scaleSeries(escolha.serie, Math.max(50, Math.floor(metros / 50) * 50))
             // (sem virar a mesma série do treino anterior: aí fica a maior)
-            if (menor && describe(menor).volume < metros && !bloqueadas?.has(`texto:${menor.texto}`)) {
+            if (menor && describe(menor).volume < total && !bloqueadas?.has(`texto:${menor.texto}`)) {
                 escolha.serie = { ...menor, volume: describe(menor).volume }
                 escolha.segundos = estimateSeconds(rules, parte, menor, escolha.variation, doAtleta(parte), pace)
             }
