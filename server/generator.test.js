@@ -1983,3 +1983,17 @@ test('AC pela distância (DEC-L26): 50 → 5; 100 → 15, 10, 5; 200 → 20, 15,
   }
   assert.ok(comAC > 0)
 })
+
+test('competir sem data (DEC-C76): Acumulação com 1 treino de Transição a cada 3 semanas; depois da prova: recuperação e Acumulação', () => {
+  const ts = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, semData: true } })
+  const fases = ts.map((t) => t.plano.fase)
+  assert.ok(!fases.includes('realizacao'))
+  const transicoes = ts.filter((t) => t.plano.fase === 'transicao')
+  assert.equal(transicoes.length, 2, transicoes.map((t) => t.date).join(', '))
+  assert.ok(transicoes.every((t) => t.date >= '2026-12-14'))
+  assert.ok(fases.filter((f) => f === 'acumulacao').length > ts.length * 0.8)
+  // Depois da prova (2026-11-22): a 1ª semana de recuperação, o resto Acumulação
+  const pos = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, posProva: '2026-11-22' } })
+  assert.ok(pos.filter((t) => t.date <= '2026-11-29').every((t) => t.plano.etapa === 'recuperacao'))
+  assert.ok(pos.filter((t) => t.date > '2026-11-29').every((t) => t.plano.fase === 'acumulacao'))
+})

@@ -444,6 +444,7 @@ test('3 treinos seguidos pesados deixam os próximos mais leves, com as mesmas s
 
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(join(dir, 'test.db'))
+  const { user: euMesmo } = (await api('/api/auth/me', { cookie })).body
   const proximos = await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })
   assert.equal(JSON.stringify(proximos.body.trainings).includes('esforcoEsperado'), false)
 
@@ -457,14 +458,14 @@ test('3 treinos seguidos pesados deixam os próximos mais leves, com as mesmas s
   // 3º seguido: os próximos ficam mais leves (menos repetições na principal), com as MESMAS séries
   // (DEC-L31 item 2: o feedback não sorteia de novo)
   const antes = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE id = ?').get(t3.id).plan)
-  const seriesAntes = db.prepare('SELECT id, plan FROM trainings WHERE completed_at IS NULL AND plan IS NOT NULL AND date >= ? AND id != ? ORDER BY date')
-    .all(hoje, t3.id).map((r) => [r.id, JSON.parse(r.plan).montagem.map((m) => m?.serie?.id ?? null)])
+  const seriesAntes = db.prepare('SELECT id, plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND plan IS NOT NULL AND date >= ? AND id != ? ORDER BY date')
+    .all(euMesmo.id, hoje, t3.id).map((r) => [r.id, JSON.parse(r.plan).montagem.map((m) => m?.serie?.id ?? null)])
   const terceiro = await api(`/api/trainings/${t3.id}/complete`, { method: 'POST', cookie, body: { difficulty: 10, reason: 'forca' } })
   assert.ok(terceiro.body.reformulados > 0)
   const linha = db.prepare('SELECT difficulty, difficulty_reason FROM trainings WHERE id = ?').get(t3.id)
   assert.deepEqual([linha.difficulty, linha.difficulty_reason], [10, 'forca'])
-  const novos = db.prepare('SELECT plan FROM trainings WHERE completed_at IS NULL AND plan IS NOT NULL AND date >= ? ORDER BY date')
-    .all(hoje).map((r) => JSON.parse(r.plan))
+  const novos = db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND plan IS NOT NULL AND date >= ? ORDER BY date')
+    .all(euMesmo.id, hoje).map((r) => JSON.parse(r.plan))
   assert.ok(novos.length > 0)
   // O próximo começa com menos tempo na principal (depois volta a subir devagar, no condicionamento)
   assert.ok(novos[0].fatorPrincipal < antes.fatorPrincipal, `${novos[0].fatorPrincipal} >= ${antes.fatorPrincipal}`)
@@ -473,11 +474,11 @@ test('3 treinos seguidos pesados deixam os próximos mais leves, com as mesmas s
     assert.equal(p.foco, 'forca')
     assert.ok(['acumulacao', 'transicao', 'recuperacao', 'realizacao'].includes(p.fase))
   }
-  const seriesDepois = db.prepare('SELECT id, plan FROM trainings WHERE completed_at IS NULL AND plan IS NOT NULL AND date >= ? ORDER BY date')
-    .all(hoje).map((r) => [r.id, JSON.parse(r.plan).montagem.map((m) => m?.serie?.id ?? null)])
+  const seriesDepois = db.prepare('SELECT id, plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND plan IS NOT NULL AND date >= ? ORDER BY date')
+    .all(euMesmo.id, hoje).map((r) => [r.id, JSON.parse(r.plan).montagem.map((m) => m?.serie?.id ?? null)])
   assert.deepEqual(seriesDepois, seriesAntes, 'as mesmas séries, nos mesmos treinos')
   // Faltou força nos 3: adaptação temporária nos treinos das próximas 2 semanas (o pé de pato perde a preferência)
-  const { user: eu } = (await api('/api/auth/me', { cookie })).body
+  const { user: eu } = (await api("/api/auth/me", { cookie })).body
   const adaptacao = db.prepare("SELECT tipo, dados, ended_at FROM temporary_adaptations WHERE user_id = ? AND tipo LIKE 'foco_%'").get(eu.id)
   assert.equal(adaptacao.tipo, 'foco_forca')
   assert.equal(adaptacao.ended_at, null)

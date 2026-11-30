@@ -1,0 +1,28 @@
+.aviso {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid #7fd1ff;
+    background: rgba(12, 60, 110, 0.85);
+    color: #ffffff;
+    font-size: 15px;
+}
+
+.titulo {
+    font-weight: 700;
+    font-size: 17px;
+}
+
+.botao {
+    align-self: flex-start;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #7fd1ff;
+    background: #7fd1ff;
+    color: #0b2f57;
+    font-weight: 700;
+    cursor: pointer;
+}

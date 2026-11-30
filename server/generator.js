@@ -2376,6 +2376,24 @@ function standardStages(rules, total, modelo) {
 
 // Etapa de cada dia da periodização, do início ao fim (a prova alvo).
 // Devolve (data) -> { etapa, nome, fase, semanaDaFase } (semana dentro da etapa).
+// Competir sem data e depois da prova alvo: a etapa do dia (ou null para seguir o plano normal).
+// Sem data: o 1º treino de cada janela de 3 semanas (a partir da 2ª janela) é de Transição; o resto,
+// Acumulação. `datas` = os dias de treino que estão sendo montados.
+function etapaSemDataOuPosProva(rules, periodizacao, date, daData, datas) {
+    if (!periodizacao) return null
+    const acumulacao = daData.etapa?.startsWith('acumulacao') ? daData.etapa : 'acumulacao2'
+    if (periodizacao.posProva) {
+        return daysBetween(periodizacao.posProva, date) <= (rules.periodizacao?.posProva?.diasDeRecuperacao ?? 7) ? 'recuperacao' : acumulacao
+    }
+    if (!periodizacao.semData) return null
+    const cfg = rules.periodizacao?.semData ?? {}
+    const intervalo = cfg.transicaoACadaDias ?? 21
+    const janela = (d) => Math.floor(daysBetween(periodizacao.inicio, d) / intervalo)
+    const w = janela(date)
+    const primeiro = datas.find((d) => janela(d) === w)
+    return w >= 1 && primeiro === date ? cfg.etapaDaTransicao ?? 'transicao1' : acumulacao
+}
+
 export function periodPhases(rules, inicio, fim, level = null, treinosPorSemana = null, semProva = false, extra = {}) {
     const total = Math.max(1, daysBetween(inicio, fim) + 1)
     const plano = planStages(rules, total, level, treinosPorSemana, semProva, extra)
@@ -2534,8 +2552,11 @@ export function generateTrainings({
         const numero = (periodizacao?.numeroInicial ?? 1) + i
         // Dia de saúde (objetivo saúde, ou o dia de saúde do objetivo misto): sem fases (fica na Acumulação)
         const deSaude = Boolean(saude) && isHealthDay(athlete, date, numero)
+        // Competir sem data: Acumulação, com 1 treino de Transição a cada 3 semanas (DEC-C76; usuário,
+        // 2026-11-30). Depois da prova: 1 semana de recuperação e Acumulação (DEC-L18 item 2)
+        const etapaEspecial = etapaSemDataOuPosProva(rules, periodizacao, date, daData, datas)
         const etapa = deSaude && daData.etapa ? 'acumulacao2'
-            : condicionamento && (!periodizacao || periodizacao.semProva) && ['transicao', 'realizacao'].includes(daData.fase) ? 'acumulacao2' : daData.etapa
+            : etapaEspecial ?? (condicionamento && (!periodizacao || periodizacao.semProva) && ['transicao', 'realizacao'].includes(daData.fase) ? 'acumulacao2' : daData.etapa)
         const efeitos = rules.periodizacao?.etapas?.[etapa] ?? {}
         const fase = efeitos.fase ?? daData.fase
         const doDia = {
