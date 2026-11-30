@@ -238,8 +238,9 @@ export function createSwimmingRoutes({
     SELECT date, completed_at, missed_at, difficulty, difficulty_reason, parts FROM trainings
     WHERE user_id = ? AND date >= ? AND date <= ?
   `)
+  // (concluído tira a falta: o treino nunca fica concluído e falta juntos, DEC-L43)
   const completeTraining = db.prepare(`
-    UPDATE trainings SET completed_at = ?, difficulty = ?, difficulty_reason = ?, nonstop_ok = ?
+    UPDATE trainings SET completed_at = ?, difficulty = ?, difficulty_reason = ?, nonstop_ok = ?, missed_at = NULL
     WHERE id = ? AND user_id = ? AND completed_at IS NULL
   `)
 

@@ -79,3 +79,23 @@ test('excluir a conta apaga as adaptações, o planejamento original e o registr
   }
   db.close()
 }))
+
+test('travas no banco (DEC-L43): um alvo, treino concluído ou falta, nota 1 a 10, opções válidas; dois treinos no dia podem', () => comBanco((arquivo) => {
+  const db = openDatabase(arquivo)
+  db.exec("INSERT INTO users (name, email, password_hash, created_at) VALUES ('D', 'd@example.com', 'x', '2026-01-01T00:00:00Z')")
+  const user = db.prepare('SELECT id FROM users').get().id
+  const prova = (priority, modality = 'piscina_25') => db.prepare("INSERT INTO competitions (user_id, name, date, modality, event, priority, created_at) VALUES (?, 'P', '2027-01-01', ?, '', ?, '2026-01-01')").run(user, modality, priority)
+  prova('A')
+  assert.throws(() => prova('A'), /UNIQUE/)
+  assert.throws(() => prova('Z'), /prioridade/)
+  assert.throws(() => prova('B', 'lago'), /modalidade/)
+  const treino = (date) => db.prepare("INSERT INTO trainings (user_id, date, created_at) VALUES (?, ?, '2026-01-01')").run(user, date).lastInsertRowid
+  const t = treino('2026-02-01')
+  treino('2026-02-01') // (a dobra: dois no mesmo dia continuam possíveis)
+  db.prepare("UPDATE trainings SET completed_at = '2026-02-01' WHERE id = ?").run(t)
+  assert.throws(() => db.prepare("UPDATE trainings SET missed_at = '2026-02-02' WHERE id = ?").run(t), /falta/)
+  assert.throws(() => db.prepare('UPDATE trainings SET difficulty = 11 WHERE id = ?').run(t), /nota/)
+  assert.throws(() => db.prepare("INSERT INTO preparations (user_id, goal, created_at) VALUES (?, 'nadar', '2026-01-01')").run(user), /objetivo/)
+  assert.throws(() => db.prepare("INSERT INTO tests (user_id, distance, time_hundredths, date, created_at, stroke) VALUES (?, 100, 7000, '2026-01-01', '2026-01-01', 'cachorrinho')").run(user), /estilo/)
+  db.close()
+}))

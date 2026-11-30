@@ -1743,6 +1743,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         if (goal === 'competir') {
           if (body.competition) {
             const c = validateCompetition({ ...body.competition, priority: 'A' })
+            // (um alvo só, travado no banco: o antigo vira B antes de entrar o novo)
+            demoteOtherTargets.run(user.id, null)
             competitionId = Number(
               insertCompetition.run(user.id, c.name, c.date, c.modality, c.event, c.distance, c.stroke, c.goalHundredths, JSON.stringify(c.events), 'A', now).lastInsertRowid,
             )
@@ -1755,8 +1757,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
             if (!isValidCompetitionDate(existing.date)) {
               throw new HttpError(400, 'Essa competição já passou. Escolha outra prova alvo.')
             }
-            setPriority.run('A', competitionId, user.id)
             demoteOtherTargets.run(user.id, competitionId)
+            setPriority.run('A', competitionId, user.id)
           }
         } else if (body.competition || body.competitionId) {
           throw new HttpError(400, 'Sem objetivo de competir, não escolha prova alvo.')
