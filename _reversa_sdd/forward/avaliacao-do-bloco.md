@@ -1,0 +1,24 @@
+# Forward · Avaliação do bloco e da periodização (DEC-L18 item 6, DEC-C07, C08, C71, C111; DV-40)
+
+> Aprovado pelo usuário em 2026-11-30 (as três etapas).
+
+## Como estava (conferido em 2026-11-30)
+
+- A carga do atleta já passava de um bloco para o outro sem zerar.
+- Não havia avaliação no fim do bloco, nem o questionário de fim de periodização (C71), nem o pós-competição (C111).
+
+## Etapa 1 · Avaliação automática no fim do bloco (feita)
+
+- **Quando:** a prova alvo passou, o condicionamento concluiu as 8 semanas ou o bloco do misto/saúde acabou.
+- **Indicadores (DEC-C08):**
+  - todos: presença, notas × esforço esperado, treinos pesados;
+  - iniciante e intermediário: ritmo médio (fim × início do bloco) e testes;
+  - avançado: testes e notas (manter também é bom).
+- **Situação:**
+  - **sobrecarga:** média das notas 1,5 ou mais acima do esperado, 30% ou mais dos treinos pesados, ou presença abaixo de 60%;
+  - **evoluiu:** teste mais rápido, ou ritmo 2% mais rápido (iniciante e intermediário);
+  - **sem dados:** menos de 6 treinos com nota (DEC-C07: não presume evolução);
+  - **manteve:** o resto.
+- **Ajuste do próximo bloco:** evoluiu +10% na carga; sobrecarga −10%; manteve ou sem dados, igual. A carga continua de onde parou. Na saúde, o mesmo passo no volume da saúde.
+- **Tela:** card "Resumo do bloco" no Início, com o que foi feito e o que muda.
+- **Configuração:** `series/regras.json → avaliacaoDoBloco`.

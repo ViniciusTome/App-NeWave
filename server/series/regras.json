@@ -282,6 +282,14 @@
     "aumentoPorTreino": 0.02,
     "fatorMaximo": 1
   },
+  "avaliacaoDoBloco": {
+    "_comentario": "DEC-L18 item 6 + DEC-C07/C08 (usuário, 2026-11-30): no fim de cada bloco de 8 semanas (ou da preparação), o app avalia e ajusta a carga do próximo bloco, sem zerar a progressão. 'ajuste' soma na carga da principal (0,1 = 10%). Sobrecarga: média das notas 'acimaDoEsperado' ou mais acima do esperado, 'partePesada' dos treinos pesados ou presença abaixo de 'presencaMinima'. Evoluiu: teste mais rápido, ou ritmo médio 'ritmoMelhorou' mais rápido (iniciante e intermediário). Menos de 'minimoDeNotas' treinos com nota: sem dados (não presume evolução).",
+    "minimoDeNotas": 6,
+    "sobrecarga": { "acimaDoEsperado": 1.5, "partePesada": 0.3, "presencaMinima": 0.6 },
+    "ritmoMelhorou": 0.02,
+    "testePiorouAcimaDe": 2,
+    "ajuste": { "evoluiu": 0.1, "manteve": 0, "semDados": 0, "sobrecarga": -0.1 }
+  },
   "feedback": {
     "_comentario": "Ao concluir o treino o atleta diz a dificuldade da série principal (1 a 10). A partir de 'perguntarMotivoAPartirDe' (8; avançado 9), pergunta se foi pela respiração ou pela força. O app compara com o esforço esperado (escondido do atleta). Se os últimos 'treinosEmSequencia' treinos seguidos tiveram nota de 'pesadoAPartirDe' ou mais (8; avançado, que já está acostumado, 9) sem o treino ser para isso, os treinos já montados são refeitos com 'ajusteDaPrincipal' a menos de tempo na principal (e sem A3 nos 2 primeiros); se foram 'diferencaParaFacil' ou mais abaixo do esperado, com mais. 1 ou 2 treinos fora do esperado não mudam nada (pode ser o dia do atleta). Respiração: séries de repetições curtas (até 50 m) com mais repetições. Força: mais palmar e palmar + pull buoy.",
     "perguntarMotivoAPartirDe": { "padrao": 8, "avancado": 9 },

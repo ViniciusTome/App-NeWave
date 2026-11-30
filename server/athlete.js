@@ -4,6 +4,7 @@
 import { HttpError, readJson, sendJson } from './http.js'
 import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
 import { degrauInicial, estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
+import { avaliarBloco } from './avaliacaoDoBloco.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProva, validarProvas } from './especifico/index.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -793,6 +794,48 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return plano?.cargaDoAtleta ?? plano?.fatorPrincipal ?? null
   }
 
+  // ---------- Avaliação do bloco (DEC-L18 item 6; DEC-C07, C08) ----------
+  const lastReviewOfPreparation = db.prepare('SELECT * FROM block_reviews WHERE user_id = ? AND preparation_id = ? ORDER BY fim DESC LIMIT 1')
+  const trainingsBetween = db.prepare(`
+    SELECT date, completed_at, missed_at, difficulty, plan, parts FROM trainings
+    WHERE user_id = ? AND date >= ? AND date <= ? AND parts IS NOT NULL ORDER BY date, id
+  `)
+  const lastTrainingOfPreparation = db.prepare('SELECT MAX(date) AS date FROM trainings WHERE preparation_id = ? AND date <= ?')
+  const allTests = db.prepare('SELECT distance, stroke, time_hundredths AS hundredths, date FROM tests WHERE user_id = ? ORDER BY date')
+  const insertReview = db.prepare(`
+    INSERT OR IGNORE INTO block_reviews (user_id, preparation_id, inicio, fim, situacao, ajuste, dados, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  const pendingReview = db.prepare('SELECT * FROM block_reviews WHERE user_id = ? AND aplicada_em IS NULL ORDER BY fim DESC LIMIT 1')
+  const applyReviews = db.prepare('UPDATE block_reviews SET aplicada_em = ? WHERE user_id = ? AND aplicada_em IS NULL')
+  const unseenReview = db.prepare('SELECT * FROM block_reviews WHERE user_id = ? AND vista_em IS NULL ORDER BY fim DESC LIMIT 1')
+  const markReviewSeen = db.prepare('UPDATE block_reviews SET vista_em = ? WHERE id = ? AND user_id = ?')
+
+  // O bloco terminou: avalia do início dele (o dia depois da avaliação anterior da preparação, ou
+  // o começo da preparação) até 'ate' (o último treino do bloco). Uma vez por bloco.
+  function fecharBloco(userId, preparation, ate) {
+    if (!rules || !preparation) return null
+    const anterior = lastReviewOfPreparation.get(userId, preparation.id)
+    const inicio = anterior ? maisDias(anterior.fim, 1) : preparation.createdAt.slice(0, 10)
+    const fim = lastTrainingOfPreparation.get(preparation.id, ate)?.date
+    if (!fim || fim < inicio) return null
+    const treinos = trainingsBetween.all(userId, inicio, fim).map((r) => ({
+      date: r.date, concluido: Boolean(r.completed_at), falta: Boolean(r.missed_at), nota: r.difficulty,
+      esforcoEsperado: parsePlan(r.plan)?.esforcoEsperado ?? null, partes: JSON.parse(r.parts ?? '[]'),
+    }))
+    if (treinos.length === 0) return null
+    const nivel = profileResponse(userId).level?.level ?? null
+    const r = avaliarBloco({ regras: rules, nivel, inicio, fim, treinos, testes: allTests.all(userId) })
+    insertReview.run(userId, preparation.id, inicio, fim, r.situacao, r.ajuste, JSON.stringify({ nivel, objetivo: preparation.goal, ...r }), new Date().toISOString())
+    return r
+  }
+
+  const reviewResponse = (row) => {
+    if (!row) return null
+    const dados = JSON.parse(row.dados)
+    return { id: row.id, inicio: row.inicio, fim: row.fim, situacao: row.situacao, ajuste: row.ajuste, motivos: dados.motivos ?? [], indicadores: dados.indicadores ?? {}, objetivo: dados.objetivo ?? null }
+  }
+
   // ---------- Adaptações temporárias (DEC-C61): o motivo do feedback (faltou ar / faltou força) ----------
   const insertAdaptation = db.prepare(`
     INSERT INTO temporary_adaptations (user_id, tipo, dados, treinos_restantes, origem, created_at) VALUES (?, ?, ?, ?, ?, ?)
@@ -1296,6 +1339,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       rules, library, today, seriesAnteriores,
       historico: readHistory(userId),
       fatorDoProximo: nextFactor(userId, today),
+      // Avaliação do bloco que terminou: o próximo começa um passo acima ou abaixo (DEC-L18 item 6)
+      ajusteDoBloco: pendingReview.get(userId)?.ajuste ?? 0,
       inicioDosTreinos: [firstTrainingDate.get(userId)?.date ?? today, today].sort()[0],
       periodizacao: {
         inicio, fim, testeNaTransicao, numeroInicial: countSince.get(userId, inicio, today).total + 1,
@@ -1385,6 +1430,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           JSON.stringify(t.partes), JSON.stringify(t.plano), preparationId,
         )
       }
+      // (a avaliação do bloco entrou na carga destes treinos)
+      applyReviews.run(now, userId)
       db.exec('COMMIT')
     } catch (err) {
       db.exec('ROLLBACK')
@@ -1843,6 +1890,12 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       // A prova alvo passou e ainda não há treinos depois dela: monta a semana de recuperação e a
       // Acumulação até o atleta escolher (DEC-L18 item 2)
       const prova = preparation?.status === 'encerrada' && preparation.goal === 'competir' ? preparation.competition?.date : null
+      // Fim do bloco (DEC-L18 item 6): a prova alvo passou, o condicionamento concluiu ou o bloco de
+      // 8 semanas do misto/saúde acabou -> avalia e ajusta o próximo
+      const blocoDeSaudeAcabou = ['misto', 'saude'].includes(preparation?.goal) && countOfPreparation.get(preparation.id).total > 0 &&
+        countUpcomingGenerated.get(user.id, today).total === 0
+      if (prova) fecharBloco(user.id, preparation, prova)
+      else if (preparation?.blocoConcluido || blocoDeSaudeAcabou) fecharBloco(user.id, preparation, today)
       if (prova && profileOf(user.id) && countUpcomingGenerated.get(user.id, maisDias(prova, 1)).total === 0) {
         try {
           buildPeriodization(user.id, today, 'A prova alvo passou: semana de recuperação e Acumulação até a próxima escolha')
@@ -1859,7 +1912,14 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           // (sem dados para montar: fica para o próximo "Gerar treinos")
         }
       }
-      sendJson(res, 200, { preparation })
+      sendJson(res, 200, { preparation, resumoDoBloco: reviewResponse(unseenReview.get(user.id)) })
+    },
+
+    // POST /api/block-reviews/:id/seen -> o atleta fechou o resumo do bloco
+    markBlockReviewSeen(req, res, { id }) {
+      const user = requireUser(req)
+      markReviewSeen.run(new Date().toISOString(), parseId(id), user.id)
+      sendJson(res, 200, { ok: true })
     },
 
     // POST /api/preparations

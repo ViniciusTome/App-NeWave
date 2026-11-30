@@ -530,6 +530,7 @@ export function createApp({
     ['POST', '/api/trainings/:id/reschedule-test', athlete.rescheduleTest],
     ['GET', '/api/preparations/history', athlete.getPreparationHistory],
     ['GET', '/api/preparations/current', athlete.getCurrentPreparation],
+    ['POST', '/api/block-reviews/:id/seen', athlete.markBlockReviewSeen],
     ['GET', '/api/plan-changes', athlete.getPlanChanges],
     ['PATCH', '/api/preparations/current', athlete.changeModel],
     ['POST', '/api/preparations', athlete.createPreparation],

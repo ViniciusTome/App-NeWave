@@ -329,6 +329,25 @@ export function openDatabase(path) {
     UPDATE athlete_profiles SET continuous_distance = '200_400' WHERE continuous_distance = '100_400';
   `)
 
+  // Avaliação do bloco (DEC-L18 item 6): uma por bloco que terminou. 'ajuste' entra na carga do
+  // próximo bloco ('aplicada_em' quando entrou); 'vista_em' quando o atleta fechou o resumo.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS block_reviews (
+      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      preparation_id INTEGER REFERENCES preparations(id) ON DELETE SET NULL,
+      inicio         TEXT    NOT NULL,
+      fim            TEXT    NOT NULL,
+      situacao       TEXT    NOT NULL,
+      ajuste         REAL    NOT NULL DEFAULT 0,
+      dados          TEXT    NOT NULL,
+      created_at     TEXT    NOT NULL,
+      aplicada_em    TEXT,
+      vista_em       TEXT,
+      UNIQUE (user_id, fim)
+    )
+  `)
+
   // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
   db.exec(`
     CREATE TABLE IF NOT EXISTS rate_limits (

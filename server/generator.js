@@ -2536,7 +2536,7 @@ function semanaDe(iso) {
 
 export function generateTrainings({
     rules, library, athlete, today, random = Math.random, dias = DIAS_PADRAO, seriesAnteriores = [],
-    inicioDosTreinos = today, historico = [], fatorDoProximo = null, periodizacao = null, semTeste = false,
+    inicioDosTreinos = today, historico = [], fatorDoProximo = null, periodizacao = null, semTeste = false, ajusteDoBloco = 0,
     tecnica = tecnicaDoApp(), especifico = athlete.modelo === 'especifico' ? especificoDoApp() : null,
     saude = ['saude', 'misto'].includes(athlete.objetivo) ? saudeDoApp() : null,
 }) {
@@ -2550,6 +2550,12 @@ export function generateTrainings({
     athlete = prepareAthlete(rules, athlete)
     // Feedback dos últimos treinos: carga, foco (respiração ou força) e o tempo da principal
     const ajuste = feedbackAdjustment(rules, athlete, historico, fatorDoProximo, today)
+    // Avaliação do bloco que terminou (DEC-L18 item 6): o próximo bloco começa com a carga de onde
+    // parou, mais ou menos um passo (evoluiu: +; sobrecarga: −), dentro dos limites
+    if (ajusteDoBloco) {
+        const maximo = inConditioning(rules, athlete) ? rules.condicionamento?.fatorMaximo : rules.feedback?.fatorMaximo
+        ajuste.fatorPrincipal = Math.round(Math.min(maximo ?? 1, Math.max(rules.feedback?.fatorMinimo ?? 0.5, ajuste.fatorPrincipal + ajusteDoBloco)) * 100) / 100
+    }
     // (o motivo do feedback não muda a escolha das séries da periodização: ele vale só pela
     // adaptação temporária, nos próximos treinos feitos. O foco que fica é o da etapa, ex.: Transição 2)
     athlete = { ...athlete, foco: null, borboletaLongaLiberada: borboletaLongaLiberada(rules, athlete, historico) }
@@ -2582,7 +2588,7 @@ export function generateTrainings({
     const volSaude = regrasDaSaude?.volume
     let fatorDeSaude = volSaude
         ? ([...historico].reverse().find((t) => t.plan?.fatorSaude)?.plan.fatorSaude ?? volSaude.fatorInicial - volSaude.aumentoPorTreino) +
-            ajuste.carga * (rules.feedback?.ajusteDaPrincipal ?? 0.1)
+            ajuste.carga * (rules.feedback?.ajusteDaPrincipal ?? 0.1) + ajusteDoBloco
         : 1
     // Teste de 400 m de quem não tem tempo: o primeiro treino depois de 1 mês de treino
     const testeAPartirDe = addDays(inicioDosTreinos, rules.diaDoTeste?.semTemposAposDias ?? 30)
