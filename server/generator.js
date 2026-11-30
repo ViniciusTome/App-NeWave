@@ -943,6 +943,16 @@ export function strokeMeters(texto, metros, melhorEstilo = null) {
 
 // ---------- Estilo da prova na preparação toda ----------
 
+// Parte dos treinos das outras provas na fase. Acumulação (usuário, 2026-11-30): quanto mais provas,
+// menor a parte da prova alvo (65% com 1 outra, -10% a cada outra a mais), nunca abaixo de 40%.
+// Transição: 'parte' fixa (65/35, DEC-L15 L15.10 item 6).
+export function parteDasOutrasProvas(cfg, fase, quantas) {
+    const acc = fase === 'acumulacao' ? cfg?.acumulacao : null
+    if (!acc) return cfg?.parte ?? 0
+    const principal = Math.max(acc.minimo, acc.principal - acc.menosPorProva * Math.max(0, quantas - 1))
+    return Math.round((1 - principal) * 100) / 100
+}
+
 // As outras provas do atleta além da principal: as da competição alvo e as importantes
 // (prioridade B), sem repetir e só nos estilos que ele nada (medley: os quatro)
 export function otherRaces(athlete) {
@@ -2603,12 +2613,15 @@ export function generateTrainings({
     // fases de 'outrasProvas' (regra do treinador). Devolve a outra prova do treino, ou null (a principal)
     const outras = especifico ? otherRaces(athlete) : []
     const cfgOutras = especifico?.regras.outrasProvas
-    const contaDasProvas = { principal: 0, outras: outras.map(() => 0) }
+    // (contagem separada por fase: cada fase tem a sua divisão)
+    const contasPorFase = {}
     const escolherProva = (faseDoDia) => {
         if (!outras.length || !cfgOutras || !(cfgOutras.fases ?? []).includes(faseDoDia)) return null
+        const contaDasProvas = (contasPorFase[faseDoDia] ??= { principal: 0, outras: outras.map(() => 0) })
+        const parte = parteDasOutrasProvas(cfgOutras, faseDoDia, outras.length)
         const feitos = contaDasProvas.principal + contaDasProvas.outras.reduce((t, n) => t + n, 0) + 1
-        const faltaPrincipal = (1 - cfgOutras.parte) * feitos - contaDasProvas.principal
-        const faltas = outras.map((_, k) => (cfgOutras.parte / outras.length) * feitos - contaDasProvas.outras[k])
+        const faltaPrincipal = (1 - parte) * feitos - contaDasProvas.principal
+        const faltas = outras.map((_, k) => (parte / outras.length) * feitos - contaDasProvas.outras[k])
         const k = faltas.indexOf(Math.max(...faltas))
         if (faltaPrincipal >= faltas[k]) {
             contaDasProvas.principal++
@@ -2722,9 +2735,9 @@ export function generateTrainings({
         if (testeSemTempo) testeMarcado = true
         if (testeNaTransicao) testeDaPeriodizacao = true
         // Específico: as outras provas (da competição alvo e as importantes) revezam com a principal
-        const provaDoDia = especifico && !testeSemTempo && !testeNaTransicao ? escolherProva(fase) : null
-        // (prova sem meta: sem o ritmo de prova, a principal é a do Geral no estilo dela)
-        const semMeta = provaDoDia && !provaDoDia.metaCentesimos
+        const provaDoDia = especifico && !deSaude && !testeSemTempo && !testeNaTransicao ? escolherProva(fase) : null
+        // (prova sem meta, ou fora das fases do Específico (Acumulação): a principal é a do Geral no estilo dela)
+        const semMeta = provaDoDia && (!provaDoDia.metaCentesimos || !especifico.regras.fases.includes(fase))
         const focoDoDia = semMeta
             ? { categoria: provaDoDia.estilo === 'crawl' ? 'crawl' : 'prova', estilos: provaDoDia.estilo === 'crawl' ? [] : [provaDoDia.estilo] }
             : focoDe[numero - 1]

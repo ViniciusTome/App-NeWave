@@ -67,6 +67,7 @@
 - **A decidir (2026-11-30):** faixas da viabilidade ajustadas pela evolução do atleta (`docs/PENDENCIAS.md`).
 - **Trocar a meta (pedido do usuário, 2026-11-30):** no Perfil, "Alterar a meta" (PATCH /api/competitions/:id/goal); no Específico, os treinos que faltam são remontados com o RP novo; o histórico de alterações registra.
 - **Etapa 4 (2026-11-30):** dia de saúde sem A3 (etapa, recuperação ou treino no dia seguinte); resistência de velocidade nos 50 m como o treinador escreveu (35 m A3 + 25 m forte; 2 x 15 m A3, com ou sem paraquedas, + 25 m forte), na Transição, contando como A3, com as repetições pelo volume e tempo da principal (4 a 10).
+- **Outras provas na Acumulação (usuário, 2026-11-30):** também revezam com a alvo. Quanto mais provas, menor a parte da alvo: 65% com 1 outra, 55% com 2, 45% com 3, nunca abaixo de 40%. A série é a do Geral no estilo da prova da vez, sem RP. Na Realização, por enquanto, só a prova alvo.
 
 ## Fechamento (2026-11-30)
 
