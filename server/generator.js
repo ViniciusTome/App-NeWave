@@ -943,11 +943,11 @@ export function strokeMeters(texto, metros, melhorEstilo = null) {
 
 // ---------- Estilo da prova na preparação toda ----------
 
-// Parte dos treinos das outras provas na fase. Acumulação (usuário, 2026-11-30): quanto mais provas,
-// menor a parte da prova alvo (65% com 1 outra, -10% a cada outra a mais), nunca abaixo de 40%.
-// Transição: 'parte' fixa (65/35, DEC-L15 L15.10 item 6).
+// Parte dos treinos das outras provas na fase. Acumulação e Transição (usuário, 2026-11-30): quanto
+// mais provas, menor a parte da prova alvo (65% com 1 outra, -10% a cada outra a mais), nunca abaixo
+// de 40%. Sem a regra: 'parte' fixa (65/35, DEC-L15 L15.10 item 6).
 export function parteDasOutrasProvas(cfg, fase, quantas) {
-    const acc = fase === 'acumulacao' ? cfg?.acumulacao : null
+    const acc = (cfg?.porNumeroDeProvas?.fases ?? []).includes(fase) ? cfg.porNumeroDeProvas : null
     if (!acc) return cfg?.parte ?? 0
     const principal = Math.max(acc.minimo, acc.principal - acc.menosPorProva * Math.max(0, quantas - 1))
     return Math.round((1 - principal) * 100) / 100

@@ -220,13 +220,14 @@ test('Específico na Transição: as outras provas (da competição e importante
   }
 })
 
-test('Acumulação: as outras provas também têm séries; quanto mais provas, menor a parte da alvo (mínimo 40%)', async () => {
+test('Acumulação e Transição: as outras provas também têm séries; quanto mais provas, menor a parte da alvo (mínimo 40%)', async () => {
   const { generateTrainings, parteDasOutrasProvas } = await import('./generator.js')
   const { loadLibrary } = await import('./series/index.js')
   const { loadRules } = await import('./series/regras.js')
   const cfg = loadEspecifico().regras.outrasProvas
   assert.deepEqual([1, 2, 3, 4, 6].map((n) => parteDasOutrasProvas(cfg, 'acumulacao', n)), [0.35, 0.45, 0.55, 0.6, 0.6])
-  assert.equal(parteDasOutrasProvas(cfg, 'transicao', 4), 0.35)
+  assert.equal(parteDasOutrasProvas(cfg, 'transicao', 4), 0.6)
+  assert.equal(parteDasOutrasProvas(cfg, 'transicao', 1), 0.35)
   assert.ok(!cfg.fases.includes('realizacao'), 'Realização: só a prova alvo')
   const rules = loadRules()
   const library = loadLibrary()
@@ -242,10 +243,13 @@ test('Acumulação: as outras provas também têm séries; quanto mais provas, m
   const random = () => ((s = (s * 9301 + 49297) % 233280) / 233280)
   for (const n of [1, 3]) {
     const treinos = generateTrainings({ rules, library, athlete: { ...base, prova: alvo, provas: [alvo, ...outras.slice(0, n)] }, today: '2026-11-24', random, periodizacao })
-    const acc = treinos.filter((t) => t.plano.fase === 'acumulacao')
-    const daOutra = acc.filter((t) => t.plano.provaDoEspecifico)
     const parte = parteDasOutrasProvas(cfg, 'acumulacao', n)
-    assert.ok(Math.abs(daOutra.length - parte * acc.length) < 1.5, `${n}: ${daOutra.length} de ${acc.length}`)
+    for (const fase of ['acumulacao', 'transicao']) {
+      const daFase = treinos.filter((t) => t.plano.fase === fase)
+      const n2 = daFase.filter((t) => t.plano.provaDoEspecifico).length
+      assert.ok(Math.abs(n2 - parte * daFase.length) < 1.5, `${fase} ${n}: ${n2} de ${daFase.length}`)
+    }
+    const daOutra = treinos.filter((t) => t.plano.fase === 'acumulacao' && t.plano.provaDoEspecifico)
     for (const t of daOutra) {
       const p = t.partes.find((x) => x.parte === 'principal')
       assert.match(p.titulo, new RegExp(`${t.plano.provaDoEspecifico.distancia} m ${t.plano.provaDoEspecifico.estilo}`))
