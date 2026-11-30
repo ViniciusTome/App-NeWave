@@ -44,3 +44,34 @@ export function passwordResetMessage({ name, link }) {
     ].join('\n'),
   }
 }
+
+// Resend (DEC-L34): envio de verdade, ligado pela configuração do servidor (RESEND_API_KEY e EMAIL_FROM).
+// Sem a chave, o app usa o mailer de console (os links aparecem no terminal)
+export function createResendMailer({ apiKey, from, fetchImpl = fetch }) {
+  return {
+    async send({ to, subject, text }) {
+      const resposta = await fetchImpl('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from, to, subject, text }),
+      })
+      if (!resposta.ok) throw new Error(`Resend respondeu ${resposta.status}`)
+    },
+  }
+}
+
+export function emailConfirmationMessage({ name, link }) {
+  const firstName = String(name).trim().split(/\s+/)[0]
+  return {
+    subject: 'Confirme o seu email no NeWave',
+    text: [
+      `Olá, ${firstName}!`,
+      '',
+      'Para ativar a sua conta no NeWave, confirme o seu email abrindo o link abaixo (ele vale por 2 dias):',
+      '',
+      link,
+      '',
+      'Se você não criou uma conta no NeWave, ignore este email.',
+    ].join('\n'),
+  }
+}

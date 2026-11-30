@@ -9,7 +9,7 @@ import {
   sendJson,
   tooManyRequests,
 } from './http.js'
-import { createConsoleMailer, passwordResetMessage } from './mailer.js'
+import { createConsoleMailer, emailConfirmationMessage, passwordResetMessage } from './mailer.js'
 import { createSwimmingRoutes } from './swimming.js'
 import { createAthleteRoutes } from './athlete.js'
 import { createAccountRoutes } from './account.js'
@@ -76,12 +76,14 @@ export function createApp({
   // Atrás do proxy da hospedagem (DEC-L35 item 2): quantos proxies confiáveis ficam na frente; o IP
   // real é o que eles anotam no X-Forwarded-For (0 = sem proxy: o IP da conexão)
   trustProxyHops = 0,
+  // Confirmação de email no cadastro (DEC-L33 item 1): construída, desligada até a publicação com o Resend
+  requireEmailConfirmation = false,
 }) {
   const db = openDatabase(dbPath)
   configureProxy(trustProxyHops)
 
   const findUserByEmail = db.prepare(
-    'SELECT id, name, email, password_hash, created_at, tutorial_seen_at FROM users WHERE email = ?',
+    'SELECT id, name, email, password_hash, created_at, tutorial_seen_at, email_confirmed_at, google_sub FROM users WHERE email = ?',
   )
   const insertUser = db.prepare(
     'INSERT INTO users (name, email, password_hash, created_at, adult_declared_at) VALUES (?, ?, ?, ?, ?)',
@@ -114,8 +116,25 @@ export function createApp({
   const findUserByGoogle = db.prepare('SELECT id, name, email, password_hash, created_at, tutorial_seen_at FROM users WHERE google_sub = ?')
   const linkGoogle = db.prepare('UPDATE users SET google_sub = ? WHERE id = ?')
   const insertGoogleUser = db.prepare(
-    'INSERT INTO users (name, email, password_hash, created_at, google_sub, password_set, adult_declared_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+    'INSERT INTO users (name, email, password_hash, created_at, google_sub, password_set, adult_declared_at, email_confirmed_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)',
   )
+  // Confirmação de email e a "dona do email" do Google (DEC-L33)
+  const insertConfirmation = db.prepare('INSERT INTO email_confirmations (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
+  const findConfirmation = db.prepare('SELECT user_id FROM email_confirmations WHERE token_hash = ? AND expires_at > ?')
+  const deleteUserConfirmations = db.prepare('DELETE FROM email_confirmations WHERE user_id = ?')
+  const confirmEmail = db.prepare('UPDATE users SET email_confirmed_at = ? WHERE id = ? AND email_confirmed_at IS NULL')
+  const takeOverAccount = db.prepare('UPDATE users SET google_sub = ?, password_hash = ?, password_set = 0, email_confirmed_at = ? WHERE id = ?')
+  const deleteUserById = db.prepare('DELETE FROM users WHERE id = ?')
+  const CONFIRMATION_TTL_MS = 2 * DAY_MS
+
+  function sendConfirmation(user) {
+    deleteUserConfirmations.run(user.id)
+    const token = generateToken()
+    insertConfirmation.run(hashToken(token), user.id, Date.now() + CONFIRMATION_TTL_MS)
+    const message = emailConfirmationMessage({ name: user.name, link: `${appUrl}/auth/confirm-email?token=${token}` })
+    Promise.resolve().then(() => mailer.send({ to: user.email, ...message }))
+      .catch((err) => console.error('Falha ao enviar o email de confirmação:', err))
+  }
 
   // Limites de tentativas
   const registerLimiter = createRateLimiter({ db, name: 'register', max: 10, windowMs: 60 * 60 * 1000 })
@@ -186,9 +205,22 @@ export function createApp({
       throw err
     }
 
+    // Confirmação ligada: manda o link; o login espera a confirmação
+    if (requireEmailConfirmation) sendConfirmation({ id: Number(id), name, email })
     sendJson(res, 201, {
       user: publicUser({ id: Number(id), name, email, created_at: createdAt }),
+      confirmarEmail: requireEmailConfirmation,
     })
+  }
+
+  // POST /api/auth/confirm-email { token } -> confirma o email da conta (link do email)
+  async function confirmEmailRoute(req, res) {
+    const body = await readJson(req)
+    const row = typeof body.token === 'string' ? findConfirmation.get(hashToken(body.token), Date.now()) : null
+    if (!row) throw new HttpError(400, 'Esse link de confirmação não vale mais. Entre com email e senha para receber outro.', {}, 'invalid_confirmation_link')
+    confirmEmail.run(new Date().toISOString(), row.user_id)
+    deleteUserConfirmations.run(row.user_id)
+    sendJson(res, 200, { ok: true })
   }
 
   async function login(req, res) {
@@ -221,6 +253,11 @@ export function createApp({
     }
 
     loginLimiter.reset(emailKey)
+    // Confirmação ligada e email ainda não confirmado: manda outro link e não entra
+    if (requireEmailConfirmation && !row.email_confirmed_at) {
+      sendConfirmation(row)
+      throw new HttpError(403, 'Confirme o seu email: mandamos um link para a sua caixa de entrada.', {}, 'EMAIL_NAO_CONFIRMADO')
+    }
     abrirSessao(res, row)
   }
 
@@ -237,9 +274,9 @@ export function createApp({
     sendJson(res, 200, { googleClientId: verifyGoogle ? googleClientId : null })
   }
 
-  // POST /api/auth/google { credential } -> entra com a conta Google. Conta
-  // nova é criada na hora; se já existe uma conta com o mesmo email (verificado pelo
-  // Google), ela é ligada à conta Google.
+  // POST /api/auth/google { credential, adult?, escolha? } -> entra com a conta Google. Conta nova é
+  // criada na hora; conta com o mesmo email já confirmado é ligada ao Google; não confirmado, a
+  // pessoa escolhe 'assumir' ou 'zerar' (DEC-L33 itens 3 e 6).
   async function loginGoogle(req, res) {
     if (!verifyGoogle) throw new HttpError(404, 'Entrar com o Google não está disponível.')
     const ip = clientIp(req)
@@ -260,8 +297,20 @@ export function createApp({
     let row = findUserByGoogle.get(google.sub)
     if (!row) {
       row = findUserByEmail.get(google.email)
-      if (row) linkGoogle.run(google.sub, row.id)
-      else {
+      // Conta com o mesmo email: só liga sozinho se o email dela já foi confirmado (DEC-L33 item 3).
+      // Não confirmado: quem é dono do email (o Google confirmou) escolhe assumir a conta ou começar do zero
+      if (row && !row.email_confirmed_at) {
+        if (body.escolha === 'assumir') {
+          takeOverAccount.run(google.sub, await hashPassword(generateToken()), new Date().toISOString(), row.id)
+          deleteUserSessions.run(row.id)
+        } else if (body.escolha === 'zerar') {
+          deleteUserById.run(row.id)
+          row = null
+        } else {
+          throw new HttpError(409, 'Já existe uma conta com esse email, ainda não confirmada. Você pode assumir essa conta (a senha dela deixa de valer) ou começar do zero (ela é apagada).', {}, 'CONTA_NAO_CONFIRMADA')
+        }
+      } else if (row) linkGoogle.run(google.sub, row.id)
+      if (!row) {
         // Conta nova: precisa da declaração de 18 anos ou mais (na tela de cadastro)
         if (body.adult !== true) {
           throw new HttpError(409, 'Para criar uma conta nova, marque "Declaro ter 18 anos ou mais" na tela de cadastro.', {}, 'MAIORIDADE')
@@ -270,11 +319,31 @@ export function createApp({
         const name = google.name.length >= 2 ? google.name.slice(0, 100) : google.email.split('@')[0]
         const createdAt = new Date().toISOString()
         const semSenha = await hashPassword(generateToken())
-        const id = Number(insertGoogleUser.run(name, google.email, semSenha, createdAt, google.sub, createdAt).lastInsertRowid)
+        const id = Number(insertGoogleUser.run(name, google.email, semSenha, createdAt, google.sub, createdAt, createdAt).lastInsertRowid)
         row = { id, name, email: google.email, created_at: createdAt }
       }
     }
     abrirSessao(res, row)
+  }
+
+  // POST /api/account/google { credential } -> "Conectar Google" no Perfil (DEC-L33 item 4): só por
+  // dentro da conta, logado. A conta Google não pode já ser de outra pessoa
+  async function connectGoogle(req, res) {
+    const user = requireUser(req)
+    if (!verifyGoogle) throw new HttpError(404, 'Entrar com o Google não está disponível.')
+    const body = await readJson(req)
+    let google = null
+    try {
+      google = await verifyGoogle(body.credential)
+    } catch (err) {
+      console.error('Falha ao conferir o login do Google:', err)
+      throw new HttpError(502, 'Não foi possível falar com o Google. Tente novamente.')
+    }
+    if (!google) throw new HttpError(401, 'Não foi possível conectar o Google. Tente novamente.')
+    const dona = findUserByGoogle.get(google.sub)
+    if (dona && dona.id !== user.id) throw new HttpError(409, 'Essa conta Google já está ligada a outra conta do NeWave.')
+    linkGoogle.run(google.sub, user.id)
+    sendJson(res, 200, { ok: true })
   }
 
   function logout(req, res) {
@@ -416,6 +485,7 @@ export function createApp({
     ['POST', '/api/auth/login', login],
     ['POST', '/api/auth/logout', logout],
     ['GET', '/api/auth/me', me],
+    ['POST', '/api/auth/confirm-email', confirmEmailRoute],
     ['POST', '/api/account/tutorial', tutorialSeen],
     ['POST', '/api/auth/forgot-password', forgotPassword],
     ['POST', '/api/auth/reset-password', resetPassword],
@@ -425,6 +495,7 @@ export function createApp({
     ['PATCH', '/api/account', account.updateAccount],
     ['DELETE', '/api/account', account.deleteAccount],
     ['POST', '/api/account/password', account.changePassword],
+    ['POST', '/api/account/google', connectGoogle],
     ['POST', '/api/support', account.sendSupport],
     ['GET', '/api/tests', swimming.getTests],
     ['POST', '/api/tests', swimming.createTest],

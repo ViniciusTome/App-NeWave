@@ -148,3 +148,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 >
 > Configurar `TRUST_PROXY` com o número de proxies na frente do servidor (normalmente 1), para o limite de
 > tentativas pegar o IP real de quem errou. Sem isso, atrás do proxy, todos dividem o mesmo IP.
+
+> ## Ao publicar o app (DEC-L33, DEC-L34)
+>
+> - **Resend:** configurar `RESEND_API_KEY` e `EMAIL_FROM` (ex.: `NeWave <ola@seudominio.com>`, com o domínio verificado no Resend). Sem eles, os emails aparecem no terminal.
+> - **Confirmação de email:** `EMAIL_CONFIRMATION=1` liga. Quem já tem conta com senha recebe o link no próximo login.
+> - **Deep link** dos emails no celular (Universal Links / App Links): na publicação, com o domínio.

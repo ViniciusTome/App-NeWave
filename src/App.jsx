@@ -13,6 +13,7 @@ import { TrainingPage } from './Pages/TrainingPage'
 import { GlossaryPage } from './Pages/GlossaryPage'
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from './contexts/AuthProvider'
+import { ConfirmEmail } from './Pages/ConfirmEmail'
 
 
 function App() {
@@ -49,6 +50,7 @@ function App() {
             <Route path='logout' element={<Logout />} />
             <Route path='forgot-password' element={<ForgotPassword />} />
             <Route path='reset-password' element={<ResetPassword />} />
+            <Route path='confirm-email' element={<ConfirmEmail />} />
           </Route>
           <Route path='/' element={<Login />}/>
         </Routes>

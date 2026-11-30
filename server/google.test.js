@@ -86,14 +86,37 @@ test('Google: conta nova na hora, sem senha (pode criar uma); entrar de novo usa
   assert.equal((await api('/api/auth/login', { method: 'POST', body: { email: 'nadadora@gmail.com', password: 'senha-nova-123' } })).status, 200)
 })
 
-test('Google: email que já tem conta no app é ligado à conta Google', async () => {
-  await api('/api/auth/register', { method: 'POST', body: { name: 'Ana Prado', email: 'ana@gmail.com', password: 'senha-forte-123', adult: true } })
-  const r = await api('/api/auth/google', { method: 'POST', body: { credential: token({ sub: '999', email: 'ana@gmail.com', name: 'Ana P.' }) } })
-  assert.equal(r.status, 200)
-  assert.equal(r.body.user.name, 'Ana Prado') // a conta que já existia
-  const conta = (await api('/api/account', { cookie: r.cookie })).body.account
-  assert.equal(conta.hasPassword, true)
-  assert.equal(conta.google, true)
+test('Google e conta com o mesmo email (DEC-L33): confirmada liga sozinha; não confirmada, a dona escolhe assumir ou começar do zero', async () => {
+  const { DatabaseSync } = await import('node:sqlite')
+  const conta = (email) => api('/api/auth/register', { method: 'POST', body: { name: 'Ana Prado', email, password: 'senha-forte-123', adult: true } })
+  const google = (sub, email, extra = {}) => api('/api/auth/google', { method: 'POST', body: { credential: token({ sub, email, name: 'Ana P.' }), ...extra } })
+  // Não confirmada: não liga sozinho; o app avisa
+  await conta('ana@gmail.com')
+  const aviso = await google('999', 'ana@gmail.com')
+  assert.equal(aviso.status, 409)
+  assert.equal(aviso.body.code, 'CONTA_NAO_CONFIRMADA')
+  // Assumir: a conta fica do Google e a senha antiga deixa de valer
+  const sessaoAntiga = (await api('/api/auth/login', { method: 'POST', body: { email: 'ana@gmail.com', password: 'senha-forte-123' } })).cookie
+  const assumir = await google('999', 'ana@gmail.com', { escolha: 'assumir' })
+  assert.equal(assumir.status, 200)
+  assert.equal(assumir.body.user.name, 'Ana Prado')
+  assert.equal((await api('/api/auth/me', { cookie: sessaoAntiga })).status, 401, 'as sessões antigas caem')
+  assert.equal((await api('/api/auth/login', { method: 'POST', body: { email: 'ana@gmail.com', password: 'senha-forte-123' } })).status, 401)
+  // Começar do zero: a conta não confirmada é apagada e nasce outra
+  await conta('bia@gmail.com')
+  const zerar = await google('888', 'bia@gmail.com', { escolha: 'zerar', adult: true })
+  assert.equal(zerar.status, 200)
+  assert.equal(zerar.body.user.name, 'Ana P.')
+  // Confirmada: liga sozinho
+  await conta('cris@gmail.com')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare("UPDATE users SET email_confirmed_at = '2026-01-01' WHERE email = 'cris@gmail.com'").run()
+  db.close()
+  const liga = await google('777', 'cris@gmail.com')
+  assert.equal(liga.status, 200)
+  const dados = (await api('/api/account', { cookie: liga.cookie })).body.account
+  assert.equal(dados.hasPassword, true)
+  assert.equal(dados.google, true)
 })
 
 test('Google: token inválido não entra; conta só do Google exclui escrevendo EXCLUIR', async () => {
@@ -113,4 +136,51 @@ test('Google: sem client ID configurado, o botão não aparece e a rota não exi
   assert.equal((await fetch(url + '/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status, 404)
   await semGoogle.close()
   rmSync(d, { recursive: true, force: true })
+})
+
+test('"Conectar Google" no Perfil (DEC-L33 item 4): logado, liga a conta Google; conta Google de outra pessoa, não', async () => {
+  await api('/api/auth/register', { method: 'POST', body: { name: 'Dani Lima', email: 'dani@exemplo.com', password: 'senha-forte-123', adult: true } })
+  const login = await api('/api/auth/login', { method: 'POST', body: { email: 'dani@exemplo.com', password: 'senha-forte-123' } })
+  assert.equal((await api('/api/account/google', { method: 'POST', body: { credential: token({ sub: '444', email: 'dani.outro@gmail.com' }) } })).status, 401, 'só logado')
+  const r = await api('/api/account/google', { method: 'POST', cookie: login.cookie, body: { credential: token({ sub: '444', email: 'dani.outro@gmail.com' }) } })
+  assert.equal(r.status, 200)
+  assert.equal((await api('/api/account', { cookie: login.cookie })).body.account.google, true)
+  // Agora entra pelo Google na mesma conta
+  assert.equal((await api('/api/auth/google', { method: 'POST', body: { credential: token({ sub: '444', email: 'dani.outro@gmail.com' }) } })).body.user.name, 'Dani Lima')
+  // A conta Google da Ana (de outra pessoa) não liga
+  assert.equal((await api('/api/account/google', { method: 'POST', cookie: login.cookie, body: { credential: token({ sub: '999', email: 'ana@gmail.com' }) } })).status, 409)
+})
+
+test('confirmação de email (DEC-L33 item 1, ligada por chave) e o Resend (DEC-L34)', async () => {
+  const { createResendMailer } = await import('./mailer.js')
+  const enviados = []
+  const d = mkdtempSync(join(tmpdir(), 'newave-confirma-'))
+  const comConfirmacao = createApp({ dbPath: join(d, 'test.db'), mailer: { send: async (m) => enviados.push(m) }, requireEmailConfirmation: true })
+  await new Promise((resolve) => comConfirmacao.server.listen(0, '127.0.0.1', resolve))
+  const url = `http://127.0.0.1:${comConfirmacao.server.address().port}`
+  const post = async (path, body) => {
+    const r = await fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    return { status: r.status, body: await r.json() }
+  }
+  const cadastro = await post('/api/auth/register', { name: 'Eva Reis', email: 'eva@exemplo.com', password: 'senha-forte-123', adult: true })
+  assert.equal(cadastro.body.confirmarEmail, true)
+  await new Promise((r) => setTimeout(r, 20))
+  const link = /token=([\w-]+)/.exec(enviados.at(-1).text)[1]
+  const antes = await post('/api/auth/login', { email: 'eva@exemplo.com', password: 'senha-forte-123' })
+  assert.equal(antes.status, 403)
+  assert.equal(antes.body.code, 'EMAIL_NAO_CONFIRMADO')
+  await new Promise((r) => setTimeout(r, 20))
+  const novoLink = /token=([\w-]+)/.exec(enviados.at(-1).text)[1]
+  assert.equal((await post('/api/auth/confirm-email', { token: link })).status, 400, 'o link antigo deixa de valer quando sai outro')
+  assert.equal((await post('/api/auth/confirm-email', { token: novoLink })).status, 200)
+  assert.equal((await post('/api/auth/login', { email: 'eva@exemplo.com', password: 'senha-forte-123' })).status, 200)
+  await comConfirmacao.close()
+  rmSync(d, { recursive: true, force: true })
+  // Resend: manda para a API com a chave
+  const chamadas = []
+  const resend = createResendMailer({ apiKey: 'chave-teste', from: 'NeWave <ola@exemplo.com>', fetchImpl: async (u, o) => { chamadas.push([u, o]); return { ok: true } } })
+  await resend.send({ to: 'eva@exemplo.com', subject: 'Oi', text: 'Teste' })
+  assert.equal(chamadas[0][0], 'https://api.resend.com/emails')
+  assert.equal(chamadas[0][1].headers.Authorization, 'Bearer chave-teste')
+  assert.deepEqual(JSON.parse(chamadas[0][1].body), { from: 'NeWave <ola@exemplo.com>', to: 'eva@exemplo.com', subject: 'Oi', text: 'Teste' })
 })
