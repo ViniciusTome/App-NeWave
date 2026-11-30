@@ -628,6 +628,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, NULL, ?, ?, ?)
   `)
 
+  // Situação (DEC-L41): a nova substitui a ativa; a prova que passou encerra a preparação
+  const replaceActivePreparation = db.prepare("UPDATE preparations SET status = 'substituida' WHERE user_id = ? AND status = 'ativa'")
+  const closePreparation = db.prepare("UPDATE preparations SET status = 'encerrada' WHERE id = ? AND status = 'ativa'")
   const findCurrentPreparation = db.prepare(`
     SELECT * FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 1
   `)
@@ -661,7 +664,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   `)
   const setModel = db.prepare('UPDATE preparations SET model = ? WHERE id = ? AND user_id = ?')
   const preparationsWithStats = db.prepare(`
-    SELECT p.id, p.goal, c.name AS competition_name, c.date AS competition_date,
+    SELECT p.id, p.goal, p.status, c.name AS competition_name, c.date AS competition_date,
       MIN(t.date) AS inicio, MAX(t.date) AS fim, COUNT(t.id) AS treinos,
       SUM(t.completed_at IS NOT NULL) AS feitos, AVG(t.difficulty) AS media
     FROM preparations p LEFT JOIN competitions c ON c.id = p.competition_id
@@ -1351,8 +1354,15 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const competitionRow = row.competition_id ? findCompetition.get(row.competition_id, userId) : null
     const competition = competitionRow ? publicCompetition(competitionRow) : null
     const especifico = podeUsarEspecifico({ goal: row.goal, competition, profile: profileOf(userId) })
+    // A prova alvo passou: a preparação fica encerrada (DEC-L41)
+    let status = row.status ?? 'ativa'
+    if (status === 'ativa' && row.goal === 'competir' && competition && competition.date < today) {
+      closePreparation.run(row.id)
+      status = 'encerrada'
+    }
     return {
       id: row.id,
+      status,
       goal: row.goal,
       competition,
       // Modelo de treino: Geral ou Específico da prova (só para quem pode usar)
@@ -1690,6 +1700,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         preparations: anteriores.filter((p) => p.treinos > 0).map((p) => ({
           id: p.id,
           goal: p.goal,
+          status: p.status,
           competition: p.competition_name ? { name: p.competition_name, date: p.competition_date } : null,
           inicio: p.inicio,
           fim: p.fim,
@@ -1784,6 +1795,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           // Nova preparação: recomeça o A-T-R. O teste: a resposta (o "Gerar treinos" pergunta e o
           // "Tornar prova alvo" manda o teste novo, DEC-L16); sem resposta, vale a da preparação anterior
           const withTest = typeof body.withTest === 'boolean' ? Number(body.withTest) : atual?.with_test ?? null
+          replaceActivePreparation.run(user.id)
           insertPreparation.run(user.id, goal, competitionId, model, withTest, mix, now, profileResponse(user.id).level?.subnivel ?? null)
         }
         db.exec('COMMIT')

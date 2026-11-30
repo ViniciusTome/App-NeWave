@@ -75,7 +75,11 @@ try {
   upsertProfile.run(user.id, now, now)
   for (const [days, name, modality, event, priority] of competitions) {
     const id = insertCompetition.run(user.id, name, daysAhead(days), modality, event, priority, now).lastInsertRowid
-    if (priority === 'A') insertPreparation.run(user.id, id, now)
+    // (só uma preparação ativa: a nova substitui a anterior, DEC-L41)
+    if (priority === 'A') {
+      db.prepare("UPDATE preparations SET status = 'substituida' WHERE user_id = ? AND status = 'ativa'").run(user.id)
+      insertPreparation.run(user.id, id, now)
+    }
   }
   for (const [distance, times, days] of tests) {
     times.forEach((time, i) => insertTest.run(user.id, distance, time, daysAgo(days[i]), now))
