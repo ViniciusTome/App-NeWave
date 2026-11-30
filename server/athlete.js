@@ -1222,7 +1222,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         pesadoAPartirDe: cfg.pesadoAPartirDe?.[nivel] ?? cfg.pesadoAPartirDe?.padrao ?? 8,
         // Fácil: nota até isso (ou bem abaixo do esperado do treino)
         facilAteNota: cfg.facilAteNota ?? 3,
-        perguntarMotivoAPartirDe: cfg.perguntarMotivoAPartirDe ?? 8,
+        // Motivo: a partir de 8; o avançado só a partir de 9
+        perguntarMotivoAPartirDe: cfg.perguntarMotivoAPartirDe?.[nivel] ?? cfg.perguntarMotivoAPartirDe?.padrao ?? 8,
       })
     },
 

@@ -1650,8 +1650,8 @@ test('séries de teste: o nado contínuo cresce aos poucos até a distância da 
   assert.equal(testSeriesDistance(rules, atleta, [feito(150, 6), feito(150, 6)]).distancia, 150)
   // Não nadou sem parar: desce um passo na hora
   assert.equal(testSeriesDistance(rules, atleta, [feito(300, 6), feito(300, 6, false)]).distancia, 250)
-  // 10 onde era 8 ou 9: desce; 10 num treino de 6 não é esse caso (conta como pesado)
-  assert.equal(testSeriesDistance(rules, atleta, [feito(300, 10, true, 8)]).distancia, 250)
+  // Nota 10 não é falha (regra do usuário, 2026-11-30): um 10 num treino de 8 ou 9 não desce
+  assert.equal(testSeriesDistance(rules, atleta, [feito(300, 10, true, 8)]).distancia, 300)
   assert.equal(testSeriesDistance(rules, atleta, [feito(300, 10, true, 6)]).distancia, 300)
   // 3 seguidos pesados: desce
   assert.equal(testSeriesDistance(rules, atleta, [feito(300, 9), feito(300, 8), feito(300, 9)]).distancia, 250)

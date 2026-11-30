@@ -69,3 +69,10 @@
 - **Acima de 3:00:** a mesma fórmula da tabela, com os mesmos degraus.
 - **Testes de 800 e 1.500 m:** saem do registro por enquanto.
 - **Teste fora do esperado:** um teste sozinho não muda a carga (pode ter sido um dia ruim, um mal-estar, uma largada forte demais). Só pesa quando confirma o que as notas (PSE) já vinham mostrando: treinos pesados.
+- **Teste de 25 m:** também sai do registro.
+- **Teste fora do esperado (aprovado):**
+  - teste mais lento que o limite (3,3% ou 5%) **e** pelo menos 2 dos últimos 4 treinos com nota pesada: a carga cai 5% por treino até as notas voltarem ao normal;
+  - teste mais lento com notas normais: só fica registrado (os ritmos se atualizam pelo teste novo).
+- **Ajustes do feedback (2026-11-30):**
+  - o motivo é perguntado a partir da nota 8; no avançado, a partir da 9;
+  - nota 10 num treino forte ou de teste não conta como falha.
