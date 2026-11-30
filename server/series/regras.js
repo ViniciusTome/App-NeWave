@@ -1281,7 +1281,7 @@ export function fatorDoEstiloPeloTeste(rules, athlete, tempos, tabelaDoCrawl) {
     if (!tempos || !tabelaDoCrawl) return null
     const d = [100, 200, 50, 400].find((x) => tempos[x])
     if (!d) return null
-    const a1 = d === 400 ? tempos[400] : tempoPeloDegrau(rules, tempos[d], degrauInicial(rules, athlete.level), 'A1')
+    const a1 = d === 400 ? tempos[400] : tempoPeloDegrau(rules, tempos[d], athlete.degrau ?? degrauInicial(rules, athlete.level), 'A1')
     const crawl = repSeconds(rules, tabelaDoCrawl, d, 'A1')
     if (!a1 || !crawl) return null
     const [min, max] = rules.ritmos?.limitesDoFator ?? [1, 2]

@@ -111,7 +111,7 @@ test('antes de responder, a anamnese vem vazia', async () => {
   const cookie = await userFor('semAnamnese')
   const res = await api('/api/athlete-profile', { cookie })
   assert.equal(res.status, 200)
-  assert.deepEqual(res.body, { profile: null, time400: null, trainingTime400: null, level: null, tempos: null, informedTimes: [], parq: null })
+  assert.deepEqual(res.body, { profile: null, time400: null, trainingTime400: null, level: null, tempos: null, degrau: null, informedTimes: [], parq: null })
 })
 
 test('anamnese com os tempos de 50, 100 e 200 m (com o estilo): entram na evolução dos tempos', async () => {
@@ -1348,5 +1348,70 @@ test('testes nos ritmos: sem o 400, estimado pelo 200 de crawl; costas com teste
   // 200 em 3:00 -> 400 = 6:00 + 20" (avançado) ou + 40" (os outros)
   assert.ok([38000, 40000].includes(perfil.trainingTime400.hundredths), String(perfil.trainingTime400.hundredths))
   assert.ok(perfil.tempos)
+  db.close()
+})
+
+test('degrau (DEC-L25) e teste fora do esperado (DEC-L32 item 4)', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['tests', 'trainings', 'preparations']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  db.prepare('UPDATE athlete_profiles SET recent_break_date = NULL, readaptation_trigger_date = NULL, readaptation_end_date = NULL, test_alert = NULL WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  const nivel = (await api('/api/athlete-profile', { cookie })).body.level.level
+  const inicial = nivel === 'iniciante' ? 1 : 2
+  const teste = (distance, timeHundredths, date) => api('/api/tests', { method: 'POST', cookie, body: { distance, timeHundredths, date, stroke: 'crawl', poolLength: 25 } })
+  assert.equal((await teste(100, 8000, daysFromToday(-30))).status, 201)
+  await api(`/api/preparations?today=${daysFromToday(-24)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
+  await api(`/api/trainings/generate?today=${daysFromToday(-24)}`, { method: 'POST', cookie })
+  // Os treinos que já passaram, todos concluídos: os mais antigos com nota 7 (nem leve nem pesada)
+  const passados = db.prepare('SELECT id FROM trainings WHERE user_id = ? AND date < ? ORDER BY date').all(user.id, daysFromToday(0)).map((t) => t.id)
+  assert.ok(passados.length >= 7, String(passados.length))
+  const nota = db.prepare("UPDATE trainings SET completed_at = '2026-01-01T00:00:00Z', difficulty = ? WHERE id = ?")
+  const ultimos = passados.slice(-7)
+  for (const id of passados.slice(0, -7)) nota.run(7, id)
+  // 4 seguidos com nota até 6: sobe um degrau
+  for (const id of ultimos.slice(0, 4)) nota.run(5, id)
+  assert.equal((await api('/api/athlete-profile', { cookie })).body.degrau, Math.min(3, inicial + 1))
+  // 3 seguidos pesados: desce um
+  for (const id of ultimos.slice(4)) nota.run(10, id)
+  assert.equal((await api('/api/athlete-profile', { cookie })).body.degrau, inicial)
+  // Teste novo de 100 m bem mais lento (1:20 -> 1:35), com as notas pesadas: a carga cai 5%
+  const carga = () => JSON.parse(db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND date >= ? ORDER BY date LIMIT 1').get(user.id, daysFromToday(0)).plan).cargaDoAtleta ?? 1
+  const antes = carga()
+  assert.equal((await teste(100, 9500, daysFromToday(0))).status, 201)
+  assert.ok(Math.abs(carga() - (antes - 0.05)) < 0.011, `${antes} -> ${carga()}`)
+  // Teste novo: o degrau volta ao inicial
+  assert.equal((await api('/api/athlete-profile', { cookie })).body.degrau, inicial)
+  db.close()
+})
+
+test('volta ao subnível de antes da parada pelos treinos (1 período bom = +1; todas as notas fáceis = +2)', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['tests', 'trainings', 'preparations']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = NULL, readaptation_end_date = NULL, test_alert = NULL WHERE user_id = ?').run(user.id)
+  // Parado de 1 a 2 anos: desce 2 subníveis; 3x por semana: período de 2 semanas
+  await saveProfile(cookie, { ...sampleProfile, recentBreak: '1_2a', reported400Hundredths: 36000 })
+  db.prepare('UPDATE athlete_profiles SET recent_break_date = ? WHERE user_id = ?').run(daysFromToday(-29), user.id)
+  const sub = async () => (await api('/api/athlete-profile', { cookie })).body.level.subnivel
+  const { SUBLEVELS } = await import('./athlete.js')
+  const caiu = await sub()
+  await api(`/api/preparations?today=${daysFromToday(-29)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
+  await api(`/api/trainings/generate?today=${daysFromToday(-29)}`, { method: 'POST', cookie })
+  const nota = db.prepare("UPDATE trainings SET completed_at = '2026-01-01T00:00:00Z', difficulty = ? WHERE id = ?")
+  const entre = (a, b) => db.prepare('SELECT id FROM trainings WHERE user_id = ? AND date >= ? AND date < ? ORDER BY date').all(user.id, daysFromToday(a), daysFromToday(b))
+  // 1º período (2 semanas) bom, com notas normais: sobe 1
+  for (const { id } of entre(-29, -15)) nota.run(6, id)
+  assert.equal(SUBLEVELS.indexOf(await sub()), SUBLEVELS.indexOf(caiu) + 1)
+  // 2º período com uma nota pesada: não sobe
+  for (const { id } of entre(-15, -1)) nota.run(9, id)
+  assert.equal(SUBLEVELS.indexOf(await sub()), SUBLEVELS.indexOf(caiu) + 1)
+  // Todas fáceis no 2º período (desempenho muito acima): sobe 2, até o de antes (limite)
+  for (const { id } of entre(-15, -1)) nota.run(3, id)
+  assert.equal(SUBLEVELS.indexOf(await sub()), SUBLEVELS.indexOf(caiu) + 2)
   db.close()
 })

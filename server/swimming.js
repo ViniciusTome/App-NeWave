@@ -286,10 +286,11 @@ export function createSwimmingRoutes({
 
       const id = insertTest.run(user.id, distance, timeHundredths, date, new Date().toISOString(), stroke, poolLength)
         .lastInsertRowid
-      // Teste de 400 m de crawl: os treinos que ainda não foram feitos ganham os tempos novos (cd,
-      // ritmo). Se ainda tem um teste planejado, o app pergunta se ele vai fazer.
+      // Teste novo: os treinos que ainda não foram feitos ganham os tempos novos (cd, ritmo; o 400
+      // estimado e os estilos também vêm dos testes de 50, 100 e 200 m: DEC-L32). Teste de 400 m de
+      // crawl com um teste planejado: o app pergunta se ele vai fazer.
       const de400Crawl = distance === 400 && stroke === 'crawl'
-      const treinosAtualizados = de400Crawl ? onTimesChanged(user.id) : 0
+      const treinosAtualizados = onTimesChanged(user.id)
       const testePlanejado = de400Crawl ? plannedTest(user.id) : null
       sendJson(res, 201, {
         test: { id: Number(id), distance, timeHundredths, date, origin: 'teste', stroke, poolLength },
