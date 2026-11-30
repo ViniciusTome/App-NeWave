@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { api } from '../../services/api'
 import styles from './googlebutton.module.css'
+import { concluirVolta } from '../../utils/session'
 
 const SCRIPT = 'https://accounts.google.com/gsi/client'
 let carregando = null // o script do Google, carregado uma vez só
@@ -52,7 +53,7 @@ export const GoogleButton = ({ texto = 'continue_with', adult = false }) => {
                     callback: async ({ credential }) => {
                         setErro('')
                         const resposta = await loginGoogle(credential, adultRef.current)
-                        if (resposta.success) navigate('/page/home')
+                        if (resposta.success) navigate(await concluirVolta())
                         else setErro(resposta.error)
                     },
                 })

@@ -12,6 +12,7 @@ import { Button } from '../../components/Button'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { concluirVolta } from '../../utils/session'
 
 
 export const Login = () => {
@@ -32,13 +33,12 @@ export const Login = () => {
         const response = await login(
             formData.get('email'),
             formData.get('password'),
-            formData.get('remember') === 'on'
         );
 
         setIsSubmitting(false);
 
         if (response.success) {
-            navigate('/page/home')
+            navigate(await concluirVolta())
         } else {
             setError(response.error)
         }
@@ -63,12 +63,11 @@ export const Login = () => {
                             <PasswordInput name='password' id='password' placeholder='Senha' required autoComplete='current-password' />
                         </Fieldset>
                         <div className={styles.remember}>
-                            <div className={styles.checkbox}>
-                                <input type='checkbox' name='remember' id='remember'></input>
-                                <label htmlFor='remember'> Lembrar-me</label>
-                            </div>
                             <Link to='/auth/forgot-password'>Esqueci a senha</Link>
                         </div>
+                        {!error && new URLSearchParams(location.search).get('expirou') && (
+                            <p className={styles.error} role='status'>Sua sessão expirou, entre de novo.</p>
+                        )}
                         {error && <p className={styles.error} role='alert'>{error}</p>}
                         <Button type='submit' disabled={isSubmitting}>
                             {isSubmitting ? 'Entrando...' : <>Login <IconArrowFoward /></>}
