@@ -3,7 +3,9 @@
 import { HttpError, readJson, sendJson } from './http.js'
 import { strokeMeters } from './generator.js'
 
-export const TEST_DISTANCES = [25, 50, 100, 200, 400, 800, 1500]
+// Testes aceitos (DEC-L32 item 3 e DEC-C53): só 50, 100, 200 e 400 m. Os antigos de 25, 800 e 1.500 m
+// continuam no histórico, mas não entram mais no registro
+export const TEST_DISTANCES = [50, 100, 200, 400]
 // Estilo do teste (DEC-L04): o crawl é o de sempre; os outros entram na tabela de pontos do nível
 export const TEST_STROKES = ['crawl', 'costas', 'peito', 'borboleta', 'medley']
 export const TEST_POOLS = [25, 50]
