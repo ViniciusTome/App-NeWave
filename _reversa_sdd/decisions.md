@@ -1067,6 +1067,8 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 > **Atualização 2026-11-30:** DV-08, DV-09, DV-51 e DV-52 resolvidas pelo tema Divisão do treino e descansos (`forward/divisao-e-descansos.md`). Marcadas na coluna Evidência.
 >
 > **Atualização 2026-11-30:** tema Testes nos ritmos (`forward/testes-nos-ritmos.md`): DV-60 resolvida; DV-16, DV-17 e DV-59 resolvidas em parte. O resto espera a marcação do tipo de cada série (pendência obrigatória em `docs/PENDENCIAS.md`).
+>
+> **Atualização 2026-11-30:** tema Competições (`forward/competicoes.md`): DV-24, DV-25, DV-36, DV-37 e DV-38 resolvidas; DV-39 em parte; DV-40 (avaliação por bloco) fica para depois.
 
 | ID | Decisão | Código atual | Evidência |
 |---|---|---|---|
@@ -1092,8 +1094,8 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-21 | DEC-L36 (suporte apagado com a conta; telefone removido de todos) | `support_messages.user_id ON DELETE SET NULL` mantém nome, email e texto; coluna `phone` mantida com dados antigos | `server/db.js:167, 192-199`; `server/account.js:137-148`; achado C-07 |
 | DV-22 | DEC-L37 (sem nascimento; declaração 18+; PAR-Q anual; bloqueio de velocidade do avançado com "sim") | `users.birth_date` guardado e editável no Perfil; sem declaração de maioridade, PAR-Q, lembrete anual nem bloqueio | `server/db.js:168`; `server/account.js:9, 80-93`; achado C-10 |
 | DV-23 | DEC-L40 (renovação com o uso; volta à tela após login; sem "Lembrar-me") | Validade fixa 1 ou 30 dias sem renovação; Google sempre 30; sessão vencida mostra "Não autenticado." até recarregar (`ProtectedRoute` confere só ao abrir) | Achados C-05, C-06, U-07 |
-| DV-24 | DEC-L41 (treino com a preparação; situação ativa/encerrada/substituída) | Treinos ligados à preparação só pelas datas; preparação atual = maior `id`; sem coluna de situação | Achados D-03, D-04; ADR-007 |
-| DV-25 | DEC-L43 (travas no banco) | Nenhum CHECK nem unicidade: aceita duas provas A, `completed_at` e `missed_at` juntos, dois treinos no mesmo dia e valores fora das opções (só `athlete.js → OPTIONS` confere) | `server/db.js`; `server/athlete.js:13-24`; achados D-01, D-02, D-12, D-13 |
+| DV-24 | DEC-L41 (treino com a preparação; situação ativa/encerrada/substituída) | Treinos ligados à preparação só pelas datas; preparação atual = maior `id`; sem coluna de situação | Achados D-03, D-04; ADR-007 · **Resolvida em 2026-11-30** (PR #55, tema Competições) |
+| DV-25 | DEC-L43 (travas no banco) | Nenhum CHECK nem unicidade: aceita duas provas A, `completed_at` e `missed_at` juntos, dois treinos no mesmo dia e valores fora das opções (só `athlete.js → OPTIONS` confere) | `server/db.js`; `server/athlete.js:13-24`; achados D-01, D-02, D-12, D-13 · **Resolvida em 2026-11-30** (PR #56, tema Competições; sem a trava de um treino por dia, para a futura dobra) |
 | DV-26 | DEC-L44 (migração antiga sai; produção limpa) | Migração de `completed_at` marca todo treino antigo como concluído e roda a cada início do servidor | `server/db.js` (migrações); achado D-08 |
 | DV-27 | DEC-L45 (papel de administrador e painel) | Único papel: atleta; sem campo de papel, rotas nem painel de administrador | `permissions.md`; `server/app.js` |
 | DV-28 | DEC-L46 (`seed` travado em produção; `stress` com as regras novas) | `seed` grava em qualquer banco apontado, sem trava; `stress` confere regras antigas (DEC-C23/L02, L-05/L-15, DEC-L26) | `server/seed.js:14-16`; `scripts/stress.mjs:363-410, 463-492`; achado AR-06 |
@@ -1104,10 +1106,10 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-33 | DEC-L15 · L15.10 item 8 (72 h após RP longo) | Recuperação só do A3 (`recuperacaoHoras`); sem regra própria para RP | `series/regras.json`; DEC-C86 |
 | DV-34 | DEC-L17 item 4 (aviso de tempo curto) | Nenhum aviso quando faltam menos de 21 dias | Achado P-03 |
 | DV-35 | DEC-L17 item 3 (menos de 6 dias = R de polimento) | Comportamento abaixo de 6 dias não documentado na análise; confirmar no código no forward | P3 §3 (casos a partir de 6 dias) |
-| DV-36 | DEC-L18 item 1 / DEC-C76 (competição sem data, sem Realização) | Objetivo competir sem campeonato: 8 semanas A-T-R normais (`semProva`) | `athlete.js:468,499` |
-| DV-37 | DEC-L18 itens 2 e 3 (pergunta pós-prova; condicionamento aguarda confirmação) | Depois do fim, fase presa na R; após a prova, cada regeneração recomeça em A1 | Achado P-06 |
-| DV-38 | DEC-L18 item 4 (misto A-T-recuperação, blocos automáticos) | Dias de condicionamento do misto seguem A-T-R de 8 semanas; não há geração automática do próximo bloco | `generator.js:1486-1494,1891-1893` |
-| DV-39 | DEC-L18 item 5 (saúde sem fases, blocos automáticos) | ATR de 8 semanas calculado por baixo; dias de saúde forçados a `acumulacao2` (ver DV-01); sem geração automática do próximo bloco | `generator.js:1891-1892` |
+| DV-36 | DEC-L18 item 1 / DEC-C76 (competição sem data, sem Realização) | Objetivo competir sem campeonato: 8 semanas A-T-R normais (`semProva`) | `athlete.js:468,499` · **Resolvida em 2026-11-30** (PR #57, tema Competições) |
+| DV-37 | DEC-L18 itens 2 e 3 (pergunta pós-prova; condicionamento aguarda confirmação) | Depois do fim, fase presa na R; após a prova, cada regeneração recomeça em A1 | Achado P-06 · **Resolvida em 2026-11-30** (PRs #57 e #58, tema Competições) |
+| DV-38 | DEC-L18 item 4 (misto A-T-recuperação, blocos automáticos) | Dias de condicionamento do misto seguem A-T-R de 8 semanas; não há geração automática do próximo bloco | `generator.js:1486-1494,1891-1893` · **Resolvida em 2026-11-30** (PR #58, tema Competições) |
+| DV-39 | DEC-L18 item 5 (saúde sem fases, blocos automáticos) | ATR de 8 semanas calculado por baixo; dias de saúde forçados a `acumulacao2` (ver DV-01); sem geração automática do próximo bloco | `generator.js:1891-1892` · **Resolvida em parte em 2026-11-30** (PR #58: blocos automáticos; os dias de saúde continuam como `acumulacao2`, ver DV-01) |
 | DV-40 | DEC-L18 item 6 (avaliação por bloco) | Não há avaliação de evolução ao fim do bloco nem ajuste de estímulo para o próximo | P3 / P6c |
 | DV-41 | DEC-L20 L20.2 e L20.3 (A até 45 em A1+A2, máx. 2 seguidas; T pela distância da prova) | Ciclo por nível (`[A,A,T]` / `[A,T]`) com dias ideais 21; permite 3 Acumulações seguidas (ex.: A1 · A2 · A2) | `generator.js:1611-1713`; `regras.json → periodizacao.ciclo, diasIdeais` · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |
 | DV-42 | DEC-L20 L20.1 (R 8 dias; volume até ~50%) | R ideal 7 (6–8); volume 0,85 → 0,6 | `regras.json → etapas.realizacao` · **Resolvida em 2026-11-30** (PR #41, tema Periodização A-T-R) |
