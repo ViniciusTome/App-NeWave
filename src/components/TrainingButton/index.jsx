@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { GenerateTrainings } from '../GenerateTrainings'
 import { Modal } from '../Modal'
 import { api } from '../../services/api'
@@ -24,11 +24,20 @@ const rememberSkipWarning = () => {
 
 // Botão "Gerar treinos". Se o atleta ainda tem treinos agendados para fazer, avisa antes
 // que eles serão trocados por novos (a não ser que ele tenha marcado "Não avisar novamente").
+export const ABRIR_GERAR_TREINOS = 'newave:abrir-gerar-treinos'
+
 export const TrainingButton = () => {
     const [open, setOpen] = useState(false)
     const [pending, setPending] = useState(null) // treinos por fazer (abre o aviso)
     const [dontWarn, setDontWarn] = useState(false)
     const [checking, setChecking] = useState(false)
+
+    // Outros lugares do app abrem o "Gerar treinos" (ex.: o aviso do Início depois da prova)
+    useEffect(() => {
+        const abrir = () => setOpen(true)
+        window.addEventListener(ABRIR_GERAR_TREINOS, abrir)
+        return () => window.removeEventListener(ABRIR_GERAR_TREINOS, abrir)
+    }, [])
 
     const start = async () => {
         if (skipWarning()) return setOpen(true)

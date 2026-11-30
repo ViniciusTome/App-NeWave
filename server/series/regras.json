@@ -199,6 +199,8 @@
   "periodizacao": {
     "_comentario": "Todos os treinos da periodização são gerados de uma vez: do dia da preparação até a prova alvo (sem prova: 'semanasSemProva' semanas). O período é dividido nas etapas de um dos 'modelos' do nível (Acumulação 1, Acumulação 2, Transição 1, Transição 2, Realização), cada uma entre os 'dias' mínimo e máximo. Cada etapa muda o treino ('efeitos'). Quem está no condicionamento (não nada 400 m sem parar) fica na Acumulação.",
     "semanasSemProva": 8,
+    "semData": { "_comentario": "Competir sem data (DEC-L18 item 1 + DEC-C76; usuário, 2026-11-30): Acumulação com 1 treino de Transição a cada 3 semanas (o 1º treino de cada janela, a partir da 2ª); nunca Realização.", "transicaoACadaDias": 21, "etapaDaTransicao": "transicao1" },
+    "posProva": { "_comentario": "Depois da prova alvo (DEC-L18 item 2 + DEC-C77): semana de recuperação; depois, Acumulação até o atleta escolher nova competição ou treinar sem prova (aviso no Início).", "diasDeRecuperacao": 7 },
     "maximoDeDias": 366,
     "_comentarioMontagem": "Montada de trás para frente: primeiro a Realização (antes da prova), depois a semana de recuperação, a Transição e a Acumulação, repetindo o 'ciclo' do nível até encaixar tudo. Iniciante: duas Acumulações para cada Transição; avançado: uma de cada (suporta mais pancada). Depois de cada Transição, 'recuperacaoDepoisDaTransicao' dias de recuperação. Cada etapa começa com 'diasIdeais' e os dias que sobram vão para a Acumulação (depois Transição e Realização), sempre dentro do mínimo e máximo de cada etapa.",
     "ciclo": {

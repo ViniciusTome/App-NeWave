@@ -4,12 +4,14 @@ import { Carousel } from '../../components/Carousel'
 import { Dashboard } from '../../components/Dashboard'
 import { Aside } from '../../components/Aside'
 import { PendingTrainings } from '../../components/PendingTrainings'
+import { ProvaPassou } from '../../components/ProvaPassou'
 
 export const HomePage = () => {
     return (
         <div className={styles.scrollArea}>
                 <Aside/>
             <Main>
+                <ProvaPassou />
                 <Carousel />
                 <Dashboard />
             </Main>

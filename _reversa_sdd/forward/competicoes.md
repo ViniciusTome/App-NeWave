@@ -43,8 +43,8 @@
 | Etapa | Conteúdo | Muda treino/tela? |
 |---|---|---|
 | 1 | Situação da preparação (R1) | não (base de dados) · feita (PR #55) |
-| 2 | Travas no banco (R2), sem a de um treino por dia | não · feita |
-| 3 | Competir sem data (R3) e depois da prova (R4) | treino e tela |
+| 2 | Travas no banco (R2), sem a de um treino por dia | não · feita (PR #56) |
+| 3 | Competir sem data (R3) e depois da prova (R4) | treino e tela · feita (PR aguardando teste do usuário) |
 | 4 | Fim do bloco por objetivo (R5) | treino e tela |
 | 5 | Prova adiada ou antecipada (R6) | treino |
 | 6 | Fechamento | — |

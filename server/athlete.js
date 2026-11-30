@@ -1186,7 +1186,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const ativa = preparacao?.active ? preparacao : null
     // Modalidade da prova alvo (ex.: triatlo), para a regra da recuperação
     const modalidade = ativa?.competition?.modality ?? null
-    const inicio = [ativa?.createdAt?.slice(0, 10) ?? today, today].sort()[0]
+    // Depois da prova alvo (DEC-L18 item 2 + DEC-C77): semana de recuperação e, até o atleta escolher
+    // uma nova competição ou treinar sem prova, Acumulação (a partir do dia seguinte à prova)
+    const posProva = preparacao?.status === 'encerrada' && preparacao.goal === 'competir' ? preparacao.competition?.date ?? null : null
+    const inicio = posProva ? maisDias(posProva, 1) : [ativa?.createdAt?.slice(0, 10) ?? today, today].sort()[0]
     const semanas = rules.periodizacao?.semanasSemProva ?? 8
     const semProva = new Date(`${inicio}T12:00:00Z`)
     semProva.setUTCDate(semProva.getUTCDate() + semanas * 7 - 1)
@@ -1222,6 +1225,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         primeira: geracao <= 1,
         // Sem prova (condicionamento ou saúde): periodização padrão A-T-R
         semProva: !(ativa?.goal === 'competir' && ativa.competition),
+        // Competir sem data (DEC-L18 item 1 + DEC-C76): Acumulação com 1 treino de Transição a cada 3
+        // semanas, nunca Realização
+        semData: ativa?.goal === 'competir' && !ativa.competition,
+        posProva,
         // As importantes (prioridade A ou B), menos a prova alvo
         provas: competitionsBetween.all(userId, today, fim)
           .filter((c) => c.id !== ativa?.competition?.id && (rules.periodizacao?.provaIntermediaria?.prioridades ?? []).includes(c.priority))
@@ -1714,7 +1721,19 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     // GET /api/preparations/current?today=AAAA-MM-DD -> preparação mais recente (ou null)
     getCurrentPreparation(req, res) {
       const user = requireUser(req)
-      sendJson(res, 200, { preparation: preparationResponse(user.id, readToday(req)) })
+      const today = readToday(req)
+      const preparation = preparationResponse(user.id, today)
+      // A prova alvo passou e ainda não há treinos depois dela: monta a semana de recuperação e a
+      // Acumulação até o atleta escolher (DEC-L18 item 2)
+      const prova = preparation?.status === 'encerrada' && preparation.goal === 'competir' ? preparation.competition?.date : null
+      if (prova && profileOf(user.id) && countUpcomingGenerated.get(user.id, maisDias(prova, 1)).total === 0) {
+        try {
+          buildPeriodization(user.id, today, 'A prova alvo passou: semana de recuperação e Acumulação até a próxima escolha')
+        } catch {
+          // (sem dados para montar: fica para o próximo "Gerar treinos")
+        }
+      }
+      sendJson(res, 200, { preparation })
     },
 
     // POST /api/preparations
