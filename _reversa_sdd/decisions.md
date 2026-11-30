@@ -1076,7 +1076,7 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 >
 > **Atualização 2026-11-30:** tema Admin: DV-27 resolvida (PR #72).
 >
-> **Revisão geral 2026-11-30:** DV-13, DV-15, DV-29, DV-33, DV-35, DV-47, DV-48 e DV-49 conferidas e marcadas. Ainda abertas: DV-06 (auditoria das séries) e DV-40 (avaliação por bloco). DV-14, DV-32 e DV-34 resolvidas no PR #76.
+> **Revisão geral 2026-11-30:** DV-13, DV-15, DV-29, DV-33, DV-35, DV-47, DV-48 e DV-49 conferidas e marcadas. Ainda aberta: DV-06 (auditoria das séries). DV-14, DV-32 e DV-34 resolvidas no PR #76; DV-40 no tema Avaliação do bloco.
 
 | ID | Decisão | Código atual | Evidência |
 |---|---|---|---|
@@ -1118,7 +1118,7 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-37 | DEC-L18 itens 2 e 3 (pergunta pós-prova; condicionamento aguarda confirmação) | Depois do fim, fase presa na R; após a prova, cada regeneração recomeça em A1 | Achado P-06 · **Resolvida em 2026-11-30** (PRs #57 e #58, tema Competições) |
 | DV-38 | DEC-L18 item 4 (misto A-T-recuperação, blocos automáticos) | Dias de condicionamento do misto seguem A-T-R de 8 semanas; não há geração automática do próximo bloco | `generator.js:1486-1494,1891-1893` · **Resolvida em 2026-11-30** (PR #58, tema Competições) |
 | DV-39 | DEC-L18 item 5 (saúde sem fases, blocos automáticos) | ATR de 8 semanas calculado por baixo; dias de saúde forçados a `acumulacao2` (ver DV-01); sem geração automática do próximo bloco | `generator.js:1891-1892` · **Resolvida em parte em 2026-11-30** (PR #58: blocos automáticos; os dias de saúde continuam como `acumulacao2`, ver DV-01) |
-| DV-40 | DEC-L18 item 6 (avaliação por bloco) | Não há avaliação de evolução ao fim do bloco nem ajuste de estímulo para o próximo | P3 / P6c |
+| DV-40 | DEC-L18 item 6 (avaliação por bloco) | Não há avaliação de evolução ao fim do bloco nem ajuste de estímulo para o próximo | P3 / P6c · **Resolvida em 2026-11-30** (`forward/avaliacao-do-bloco.md`: avaliação automática do bloco, a opcional da DEC-C71 e a pós-competição da DEC-C111) |
 | DV-41 | DEC-L20 L20.2 e L20.3 (A até 45 em A1+A2, máx. 2 seguidas; T pela distância da prova) | Ciclo por nível (`[A,A,T]` / `[A,T]`) com dias ideais 21; permite 3 Acumulações seguidas (ex.: A1 · A2 · A2) | `generator.js:1611-1713`; `regras.json → periodizacao.ciclo, diasIdeais` · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |
 | DV-42 | DEC-L20 L20.1 (R 8 dias; volume até ~50%) | R ideal 7 (6–8); volume 0,85 → 0,6 | `regras.json → etapas.realizacao` · **Resolvida em 2026-11-30** (PR #41, tema Periodização A-T-R) |
 | DV-43 | DEC-L20 L20.3 (T máx. 21; T de 7 sem recuperação) | T 14–30; recuperação depois de toda Transição | `regras.json → etapas.transicao1/2, recuperacaoDepoisDaTransicao` · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |

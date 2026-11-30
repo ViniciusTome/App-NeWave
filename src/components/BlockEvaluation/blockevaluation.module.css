@@ -1,0 +1,123 @@
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.dica {
+    font-size: 14px;
+    opacity: 0.85;
+}
+
+.label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.texto {
+    font: inherit;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #7fd1ff;
+    resize: vertical;
+}
+
+.botao {
+    align-self: flex-start;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid #7fd1ff;
+    background: #7fd1ff;
+    color: #0b2f57;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.botao:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.erro {
+    color: #ff8a8a;
+}
+
+.bloco.bloco {
+    min-height: 0;
+}
+
+.container {
+    padding: 0 14px 16px;
+    color: #ffffff;
+}
+
+.atencao {
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 196, 0, 0.18);
+    border: 1px solid #ffc400;
+}
+
+.lista {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(158, 221, 255, 0.3);
+    border-radius: 10px;
+}
+
+.nome {
+    font-weight: 700;
+}
+
+.respostas {
+    font-size: 13px;
+    color: #bfe9ff;
+}
+
+.link {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 0;
+    font: inherit;
+    font-size: 14px;
+    color: #7fd1ff;
+    background: none;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.tempo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.campo {
+    width: 72px;
+    font: inherit;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #7fd1ff;
+}
+
+.botoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}

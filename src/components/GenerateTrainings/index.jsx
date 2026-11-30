@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnamnesisForm } from './AnamnesisForm'
+import { AvaliacaoDaProva } from '../BlockEvaluation/AvaliacaoDaProva'
 import { ParQForm } from './ParQForm'
 import { ChoiceGroup } from '../ChoiceGroup'
 import { RaceFields } from '../RaceFields'
@@ -22,7 +23,7 @@ const EMPTY_COMPETITION = { name: '', date: '', ...EMPTY_RACE }
 // 3. Resumo, com "Atualizar meus dados".
 // 4. Confirma e salva a preparação.
 export const GenerateTrainings = ({ onClose }) => {
-    const [phase, setPhase] = useState('loading') // loading | anamnese | alvo | parq | resumo | pronto
+    const [phase, setPhase] = useState('loading') // loading | anamnese | alvo | parq | avaliacaoDaProva | resumo | pronto
     const [loadError, setLoadError] = useState('')
     const [athlete, setAthlete] = useState(null) // { profile, time400, level }
     const [preparation, setPreparation] = useState(null)
@@ -199,6 +200,8 @@ export const GenerateTrainings = ({ onClose }) => {
             notifyAthleteChanged()
             notifyTrainingsChanged() // o carrossel recarrega
         } catch (err) {
+            // Avaliação pós-competição pendente das provas desta preparação (DEC-C111): responde e volta
+            if (err.code === 'AVALIACAO_DA_PROVA') setPhase('avaliacaoDaProva')
             setSaveError(err.message)
         } finally {
             setSaving(false)
@@ -336,6 +339,20 @@ export const GenerateTrainings = ({ onClose }) => {
                     <button type='button' className={styles.secondary} onClick={onClose}>Cancelar</button>
                     <button type='button' className={styles.primary} onClick={goToSummary}>Continuar</button>
                 </div>
+            </div>
+        )
+    }
+
+    if (phase === 'avaliacaoDaProva') {
+        return (
+            <div>
+                <p className={styles.question}>Como foi a sua última prova?</p>
+                <p>Antes de começar a próxima preparação, conte como foi a prova (leva uns 2 minutos).</p>
+                <AvaliacaoDaProva onDone={() => {
+                    setSaveError('')
+                    setPhase('resumo')
+                }} />
+                <button type='button' className={styles.secondary} onClick={() => setPhase('alvo')}>Voltar</button>
             </div>
         )
     }

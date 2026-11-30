@@ -14,6 +14,7 @@ import { createSwimmingRoutes } from './swimming.js'
 import { createAthleteRoutes } from './athlete.js'
 import { createAccountRoutes } from './account.js'
 import { createAdminRoutes } from './admin.js'
+import { createEvaluationRoutes } from './avaliacoes.js'
 import { createGoogleVerifier } from './google.js'
 import { loadLibrary } from './series/index.js'
 import { loadRules } from './series/regras.js'
@@ -484,6 +485,7 @@ export function createApp({
 
   // Rotas da API. Trechos como ":id" viram parâmetros (ex.: /api/tests/7).
   const admin = createAdminRoutes({ db, requireUser, adminEmails })
+  const avaliacoes = createEvaluationRoutes({ db, requireUser })
   const routes = [
     ['GET', '/api/admin/resumo', admin.resumo],
     ['GET', '/api/admin/atletas', admin.atletas],
@@ -530,6 +532,12 @@ export function createApp({
     ['POST', '/api/trainings/:id/reschedule-test', athlete.rescheduleTest],
     ['GET', '/api/preparations/history', athlete.getPreparationHistory],
     ['GET', '/api/preparations/current', athlete.getCurrentPreparation],
+    ['POST', '/api/block-reviews/:id/seen', athlete.markBlockReviewSeen],
+    ['GET', '/api/block-reviews', avaliacoes.listReviews],
+    ['GET', '/api/block-reviews/:id/evaluation', avaliacoes.getEvaluation],
+    ['POST', '/api/block-reviews/:id/evaluation', avaliacoes.saveEvaluation],
+    ['GET', '/api/race-evaluations', avaliacoes.listRaceEvaluations],
+    ['POST', '/api/race-evaluations/:id', avaliacoes.answerRaceEvaluation],
     ['GET', '/api/plan-changes', athlete.getPlanChanges],
     ['PATCH', '/api/preparations/current', athlete.changeModel],
     ['POST', '/api/preparations', athlete.createPreparation],

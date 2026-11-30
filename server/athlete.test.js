@@ -1467,6 +1467,128 @@ test('fim do bloco (DEC-L18): condicionamento avisa e espera; saúde gera o pró
   db.close()
 })
 
+test('avaliação do bloco (DEC-L18 item 6): no fim do bloco o app avalia, ajusta a carga do próximo e mostra o resumo', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['trainings', 'preparations', 'block_reviews']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  await api(`/api/preparations?today=${daysFromToday(-63)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
+  db.prepare('UPDATE preparations SET created_at = ? WHERE user_id = ?').run(`${daysFromToday(-63)}T10:00:00Z`, user.id)
+  await api(`/api/trainings/generate?today=${daysFromToday(-63)}`, { method: 'POST', cookie })
+  db.prepare('DELETE FROM trainings WHERE user_id = ? AND date >= ?').run(user.id, daysFromToday(0))
+  // Bloco pesado: todos feitos com nota 9
+  db.prepare("UPDATE trainings SET completed_at = '2026-01-01T00:00:00Z', difficulty = 9 WHERE user_id = ?").run(user.id)
+  const saudeAntes = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE user_id = ? ORDER BY date DESC').get(user.id).plan).fatorSaude
+  const r = (await api('/api/preparations/current', { cookie })).body
+  assert.equal(r.resumoDoBloco.situacao, 'sobrecarga')
+  assert.ok(r.resumoDoBloco.motivos.includes('muitos treinos pesados'))
+  const review = db.prepare('SELECT * FROM block_reviews WHERE user_id = ?').get(user.id)
+  assert.ok(review.aplicada_em, 'entrou no próximo bloco')
+  const proximo = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND date >= ? ORDER BY date').get(user.id, daysFromToday(0)).plan)
+  // (saúde: o volume da saúde continua de onde parou, um passo abaixo)
+  assert.ok(proximo.fatorSaude < saudeAntes, `${proximo.fatorSaude} < ${saudeAntes}`)
+  // Uma avaliação só por bloco; fechou o resumo, ele some
+  await api('/api/preparations/current', { cookie })
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM block_reviews WHERE user_id = ?').get(user.id).n, 1)
+  await api(`/api/block-reviews/${review.id}/seen`, { method: 'POST', cookie })
+  assert.equal((await api('/api/preparations/current', { cookie })).body.resumoDoBloco, null)
+  // Avaliação opcional do bloco (DEC-C71): perguntas só dos estímulos que o bloco teve
+  const av = (await api(`/api/block-reviews/${review.id}/evaluation`, { cookie })).body
+  assert.ok(av.perguntas.some((p) => p.id === 'principal'))
+  assert.equal(av.respostas, null)
+  assert.equal((await api(`/api/block-reviews/${review.id}/evaluation`, { method: 'POST', cookie, body: { respostas: { inventado: 'igual' } } })).status, 400)
+  assert.equal((await api(`/api/block-reviews/${review.id}/evaluation`, { method: 'POST', cookie, body: { respostas: { principal: 'dificil' }, observacao: 'cansei' } })).status, 200)
+  assert.deepEqual((await api(`/api/block-reviews/${review.id}/evaluation`, { cookie })).body.respostas, { principal: 'dificil' })
+  // 2 blocos seguidos com "ficou difícil" no mesmo estímulo: ponto de atenção (não muda o treino sozinho)
+  const outro = Number(db.prepare("INSERT INTO block_reviews (user_id, inicio, fim, situacao, dados, created_at) VALUES (?, '2025-01-01', '2025-02-01', 'manteve', '{}', 'x')").run(user.id).lastInsertRowid)
+  db.prepare("INSERT INTO period_evaluations (review_id, user_id, respostas, created_at) VALUES (?, ?, '{\"principal\":\"dificil\"}', 'x')").run(outro, user.id)
+  const lista = (await api('/api/block-reviews', { cookie })).body
+  assert.equal(lista.blocos.length, 2)
+  assert.deepEqual(lista.atencao, ['principal'])
+  // Avaliação de outro atleta: não encontra
+  const outroAtleta = await userFor('anamnese')
+  assert.equal((await api(`/api/block-reviews/${review.id}/evaluation`, { cookie: outroAtleta })).status, 404)
+  db.close()
+})
+
+test('avaliação pós-competição (DEC-C111): por prova e estilo; obrigatória só das provas da próxima periodização; descartada depois de uma', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['race_evaluations', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  const competicao = (date, distance, stroke) => ({ ...sampleCompetition, date, events: [{ distance, stroke, goalHundredths: null }], distance, stroke })
+  let r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: competicao(daysFromToday(40), 200, 'crawl') } })
+  assert.equal(r.status, 201, JSON.stringify(r.body))
+  db.prepare('UPDATE competitions SET date = ? WHERE user_id = ?').run(daysFromToday(-2), user.id)
+  await api('/api/preparations/current', { cookie })
+  const lista = (await api('/api/race-evaluations', { cookie })).body.avaliacoes
+  assert.equal(lista.length, 1)
+  assert.equal(lista[0].status, 'pendente')
+  assert.ok(lista[0].perguntas.find((p) => p.id === 'trecho').opcoes.some((o) => /150 a 200 m/.test(o.rotulo)))
+  // Próxima periodização com a mesma prova: precisa avaliar antes
+  r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: competicao(daysFromToday(50), 200, 'crawl') } })
+  assert.equal(r.status, 409)
+  assert.equal(r.body.code, 'AVALIACAO_DA_PROVA')
+  // Respostas incompletas ou sem o tempo: não aceita
+  const respostas = Object.fromEntries(lista[0].perguntas.map((p) => [p.id, p.opcoes[1].valor]))
+  assert.equal((await api(`/api/race-evaluations/${lista[0].id}`, { method: 'POST', cookie, body: { respostas: { folego: '0' }, resultado: 14000 } })).status, 400)
+  assert.equal((await api(`/api/race-evaluations/${lista[0].id}`, { method: 'POST', cookie, body: { respostas } })).status, 400)
+  assert.equal((await api(`/api/race-evaluations/${lista[0].id}`, { method: 'POST', cookie, body: { respostas, resultado: 14000, observacao: 'faltou no final' } })).status, 200)
+  r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: competicao(daysFromToday(50), 200, 'crawl') } })
+  assert.equal(r.status, 201)
+  assert.equal((await api('/api/race-evaluations', { cookie })).body.avaliacoes[0].status, 'respondida')
+  // Prova diferente na próxima: não cobra; a pendente espera uma periodização e depois é descartada
+  db.prepare('UPDATE competitions SET date = ? WHERE user_id = ? AND priority = ?').run(daysFromToday(-1), user.id, 'A')
+  await api('/api/preparations/current', { cookie })
+  r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: competicao(daysFromToday(50), 100, 'costas') } })
+  assert.equal(r.status, 201)
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM race_evaluations WHERE user_id = ? AND status = 'pendente'").get(user.id).n, 1)
+  r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+  assert.equal(r.status, 201)
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM race_evaluations WHERE user_id = ? AND status = 'pendente'").get(user.id).n, 0)
+  db.close()
+})
+
+test('avaliarBloco: evoluiu, manteve, sobrecarga e sem dados', async () => {
+  const { avaliarBloco } = await import('./avaliacaoDoBloco.js')
+  const { loadRules } = await import('./series/regras.js')
+  const regras = loadRules()
+  const dia = (n) => `2026-01-${String(n).padStart(2, '0')}`
+  const treino = (n, nota, segPorMetro = 2) => ({ date: dia(n), concluido: nota !== null, nota, esforcoEsperado: 6, partes: [{ parte: 'principal', metros: 1000, minutos: (1000 * segPorMetro) / 60 }] })
+  const base = { regras, nivel: 'intermediario', inicio: dia(1), fim: dia(28) }
+  const normais = Array.from({ length: 10 }, (_, i) => treino(i + 1, 6))
+  assert.equal(avaliarBloco({ ...base, treinos: normais }).situacao, 'manteve')
+  // ritmo 5% mais rápido no fim
+  const maisRapido = normais.map((t, i) => (i >= 5 ? treino(i + 1, 6, 1.9) : t))
+  assert.equal(avaliarBloco({ ...base, treinos: maisRapido }).situacao, 'evoluiu')
+  assert.equal(avaliarBloco({ ...base, nivel: 'avancado', treinos: maisRapido }).situacao, 'manteve', 'avançado: pelos testes')
+  // teste mais rápido que o melhor de antes
+  const testes = [{ distance: 400, stroke: 'crawl', hundredths: 36000, date: '2025-12-01' }, { distance: 400, stroke: 'crawl', hundredths: 35500, date: dia(20) }]
+  const r = avaliarBloco({ ...base, nivel: 'avancado', treinos: normais, testes })
+  assert.equal(r.situacao, 'evoluiu')
+  assert.equal(r.ajuste, 0.1)
+  // poucos feitos
+  const faltou = normais.map((t, i) => (i < 5 ? treino(i + 1, null) : t))
+  assert.equal(avaliarBloco({ ...base, treinos: faltou }).situacao, 'sobrecarga')
+  assert.equal(avaliarBloco({ ...base, treinos: normais.slice(0, 4) }).situacao, 'semDados')
+  assert.equal(avaliarBloco({ ...base, treinos: normais.map((t) => ({ ...t, nota: 8 })) }).ajuste, -0.1)
+  // O ajuste entra na carga do próximo bloco, dentro dos limites
+  const { generateTrainings } = await import('./generator.js')
+  const { loadLibrary } = await import('./series/index.js')
+  const atleta = {
+    swimmingSince: 'mais_5a', recentBreak: 'nao', continuousDistance: 'mais_2000', strokes: ['crawl'], trainingDays: [1, 3, 5],
+    sessionMinutes: 60, poolLength: 25, equipment: [], injuries: '', bestStroke: 'crawl', level: 'intermediario', time400: { hundredths: 36000 },
+  }
+  const carga = (ajusteDoBloco) => generateTrainings({ rules: regras, library: loadLibrary(), athlete: atleta, today: '2026-11-24', dias: 7, ajusteDoBloco, random: () => 0.5 })[0].plano.cargaDoAtleta
+  assert.equal(carga(-0.1), 0.9)
+  assert.equal(carga(0.1), 1.1)
+  assert.equal(carga(0.5), 1.1, 'até o máximo')
+})
+
 test('prova adiada ou antecipada (DEC-C02, C03): o feito fica e o resto é remontado de hoje até a nova data', async () => {
   const cookie = await userFor('periodizacao')
   const { user } = (await api('/api/auth/me', { cookie })).body
