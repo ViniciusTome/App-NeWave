@@ -1822,8 +1822,8 @@ function comRepeticoesDivididas(serie, variation, intensidades, piscina) {
 // uma, pelo menos uma troca. Sem material nenhum e com (2x) ou mais, a última série vai com
 // palmar (sempre fica uma nadando). Material obrigatório e A3 não mudam. Devolve a variação nova ou null.
 // Peito com palmar + boia só em repetições até 25 m (regra do usuário, 2026-11-30). Acima disso:
-// - prova de peito: o peito fica e saem o palmar e a boia;
-// - sem prova de peito: sorteio (50%): o peito fica (sai o material) ou o material fica (sai o peito);
+// - prova de peito: o peito fica e sai a boia (o palmar sozinho pode);
+// - sem prova de peito: sorteio (50%): o peito fica (sai a boia) ou o palmar + boia ficam (sai o peito);
 // - o peito sai: entra o melhor estilo; se o melhor for o peito, crawl, costas ou borboleta (sem repetir
 //   o estilo vizinho, na mistura). O medley (tem peito) fica com o peito: sai o material.
 export function peitoSemPalmarEBoia(rules, serie, variation, athlete, random = Math.random) {
@@ -1838,16 +1838,16 @@ export function peitoSemPalmarEBoia(rules, serie, variation, athlete, random = M
     if (!(temEstilo(variation, 'peito') || temMedley) || !listas.some(comPB)) return variation
     let materialOk = true
     const semOMaterial = () => {
-        // (sem o palmar e a boia; sem ficar igual à série vizinha: nadando ou com pé de pato)
+        // (sem a boia; sem ficar igual à série vizinha: nadando ou com pé de pato)
         const temPe = (athlete.equipment ?? []).includes('pe_de_pato')
         const sem = (m, k, todas) => {
             if (!comPB(m)) return m
-            const resto = m.filter((x) => x !== 'palmar' && x !== 'pull_buoy')
+            // (só o par é proibido: sai a boia e o palmar fica)
+            const resto = m.filter((x) => x !== 'pull_buoy')
             if (!todas) return resto
             const igual = (a, b) => Array.isArray(b) && a.length === b.length && a.every((x) => b.includes(x))
             const vizinhas = [todas[k - 1], todas[k + 1]].filter(Boolean)
-            // (o palmar ou a boia sozinhos: só se nada mais servir; a regra é para os dois juntos)
-            const opcoes = [resto, [], ...(temPe ? [['pe_de_pato']] : []), ['palmar'], ['pull_buoy']]
+            const opcoes = [resto, [], ...(temPe ? [['pe_de_pato']] : []), ['pull_buoy']]
             const boa = opcoes.find((o) => !vizinhas.some((v) => igual(o, v)))
             if (!boa) materialOk = false
             return boa ?? resto
