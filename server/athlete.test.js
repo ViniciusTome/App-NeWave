@@ -1507,3 +1507,24 @@ test('viabilidade da meta (DEC-L15 L15.10 item 3): compatível, desafiadora ou p
   assert.equal(await classe(7200), 'pouco_compativel') // 10% = 1%/semana
   db.close()
 })
+
+test('trocar a meta da prova (PATCH /api/competitions/:id/goal): a viabilidade e o RP seguem a meta nova', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['tests', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 100, timeHundredths: 8000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25 } })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(70), events: [{ distance: 100, stroke: 'crawl', goalHundredths: 7200 }] } } })
+  let prep = (await api('/api/preparations/current', { cookie })).body.preparation
+  assert.equal(prep.viabilidade.classe, 'pouco_compativel')
+  const r = await api(`/api/competitions/${prep.competition.id}/goal`, { method: 'PATCH', cookie, body: { goalHundredths: 7900 } })
+  assert.equal(r.status, 200)
+  assert.equal(r.body.competition.events[0].goalHundredths, 7900)
+  prep = (await api('/api/preparations/current', { cookie })).body.preparation
+  assert.equal(prep.viabilidade.classe, 'compativel')
+  // Meta absurda: recusada
+  assert.equal((await api(`/api/competitions/${prep.competition.id}/goal`, { method: 'PATCH', cookie, body: { goalHundredths: 1000 } })).status, 400)
+  db.close()
+})
