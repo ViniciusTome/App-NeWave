@@ -320,6 +320,17 @@ export function openDatabase(path) {
     UPDATE athlete_profiles SET continuous_distance = '200_400' WHERE continuous_distance = '100_400';
   `)
 
+  // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      name     TEXT    NOT NULL,
+      key      TEXT    NOT NULL,
+      count    INTEGER NOT NULL,
+      reset_at INTEGER NOT NULL,
+      PRIMARY KEY (name, key)
+    )
+  `)
+
   // ---------- Travas no banco (DEC-L43) ----------
   // O servidor continua conferindo tudo; o banco é a segunda trava. "Um treino por dia" fica de fora
   // (a dobra vai ser implementada; resposta do usuário, 2026-11-30). As listas são as opções do app

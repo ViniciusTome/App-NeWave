@@ -30,8 +30,8 @@ export function createAccountRoutes({ db, requireUser, mailer, supportEmail = nu
   const listTrainings = db.prepare('SELECT id, date, completed_at, missed_at FROM trainings WHERE user_id = ?')
   const insertSupport = db.prepare('INSERT INTO support_messages (user_id, name, email, message, created_at) VALUES (?, ?, ?, ?, ?)')
 
-  const passwordLimiter = createRateLimiter({ max: 10, windowMs: 15 * 60 * 1000 })
-  const supportLimiter = createRateLimiter({ max: 5, windowMs: 60 * 60 * 1000 })
+  const passwordLimiter = createRateLimiter({ db, name: 'senha', max: 10, windowMs: 15 * 60 * 1000 })
+  const supportLimiter = createRateLimiter({ db, name: 'suporte', max: 5, windowMs: 60 * 60 * 1000 })
 
   const publicAccount = (row) => ({
     id: row.id, name: row.name, email: row.email,

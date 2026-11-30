@@ -50,6 +50,9 @@ const app = createApp({
   supportEmail: process.env.SUPPORT_EMAIL ?? null,
   // "Entrar com o Google": o client ID criado no Google Cloud (sem ele, o botão não aparece)
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? null,
+  // Atrás do proxy da hospedagem (HTTPS): quantos proxies na frente (ex.: TRUST_PROXY=1), para o limite
+  // de tentativas pegar o IP real de quem errou (DEC-L35)
+  trustProxyHops: Number(process.env.TRUST_PROXY ?? 0),
 })
 
 app.server.listen(port, host, () => {
