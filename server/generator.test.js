@@ -2008,3 +2008,11 @@ test('misto (DEC-L18 item 4): A1 14 + A2 14 + T 21 + recuperação 7, sem Realiz
   assert.ok(etapa(['2026-12-21', '2027-01-11']).every((e) => e === 'transicao1'))
   assert.ok(etapa(['2027-01-11', '2027-01-18']).every((e) => e === 'recuperacao'))
 })
+
+test('dia de saúde (DEC-L12): sem A3 quando amanhã tem treino ou a etapa não deixa', () => {
+  const atleta = { ...avancado, objetivo: 'saude', trainingDays: [1, 2, 3, 4, 5] }
+  const ts = generateTrainings({ rules, library, athlete: atleta, today: '2026-11-23', random: seeded(4), dias: 40 })
+  const comAmanha = ts.filter((t, i) => ts[i + 1] && (Date.parse(ts[i + 1].date) - Date.parse(t.date)) === 86400000)
+  assert.ok(comAmanha.length > 5)
+  assert.ok(comAmanha.every((t) => t.plano.intensidade !== 'A3'), comAmanha.map((t) => `${t.date} ${t.plano.intensidade}`).join(', '))
+})
