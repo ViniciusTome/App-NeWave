@@ -65,7 +65,6 @@ function paceFactor(rules, intensidade, athlete) {
 // `soCrawl`: série só de crawl (o avançado tem a tabela de descanso do crawl)
 function blockRest(rules, bloco, athlete, soCrawl = false) {
     if (bloco.descanso !== undefined) return bloco.descanso
-    const meio = (f) => (f[0] + f[1]) / 2
     const intensidade = intensityName(rules, bloco.trechos ? bloco.trechos[0].intensidade : bloco.intensidade)
     let descanso
     if (usesIntensityRest(rules, athlete)) {
