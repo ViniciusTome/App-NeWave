@@ -85,5 +85,5 @@ As DEC-L32 e DEC-L25 se completam:
 
 Para aplicar isso, cada série da biblioteca precisa ter o seu **tipo** marcado (aeróbica, resistência, velocidade, muscular...). O treinador pediu para deixar para depois, **mas obrigatoriamente antes de terminar o app**. Ver o aviso no topo de `docs/PENDENCIAS.md`.
 
-- **Etapa 2a (agora):** estimativa entre distâncias para quem não tem o 400 (o 400 estimado a partir do 200, do 100 ou do 50); testes dos estilos; crawl +30%.
+- **Etapa 2a:** estimativa entre distâncias para quem não tem o 400 (o 400 estimado a partir do 200, do 100 ou do 50); testes dos estilos; crawl +30%. · feita (PR aguardando teste do usuário)
 - **Etapa 2b (depois da marcação):** tabela de degraus nas séries de AC/velocidade.

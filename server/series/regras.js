@@ -1217,3 +1217,53 @@ export function recoveryWaived(rules, athlete) {
     if (r.excetoModalidades.includes(athlete.modalidade)) return false
     return athlete.trainingDays.length <= r.maxTreinosPorSemana && (athlete.aulaMinutos ?? athlete.sessionMinutes) < r.aulaAbaixoDeMinutos
 }
+
+// ---------- Ritmos pelos testes de 50, 100, 200 e 400 m (DEC-L32 + DEC-L25) ----------
+
+const avancadoNosRitmos = (nivel) => nivel === 'avancado' || nivel === 'elite'
+
+// Estima o tempo de outra distância pelo teste (DEC-L32 item 2): sobe dobrando + a diferença do nível;
+// desce tirando a diferença e dividindo por 2. Do 400 não se estima para baixo. Segundos (ou null).
+export function estimarDistancia(rules, nivel, de, segundos, para) {
+    const cfg = rules.ritmos?.estimativa
+    if (!cfg || !segundos || de === para) return de === para ? segundos : null
+    if (de === 400 && para < 400) return null
+    const dif = cfg[avancadoNosRitmos(nivel) ? 'avancado' : 'outros']
+    const ordem = [50, 100, 200, 400]
+    let i = ordem.indexOf(de)
+    const fim = ordem.indexOf(para)
+    if (i < 0 || fim < 0) return null
+    let t = segundos
+    while (i < fim) { t = t * 2 + dif[ordem[i + 1]]; i++ }
+    while (i > fim) { t = (t - dif[ordem[i]]) / 2; i-- }
+    return t
+}
+
+// Degrau inicial do nível (DEC-L25 item 5): o iniciante começa no 1; o intermediário e o avançado no 2
+export function degrauInicial(rules, nivel) {
+    const cfg = rules.ritmos?.degrauInicial ?? {}
+    return cfg[nivel] ?? cfg.padrao ?? 2
+}
+
+// Tempo da intensidade pela tabela de percentuais: melhor × (1 + (100 − %) ÷ 100) (DEC-L25 item 4;
+// acima de 3:00, a mesma fórmula: resposta do usuário, 2026-11-30)
+export function tempoPeloDegrau(rules, melhor, degrau, intensidade) {
+    const pcts = rules.ritmos?.degraus?.[degrau]
+    const i = ['A1', 'A2', 'A3'].indexOf(intensidade)
+    if (!pcts || i < 0) return null
+    return melhor * (1 + (100 - pcts[i]) / 100)
+}
+
+// Estilo com teste próprio (DEC-L25 + L32; usuário, 2026-11-30): o A1 do estilo pela tabela de degraus
+// (o 400 de medley pelo 400 ÷ 4) comparado ao A1 do crawl na mesma distância vira o fator do estilo.
+// `tempos` = { distância: segundos } do estilo, já na piscina do treino. null sem teste do estilo.
+export function fatorDoEstiloPeloTeste(rules, athlete, tempos, tabelaDoCrawl) {
+    if (!tempos || !tabelaDoCrawl) return null
+    const d = [100, 200, 50, 400].find((x) => tempos[x])
+    if (!d) return null
+    const a1 = d === 400 ? tempos[400] : tempoPeloDegrau(rules, tempos[d], degrauInicial(rules, athlete.level), 'A1')
+    const crawl = repSeconds(rules, tabelaDoCrawl, d, 'A1')
+    if (!a1 || !crawl) return null
+    const [min, max] = rules.ritmos?.limitesDoFator ?? [1, 2]
+    return Math.round(Math.min(max, Math.max(min, a1 / crawl)) * 100) / 100
+}

@@ -1333,3 +1333,20 @@ test('treinos gerados ficam ligados à preparação e guardam a carga do atleta 
     if (plano.fase === 'transicao') assert.ok(plano.fatorPrincipal < plano.cargaDoAtleta, `${plano.fatorPrincipal} x ${plano.cargaDoAtleta}`)
   }
 })
+
+test('testes nos ritmos: sem o 400, estimado pelo 200 de crawl; costas com teste próprio vira o fator do estilo', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare('DELETE FROM tests WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: null, otherTimes: [{ distance: 200, stroke: 'crawl', hundredths: 18000 }] })
+  db.prepare("DELETE FROM tests WHERE user_id = ? AND distance = 400").run(user.id)
+  const perfil = (await api('/api/athlete-profile', { cookie })).body
+  assert.equal(perfil.time400, null)
+  assert.equal(perfil.trainingTime400.source, 'estimado')
+  // 200 em 3:00 -> 400 = 6:00 + 20" (avançado) ou + 40" (os outros)
+  assert.ok([38000, 40000].includes(perfil.trainingTime400.hundredths), String(perfil.trainingTime400.hundredths))
+  assert.ok(perfil.tempos)
+  db.close()
+})

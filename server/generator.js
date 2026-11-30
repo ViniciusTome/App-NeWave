@@ -264,8 +264,13 @@ function acNoMesmoNivel(rules, valores, saidas) {
 // Fator do estilo da série `i` sobre o tempo do crawl (o mais lento quando a série
 // mistura estilos). Ex.: costas 1,1 = 10% mais tempo de nado que o crawl.
 const ABREV_NADO = { CR: 'crawl', CO: 'costas', PE: 'peito', BO: 'borboleta', MD: 'medley' }
+// Fator do estilo sobre o tempo do crawl: o do teste do próprio estilo (DEC-L25 + L32,
+// `athlete.fatoresDosEstilos`); sem teste do estilo, o padrão (crawl +30%)
+export const fatorDoEstilo = (rules, athlete, estilo) =>
+    (estilo === 'crawl' ? 1 : athlete?.fatoresDosEstilos?.[estilo] ?? rules.saidas?.fatorDoEstilo?.[estilo] ?? 1.3)
+
 export function strokeFactor(rules, variation, i = 0, athlete = {}, serie = null) {
-    const fatores = rules.saidas?.fatorDoEstilo ?? {}
+    const fatores = { ...(rules.saidas?.fatorDoEstilo ?? {}), ...(athlete?.fatoresDosEstilos ?? {}) }
     const de = (nado) => {
         if (!nado || nado === 'livre') return 1
         if (fatores[nado] !== undefined) return fatores[nado]
@@ -1210,7 +1215,7 @@ const tecnicaDoApp = () => (tecnicaPadrao ??= loadTecnica())
 // teste de 400 m, fator do estilo e o descanso escrito na série). Sem tempos: null.
 const saidaDoEspecifico = (rules, athlete) => (athlete.tabela
     ? (b, estilo) => saidaFor(rules, athlete, { distancia: b.dist, repeticoes: b.rep, intensidade: b.ritmo, descanso: b.descanso }, b.ritmo,
-        rules.saidas?.fatorDoEstilo?.[estilo] ?? 1)
+        estilo ? fatorDoEstilo(rules, athlete, estilo) : 1)
     : null)
 
 // Modelo Específico da prova (módulo separado): só nos treinos da Transição e da Realização
@@ -1329,7 +1334,7 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     if (athlete.serieDeTeste) {
         const { distancia } = athlete.serieDeTeste
         const estilo = ['costas', 'peito'].includes(athlete.prova?.estilo) && athlete.strokes?.includes(athlete.prova.estilo) ? athlete.prova.estilo : 'crawl'
-        const fator = estilo === 'crawl' ? 1 : rules.saidas?.fatorDoEstilo?.[estilo] ?? 1.35
+        const fator = fatorDoEstilo(rules, athlete, estilo)
         const abrev = { crawl: 'CR', costas: 'CO', peito: 'PE' }[estilo]
         const { fracionado } = athlete.serieDeTeste
         // Iniciante no dia de saúde: o nado contínuo vai em partes (ex.: 8 x 50 m com 20" de descanso)
