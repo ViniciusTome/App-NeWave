@@ -13,6 +13,7 @@ import { createConsoleMailer, emailConfirmationMessage, passwordResetMessage } f
 import { createSwimmingRoutes } from './swimming.js'
 import { createAthleteRoutes } from './athlete.js'
 import { createAccountRoutes } from './account.js'
+import { createAdminRoutes } from './admin.js'
 import { createGoogleVerifier } from './google.js'
 import { loadLibrary } from './series/index.js'
 import { loadRules } from './series/regras.js'
@@ -78,6 +79,8 @@ export function createApp({
   trustProxyHops = 0,
   // Confirmação de email no cadastro (DEC-L33 item 1): construída, desligada até a publicação com o Resend
   requireEmailConfirmation = false,
+  // Administradores (DEC-L45): os emails definidos na configuração do servidor (ADMIN_EMAILS)
+  adminEmails = [],
 }) {
   const db = openDatabase(dbPath)
   configureProxy(trustProxyHops)
@@ -266,7 +269,7 @@ export function createApp({
     deleteExpiredSessions.run(Date.now())
     const token = generateToken()
     insertSession.run(hashToken(token), row.id, Date.now() + SESSION_MS)
-    sendJson(res, 200, { user: publicUser(row) }, { 'Set-Cookie': cookieHeader(token, SESSION_MS / 1000) })
+    sendJson(res, 200, { user: { ...publicUser(row), isAdmin: admin.isAdmin(row) } }, { 'Set-Cookie': cookieHeader(token, SESSION_MS / 1000) })
   }
 
   // GET /api/auth/config -> o que o front precisa para os botões de login (Google)
@@ -356,7 +359,7 @@ export function createApp({
   // (ao abrir o app: o cookie também ganha mais 30 dias, junto com a sessão)
   function me(req, res) {
     const user = requireUser(req)
-    sendJson(res, 200, { user: publicUser(user) }, { 'Set-Cookie': cookieHeader(getSessionToken(req), SESSION_MS / 1000) })
+    sendJson(res, 200, { user: { ...publicUser(user), isAdmin: admin.isAdmin(user) } }, { 'Set-Cookie': cookieHeader(getSessionToken(req), SESSION_MS / 1000) })
   }
 
   // POST /api/account/tutorial -> o tutorial foi visto (ou pulado): não abre mais sozinho
@@ -480,7 +483,12 @@ export function createApp({
   })
 
   // Rotas da API. Trechos como ":id" viram parâmetros (ex.: /api/tests/7).
+  const admin = createAdminRoutes({ db, requireUser, adminEmails })
   const routes = [
+    ['GET', '/api/admin/resumo', admin.resumo],
+    ['GET', '/api/admin/atletas', admin.atletas],
+    ['GET', '/api/admin/suporte', admin.suporte],
+    ['DELETE', '/api/admin/atletas/:id', admin.excluirAtleta],
     ['POST', '/api/auth/register', register],
     ['POST', '/api/auth/login', login],
     ['POST', '/api/auth/logout', logout],

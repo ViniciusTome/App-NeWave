@@ -14,6 +14,7 @@ import { GlossaryPage } from './Pages/GlossaryPage'
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from './contexts/AuthProvider'
 import { ConfirmEmail } from './Pages/ConfirmEmail'
+import { AdminPage } from './Pages/AdminPage'
 
 
 function App() {
@@ -38,6 +39,10 @@ function App() {
             <Route path='performance' element={
               <ProtectedRoute>
                 <PerformancePage />
+              </ProtectedRoute>} />
+            <Route path='admin' element={
+              <ProtectedRoute>
+                <AdminPage />
               </ProtectedRoute>} />
             <Route path='glossario' element={
               <ProtectedRoute>
