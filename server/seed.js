@@ -8,6 +8,12 @@ import { createAthleteRoutes } from './athlete.js'
 import { loadLibrary } from './series/index.js'
 import { loadRules } from './series/regras.js'
 
+// Ferramenta de desenvolvimento (DEC-L46): não roda na produção
+if (process.env.NODE_ENV === 'production') {
+  console.error('O seed é só para desenvolvimento: ele não roda com NODE_ENV=production.')
+  process.exit(1)
+}
+
 const email = process.argv[2]?.trim().toLowerCase()
 if (!email) {
   console.error('Informe o email da conta. Exemplo: npm run seed -- seu@email.com')
