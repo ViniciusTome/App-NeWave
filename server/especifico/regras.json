@@ -7,7 +7,8 @@
     "fases": ["transicao"]
   },
   "limiteDaProva": {
-    "_comentario": "DEC-L05 item 3: metragem máxima do treino inteiro = X vezes a prova (chave = até essa distância). Duas ou mais provas: a mais longa. O tempo de aula continua mandando. A folga de 25% (provas de 200 m ou mais, quando a aula tem tempo e o atleta aguenta) espera o critério de 'aguenta mais' (DEC-L05, em aberto).",
+    "_comentario": "DEC-L05 item 3: metragem máxima do treino inteiro = X vezes a prova (chave = até essa distância). Duas ou mais provas: a mais longa. O tempo de aula continua mandando. Folga de 25% (provas de 200 m ou mais) para quem aguenta mais = a 'bagagem' (2 periodizações completas, a última com média das notas até 8, sem parada longa; usuário, 2026-11-30); o tempo de aula continua mandando.",
+    "folga": { "aPartirDe": 200, "parte": 0.25 },
     "fatores": { "100": 15, "200": 10, "400": 8, "800": 6, "1000000": 4 }
   },
   "grupos": [

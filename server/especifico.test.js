@@ -271,3 +271,17 @@ test('limite do treino pela prova (DEC-L05 item 3): 15x, 10x, 8x, 6x, 4x; duas p
   assert.deepEqual([50, 100, 200, 400, 750, 800, 1500, 3000].map((d) => limiteDaProva(regras, d)), [750, 1500, 2000, 3200, 4500, 4800, 6000, 12000])
   assert.equal(regras.outrasProvas.parte, 0.35)
 })
+
+test('folga de 25% no limite (provas de 200 m ou mais) só para quem tem "bagagem"', () => {
+  const prova = { distancia: 400, estilo: 'crawl', metaCentesimos: 28000, modalidade: 'piscina_25' }
+  const base = { level: 'avancado', sessionMinutes: 120, trainingDays: [1, 3, 5], poolLength: 25, continuousDistance: 'mais_2000', strokes: ['crawl'], equipment: ['pe_de_pato', 'palmar'], time400: { hundredths: 27000 }, modelo: 'especifico', prova, provas: [prova], modalidade: 'piscina_25' }
+  const maior = (bagagem) => {
+    let s = 3
+    const random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+    return Math.max(...generateTrainings({ rules, library, athlete: { ...base, bagagem }, today: '2026-12-01', random, periodizacao: { inicio: '2026-12-01', fim: '2027-02-15' } })
+      .filter((t) => t.partes.some((p) => p.especifico)).map((t) => t.partes.filter((p) => !p.foraDoLimite).reduce((m, p) => m + p.metros, 0)))
+  }
+  assert.ok(maior(false) <= 3200, String(maior(false)))
+  assert.ok(maior(true) <= 4000, String(maior(true)))
+  assert.ok(maior(true) > maior(false), `${maior(true)} x ${maior(false)}`)
+})

@@ -364,7 +364,11 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
     if (posicao < 0) return partes
 
     const maisLonga = Math.max(prova.distancia, ...(athlete.provas ?? []).map((p) => p.distancia ?? 0))
-    const limite = limiteDaProva(regras, maisLonga)
+    // Folga de 25% (provas de 200 m ou mais) para quem aguenta mais: a "bagagem" (2 periodizações
+    // completas, a última com média das notas até 8, sem parada longa; usuário, 2026-11-30). O tempo de
+    // aula continua mandando
+    const folga = athlete.bagagem && maisLonga >= (regras.limiteDaProva.folga?.aPartirDe ?? 200) ? 1 + (regras.limiteDaProva.folga?.parte ?? 0.25) : 1
+    const limite = limiteDaProva(regras, maisLonga) * folga
     const tempo = partes.filter((p) => p.parte === 'principal').reduce((s, p) => s + p.minutos * 60, 0)
     // As outras partes, com a posição no treino (para a principal voltar ao mesmo lugar)
     let resto = partes.map((p, i) => ({ ...p, _i: i })).filter((p) => p.parte !== 'principal')
