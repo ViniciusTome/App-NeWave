@@ -24,6 +24,10 @@ export async function api(path, { method = 'GET', body } = {}) {
   const data = response.status === 204 ? null : await response.json().catch(() => null)
 
   if (!response.ok) {
+    // Sessão vencida no meio do uso (DEC-L40): avisa o app (ele leva ao login e depois volta)
+    if (response.status === 401 && !path.startsWith('/auth/')) {
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED, { detail: { method, path, body } }))
+    }
     throw new ApiError(
       data?.error ?? 'Algo deu errado. Tente novamente.',
       response.status,
@@ -33,6 +37,8 @@ export async function api(path, { method = 'GET', body } = {}) {
 
   return data
 }
+
+export const SESSION_EXPIRED = 'newave:sessao-expirou'
 
 // Evento disparado na janela quando um treino muda (ex.: foi concluído),
 // para as telas que mostram treinos (carrossel, histórico) recarregarem.

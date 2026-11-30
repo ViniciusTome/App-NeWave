@@ -26,8 +26,9 @@ import {
 
 const SESSION_COOKIE = 'newave_session'
 const DAY_MS = 24 * 60 * 60 * 1000
-const SESSION_SHORT_MS = 1 * DAY_MS // login normal
-const SESSION_LONG_MS = 30 * DAY_MS // "Lembrar-me" marcado
+// Sessão (DEC-L40): 30 dias sem usar; cada uso recomeça o prazo (renovado no máximo 1x por dia).
+// Sem "Lembrar-me": a mesma regra para a senha e o Google
+const SESSION_MS = 30 * DAY_MS
 const RESET_TTL_MS = 60 * 60 * 1000 // o link de "esqueci a senha" vale 1 hora
 const FORGOT_PASSWORD_REPLY =
   'Se existir uma conta com este email, enviamos um link para redefinir a senha.'
@@ -84,10 +85,11 @@ export function createApp({
     'INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)',
   )
   const findSessionUser = db.prepare(`
-    SELECT u.id, u.name, u.email, u.created_at, u.tutorial_seen_at
+    SELECT u.id, u.name, u.email, u.created_at, u.tutorial_seen_at, s.expires_at AS session_expires_at
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ? AND s.expires_at > ?
   `)
+  const renewSession = db.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?')
   const deleteSession = db.prepare('DELETE FROM sessions WHERE token_hash = ?')
   const deleteExpiredSessions = db.prepare('DELETE FROM sessions WHERE expires_at <= ?')
   const deleteUserSessions = db.prepare('DELETE FROM sessions WHERE user_id = ?')
@@ -134,7 +136,13 @@ export function createApp({
   function getSessionUser(req) {
     const token = getSessionToken(req)
     if (!token) return null
-    return findSessionUser.get(hashToken(token), Date.now()) ?? null
+    const agora = Date.now()
+    const row = findSessionUser.get(hashToken(token), agora)
+    if (!row) return null
+    // Renova com o uso (no máximo 1x por dia, para não gravar a cada pedido)
+    if (row.session_expires_at - agora < SESSION_MS - DAY_MS) renewSession.run(agora + SESSION_MS, hashToken(token))
+    const { session_expires_at: _vence, ...user } = row
+    return user
   }
 
   function requireUser(req) {
@@ -208,18 +216,15 @@ export function createApp({
     }
 
     loginLimiter.reset(emailKey)
-    abrirSessao(res, row, body.remember === true)
+    abrirSessao(res, row)
   }
 
   // Abre a sessão (cookie) e responde com o usuário
-  function abrirSessao(res, row, remember) {
+  function abrirSessao(res, row) {
     deleteExpiredSessions.run(Date.now())
-    const lifetime = remember ? SESSION_LONG_MS : SESSION_SHORT_MS
     const token = generateToken()
-    insertSession.run(hashToken(token), row.id, Date.now() + lifetime)
-    // Sem "Lembrar-me": cookie some quando o navegador fecha (e vale no máximo 1 dia no servidor).
-    const cookie = cookieHeader(token, remember ? lifetime / 1000 : undefined)
-    sendJson(res, 200, { user: publicUser(row) }, { 'Set-Cookie': cookie })
+    insertSession.run(hashToken(token), row.id, Date.now() + SESSION_MS)
+    sendJson(res, 200, { user: publicUser(row) }, { 'Set-Cookie': cookieHeader(token, SESSION_MS / 1000) })
   }
 
   // GET /api/auth/config -> o que o front precisa para os botões de login (Google)
@@ -227,7 +232,7 @@ export function createApp({
     sendJson(res, 200, { googleClientId: verifyGoogle ? googleClientId : null })
   }
 
-  // POST /api/auth/google { credential, remember } -> entra com a conta Google. Conta
+  // POST /api/auth/google { credential } -> entra com a conta Google. Conta
   // nova é criada na hora; se já existe uma conta com o mesmo email (verificado pelo
   // Google), ela é ligada à conta Google.
   async function loginGoogle(req, res) {
@@ -264,7 +269,7 @@ export function createApp({
         row = { id, name, email: google.email, created_at: createdAt }
       }
     }
-    abrirSessao(res, row, body.remember !== false)
+    abrirSessao(res, row)
   }
 
   function logout(req, res) {
@@ -274,9 +279,10 @@ export function createApp({
     res.end()
   }
 
+  // (ao abrir o app: o cookie também ganha mais 30 dias, junto com a sessão)
   function me(req, res) {
     const user = requireUser(req)
-    sendJson(res, 200, { user: publicUser(user) })
+    sendJson(res, 200, { user: publicUser(user) }, { 'Set-Cookie': cookieHeader(getSessionToken(req), SESSION_MS / 1000) })
   }
 
   // POST /api/account/tutorial -> o tutorial foi visto (ou pulado): não abre mais sozinho

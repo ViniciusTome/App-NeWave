@@ -122,17 +122,17 @@ test('login com credenciais certas cria sessão com cookie HttpOnly', async () =
   assert.match(res.setCookie, /^newave_session=[\w-]{40,}/)
   assert.match(res.setCookie, /HttpOnly/)
   assert.match(res.setCookie, /SameSite=Lax/)
-  assert.doesNotMatch(res.setCookie, /Max-Age/) // sem "lembrar-me": cookie de sessão
+  assert.match(res.setCookie, /Max-Age=2592000/) // 30 dias, sem "lembrar-me" (DEC-L40)
   assert.doesNotMatch(res.setCookie, /Secure/) // só em produção
 })
 
-test('"Lembrar-me" deixa o cookie durar 30 dias', async () => {
-  const res = await api('/api/auth/login', {
-    method: 'POST',
-    body: { email: 'ana@example.com', password: validUser.password, remember: true },
-  })
+test('sessão (DEC-L40): 30 dias que renovam com o uso; /auth/me devolve o cookie com mais 30 dias', async () => {
+  const res = await api('/api/auth/login', { method: 'POST', body: { email: 'ana@example.com', password: validUser.password } })
   assert.equal(res.status, 200)
-  assert.match(res.setCookie, /Max-Age=2592000/)
+  const cookie = res.setCookie.split(';')[0]
+  const me = await api('/api/auth/me', { cookie })
+  assert.equal(me.status, 200)
+  assert.match(me.setCookie, /Max-Age=2592000/)
 })
 
 test('o login aceita email com maiúsculas e espaços', async () => {

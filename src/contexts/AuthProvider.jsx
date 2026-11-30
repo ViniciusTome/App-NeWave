@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AuthContext } from './authContext'
-import { api, ApiError } from '../services/api'
+import { api, ApiError, SESSION_EXPIRED } from '../services/api'
+import { guardarVolta } from '../utils/session'
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
+
+  // Sessão vencida no meio do uso (DEC-L40): guarda a tela e o pedido e vai ao login com o aviso
+  useEffect(() => {
+    const expirou = (e) => {
+      if (window.location.pathname.startsWith('/auth')) return
+      guardarVolta(e.detail ?? {})
+      setUser(null)
+      window.location.assign('/auth/login?expirou=1')
+    }
+    window.addEventListener(SESSION_EXPIRED, expirou)
+    return () => window.removeEventListener(SESSION_EXPIRED, expirou)
+  }, [])
 
   // Ao abrir o app, pergunta ao servidor se já existe uma sessão ativa.
   useEffect(() => {
@@ -36,11 +49,11 @@ export const AuthProvider = ({ children }) => {
     }
   }, [])
 
-  const login = useCallback(async (email, password, remember = false) => {
+  const login = useCallback(async (email, password) => {
     try {
       const { user } = await api('/auth/login', {
         method: 'POST',
-        body: { email, password, remember },
+        body: { email, password },
       })
       setUser(user)
       return { success: true, user }
