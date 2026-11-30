@@ -87,3 +87,4 @@ Para aplicar isso, cada série da biblioteca precisa ter o seu **tipo** marcado 
 
 - **Etapa 2a:** estimativa entre distâncias para quem não tem o 400 (o 400 estimado a partir do 200, do 100 ou do 50); testes dos estilos; crawl +30%. · feita (PR aguardando teste do usuário)
 - **Etapa 2b (depois da marcação):** tabela de degraus nas séries de AC/velocidade.
+- **AC nos 100 m:** 15, 10 e 5 (o 15 liberado pelo usuário; antes só na progressão por material).

@@ -1088,7 +1088,7 @@ function pickWeighted(pesos, random) {
 // `proibidas` (ex.: ['A3']) vem da recuperação do treino anterior; 'AC' fica de
 // fora quando o atleta ainda não tem tempos de referência (não sabe o melhor tempo).
 // `tipos` (opcional) troca os pesos dos tipos pelos da etapa da periodização.
-// Escada do AC pela distância da repetição (DEC-L26): 50 → 5 · 100 → 10, 5 · 200 → 20, 15, 10, 5 ·
+// Escada do AC pela distância da repetição (DEC-L26): 50 → 5 · 100 → 15, 10, 5 · 200 → 20, 15, 10, 5 ·
 // 400 → 30, 20, 10 (só avançado). Outras distâncias: a escada da maior distância da tabela até ela
 export function escadaDoAC(regra, distancia, nivel) {
     const tabela = regra.acPorDistancia

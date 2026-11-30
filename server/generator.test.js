@@ -1964,12 +1964,12 @@ test('testes nos ritmos (DEC-L32 item 2 + DEC-L25): estimativa entre distâncias
   assert.equal(strokeFactor(rules, { nado: 'costas' }, 0, { fatoresDosEstilos: { costas: 1.15 } }), 1.15)
 })
 
-test('AC pela distância (DEC-L26): 50 → 5; 100 → 10, 5; 200 → 20, 15, 10, 5; 400 → 30, 20, 10 só no avançado', async () => {
+test('AC pela distância (DEC-L26): 50 → 5; 100 → 15, 10, 5; 200 → 20, 15, 10, 5; 400 → 30, 20, 10 só no avançado', async () => {
   const { escadaDoAC } = await import('./series/regras.js')
   const r = rules.intensidadesNaPrincipal
   assert.deepEqual(escadaDoAC(r, 50, 'intermediario'), [5])
-  assert.deepEqual(escadaDoAC(r, 100, 'intermediario'), [10, 5])
-  assert.deepEqual(escadaDoAC(r, 150, 'intermediario'), [10, 5])
+  assert.deepEqual(escadaDoAC(r, 100, 'intermediario'), [15, 10, 5])
+  assert.deepEqual(escadaDoAC(r, 150, 'intermediario'), [15, 10, 5])
   assert.deepEqual(escadaDoAC(r, 200, 'avancado'), [20, 15, 10, 5])
   assert.deepEqual(escadaDoAC(r, 400, 'avancado'), [30, 20, 10])
   assert.deepEqual(escadaDoAC(r, 400, 'intermediario'), [])
