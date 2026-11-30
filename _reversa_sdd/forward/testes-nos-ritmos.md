@@ -65,3 +65,7 @@
   - com teste do próprio estilo, os ritmos saem da mesma tabela de percentuais e do mesmo degrau, com o tempo do estilo;
   - sem teste do estilo: crawl **+30%** (antes +35%).
 - **Degrau sobe:** com **4 treinos seguidos com nota 6 ou abaixo**.
+- **Degrau desce:** com 3 treinos seguidos pesados (a regra de hoje).
+- **Acima de 3:00:** a mesma fórmula da tabela, com os mesmos degraus.
+- **Testes de 800 e 1.500 m:** saem do registro por enquanto.
+- **Teste fora do esperado:** um teste sozinho não muda a carga (pode ter sido um dia ruim, um mal-estar, uma largada forte demais). Só pesa quando confirma o que as notas (PSE) já vinham mostrando: treinos pesados.
