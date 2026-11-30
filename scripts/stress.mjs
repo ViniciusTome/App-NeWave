@@ -498,7 +498,7 @@ function confereEspecifico(i) {
         const emRP = [...esp[0].texto.matchAll(/^(?:\((\d+)x\) )?(\d+) x (\d+) m[^·\n]*· (?:RP|máx) /gm)]
         const vezesDaSerie = Number(/^\((\d+)x\)/.exec(esp[0].texto)?.[1] ?? 1)
         const metrosEmRP = emRP.reduce((t, [, , rep, dist]) => t + Number(rep) * Number(dist), 0) * vezesDaSerie
-        confere('Específico: pouco volume em ritmo de prova (ex.: 200 m -> até 600 m em RP/máx)', metrosEmRP <= volumeMaximoEmRP(especifico.regras, distancia),
+        confere('Específico: pouco volume em ritmo de prova (ex.: 200 m -> até 600 m em RP/máx)', metrosEmRP <= volumeMaximoEmRP(especifico.regras, distancia, { vezesRP: 3 }),
             () => `${quem}: ${metrosEmRP} m em RP\n${esp[0].texto}`)
         confere('Específico: RP saindo da meta', [...esp[0].texto.matchAll(/(\d+) m[^·]*· RP ([^ ]+) ·/g)].every(([, d, rp]) => rp === tempoText(ritmoDeProva(prova, Number(d)))),
             () => `${quem}: ${esp[0].texto}`)

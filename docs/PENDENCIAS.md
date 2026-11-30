@@ -128,3 +128,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - **Com competição:** pensa primeiro nos estilos e nas provas que o atleta vai nadar.
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
+
+> ## ⚠️ OBRIGATÓRIO ANTES DE TERMINAR O APLICATIVO: revisar as séries do Específico e da Saúde (DEC-C103)
+>
+> A DEC-L15 aprovou só 15 séries, e nenhuma é de RP nem da Realização. Por isso, por decisão do treinador
+> (2026-11-30), as outras continuam valendo: o app ajusta cada uma às regras novas (tiro menor que a prova,
+> volume de RP, descansos pela razão). Falta a auditoria das 140 séries (prova alvo, intensidades, descansos,
+> volume, nível), junto com a marcação do tipo de cada série.

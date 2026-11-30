@@ -219,3 +219,49 @@ test('Específico na Transição: as outras provas (da competição e importante
     assert.ok(treinos.filter((t) => t.plano.fase === 'realizacao').every((t) => !t.plano.provaDoEspecifico))
   }
 })
+
+test('ritmo de prova (DEC-L15 L15.4 a L15.6, L15.10): só na Realização (50/100 m também na Transição), tiro menor que a prova, volume 2x, descanso pela razão', async () => {
+  const { volumeMaximoEmRP } = await import('./especifico/index.js')
+  const { regras } = loadEspecifico()
+  assert.equal(volumeMaximoEmRP(regras, 100), 200)
+  assert.equal(volumeMaximoEmRP(regras, 200, { fase: 'realizacao', diaDaFase: 0 }), 400)
+  assert.equal(volumeMaximoEmRP(regras, 200, { fase: 'realizacao', diaDaFase: 3 }), 300)
+  assert.equal(volumeMaximoEmRP(regras, 50, { fase: 'realizacao', diaDaFase: 5 }), 100)
+  // 800 e 1.500 m dobram; acima de 1.500 m, 1x; 50 e 100 m: 2x ou 3x, sorteado (usuário, 2026-11-30)
+  assert.equal(volumeMaximoEmRP(regras, 800), 1600)
+  assert.equal(volumeMaximoEmRP(regras, 1500), 3000)
+  assert.equal(volumeMaximoEmRP(regras, 3000), 3000)
+  assert.equal(volumeMaximoEmRP(regras, 50, { vezesRP: 3 }), 150)
+  assert.equal(volumeMaximoEmRP(regras, 100, { vezesRP: 3 }), 300)
+})
+
+test('nos treinos do Específico: sem RP na Transição da prova de 200 m; na Realização, tiros em RP menores que a prova', () => {
+  let s = 9
+  const random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+  const prova = { distancia: 200, estilo: 'crawl', metaCentesimos: 13000, modalidade: 'piscina_25' }
+  const atleta = { level: 'avancado', sessionMinutes: 60, trainingDays: [1, 2, 3, 4, 5, 6], poolLength: 25, continuousDistance: 'mais_2000', strokes: ['crawl'], equipment: ['pe_de_pato', 'palmar'], time400: { hundredths: 30000 }, modelo: 'especifico', prova, provas: [prova], modalidade: 'piscina_25' }
+  const ts = generateTrainings({ rules, library, athlete: atleta, today: '2026-12-01', random, periodizacao: { inicio: '2026-12-01', fim: '2027-02-15' } })
+  const principal = (t) => t.partes.find((p) => p.especifico)
+  const transicao = ts.filter((t) => t.plano.fase === 'transicao' && principal(t))
+  const realizacao = ts.filter((t) => t.plano.fase === 'realizacao' && principal(t))
+  assert.ok(transicao.length > 0 && realizacao.length > 0)
+  assert.ok(transicao.every((t) => !/· RP /.test(principal(t).texto)), transicao.map((t) => principal(t).texto).join('\n---\n'))
+  const tiros = realizacao.flatMap((t) => [...principal(t).texto.matchAll(/(\d+) x (\d+) m[^·\n]*· RP /g)].map((m) => Number(m[2])))
+  assert.ok(tiros.length > 0 && tiros.every((d) => d < 200), tiros.join(', '))
+})
+
+test('50 e 100 m: 2x ou 3x em RP; na Realização, menos 3x perto da prova e o último treino antes dela sempre 2x', () => {
+  const prova = { distancia: 100, estilo: 'crawl', metaCentesimos: 6000, modalidade: 'piscina_25' }
+  const atleta = { level: 'avancado', sessionMinutes: 60, trainingDays: [0, 1, 2, 3, 4, 5, 6], poolLength: 25, continuousDistance: 'mais_2000', strokes: ['crawl'], equipment: ['pe_de_pato', 'palmar'], time400: { hundredths: 30000 }, modelo: 'especifico', prova, provas: [prova], modalidade: 'piscina_25' }
+  const emRP = (t) => { const p = t.partes.find((x) => x.especifico); const vezes = Number(/^\((\d+)x\)/.exec(p?.texto ?? '')?.[1] ?? 1); return p ? [...p.texto.matchAll(/(\d+) x (\d+) m[^·\n]*· (?:RP|máx) /g)].reduce((s, m) => s + Number(m[1]) * Number(m[2]), 0) * vezes : 0 }
+  let acima = 0
+  for (let seed = 1; seed <= 8; seed++) {
+    let s = seed
+    const random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+    const ts = generateTrainings({ rules, library, athlete: atleta, today: '2026-12-01', random, periodizacao: { inicio: '2026-12-01', fim: '2027-01-31' } })
+    const r = ts.filter((t) => t.plano.fase === 'realizacao')
+    assert.ok(emRP(r.at(-1)) <= 200, `último: ${emRP(r.at(-1))} m`)
+    acima += ts.filter((t) => emRP(t) > 200).length
+  }
+  assert.ok(acima > 0, 'o 3x aparece em algum treino')
+})
