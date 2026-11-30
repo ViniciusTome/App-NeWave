@@ -2027,7 +2027,8 @@ export function testSeriesDistance(rules, athlete, historico = [], pace = null, 
     const fb = rules.feedback ?? {}
     const limite = fb.pesadoAPartirDe?.[athlete.level] ?? fb.pesadoAPartirDe?.padrao ?? 8
     const ultimo = nessa.at(-1)
-    const falhou = ultimo.nonstop === false || (ultimo.difficulty === 10 && [8, 9].includes(ultimo.plan.esforcoEsperado))
+    // (nota 10 não é falha: o atleta pode dar 10 num treino forte ou de teste; regra do usuário, 2026-11-30)
+    const falhou = ultimo.nonstop === false
     const pesado = (t) => Number.isInteger(t.difficulty) && t.difficulty >= limite && (t.plan.esforcoEsperado ?? 0) < limite
     const ultimos = nessa.slice(-(cfg.treinosParaSubir ?? 3))
     const completos = ultimos.length === (cfg.treinosParaSubir ?? 3)
@@ -2079,7 +2080,7 @@ export function feedbackAdjustment(rules, athlete, historico = [], fatorDoProxim
         .slice(-n)
     const avaliados = seguidos.length === n
     // Nota que conta como pesado: 8; o avançado, que já está acostumado, só 9 e 10
-    const limite = cfg.pesadoAPartirDe?.[athlete.level] ?? cfg.pesadoAPartirDe?.padrao ?? cfg.perguntarMotivoAPartirDe
+    const limite = cfg.pesadoAPartirDe?.[athlete.level] ?? cfg.pesadoAPartirDe?.padrao ?? 8
     const pesado = avaliados && seguidos.every((t) => t.difficulty >= limite && t.plan.esforcoEsperado < limite)
     // Fácil: 2 ou mais abaixo do esperado, ou nota 3 ou menos (regra do treinador), nos 3 seguidos
     const facil = avaliados && seguidos.every((t) => t.difficulty <= t.plan.esforcoEsperado - cfg.diferencaParaFacil ||
@@ -2089,7 +2090,8 @@ export function feedbackAdjustment(rules, athlete, historico = [], fatorDoProxim
         (pesado ? fatorDoProximo < cargaDe(t.plan) - 1e-6 : fatorDoProximo > cargaDe(t.plan) + 1e-6)
     const carga = (pesado || facil) && !seguidos.some(ja) ? (pesado ? -1 : 1) : 0
     // Foco: o motivo que mais apareceu nos treinos pesados (o mais recente desempata)
-    const motivos = seguidos.filter((t) => t.difficulty >= cfg.perguntarMotivoAPartirDe && t.reason).map((t) => t.reason)
+    const motivoAPartirDe = cfg.perguntarMotivoAPartirDe?.[athlete.level] ?? cfg.perguntarMotivoAPartirDe?.padrao ?? 8
+    const motivos = seguidos.filter((t) => t.difficulty >= motivoAPartirDe && t.reason).map((t) => t.reason)
     const contagem = (m) => motivos.filter((x) => x === m).length
     const foco = [...motivos].reverse().sort((a, b) => contagem(b) - contagem(a))[0] ?? null
     if (carga === 0 && fatorDoProximo !== null) fator = fatorDoProximo

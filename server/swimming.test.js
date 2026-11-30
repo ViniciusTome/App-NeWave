@@ -343,7 +343,7 @@ test('o limite do motivo é o mesmo das regras do gerador', async () => {
   const { FEEDBACK } = await import('./swimming.js')
   const { loadRules } = await import('./series/regras.js')
   const regras = loadRules().feedback
-  assert.equal(FEEDBACK.motivoAPartirDe, regras.perguntarMotivoAPartirDe)
+  assert.equal(FEEDBACK.motivoAPartirDe, regras.perguntarMotivoAPartirDe.padrao)
   assert.deepEqual(FEEDBACK.motivos, regras.motivos)
 })
 

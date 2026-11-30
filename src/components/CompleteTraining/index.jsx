@@ -3,8 +3,8 @@ import { ChoiceGroup } from '../ChoiceGroup'
 import { api } from '../../services/api'
 import styles from './completetraining.module.css'
 
-// A partir disso o app pergunta o motivo (o mesmo de server/swimming.js, FEEDBACK)
-const PERGUNTAR_MOTIVO_A_PARTIR_DE = 8
+// A partir disso o app pergunta o motivo (8; avançado 9: vem do servidor, /feedback/rules)
+const MOTIVO_PADRAO = 8
 
 const NOTAS = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))
 const MOTIVOS = [
@@ -87,7 +87,8 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
         setExplicando(false)
     }
     const continuo = training?.partes?.find((p) => p.parte === 'continuo') ?? null
-    const precisaMotivo = difficulty !== null && difficulty >= PERGUNTAR_MOTIVO_A_PARTIR_DE
+    const motivoAPartirDe = regras?.perguntarMotivoAPartirDe ?? MOTIVO_PADRAO
+    const precisaMotivo = difficulty !== null && difficulty >= motivoAPartirDe
     const pronto = difficulty !== null && (!precisaMotivo || reason !== null) && (!continuo || nonstop !== null)
 
     const handleSubmit = (event) => {
@@ -108,7 +109,7 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
                 value={difficulty}
                 onChange={(nota) => {
                     setDifficulty(nota)
-                    if (nota < PERGUNTAR_MOTIVO_A_PARTIR_DE) setReason(null)
+                    if (nota < motivoAPartirDe) setReason(null)
                 }}
             />
             {precisaMotivo && (
