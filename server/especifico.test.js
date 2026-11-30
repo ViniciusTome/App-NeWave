@@ -219,3 +219,27 @@ test('Específico na Transição: as outras provas (da competição e importante
     assert.ok(treinos.filter((t) => t.plano.fase === 'realizacao').every((t) => !t.plano.provaDoEspecifico))
   }
 })
+
+test('ritmo de prova (DEC-L15 L15.4 a L15.6, L15.10): só na Realização (50/100 m também na Transição), tiro menor que a prova, volume 2x, descanso pela razão', async () => {
+  const { volumeMaximoEmRP } = await import('./especifico/index.js')
+  const { regras } = loadEspecifico()
+  assert.equal(volumeMaximoEmRP(regras, 100), 200)
+  assert.equal(volumeMaximoEmRP(regras, 200, { fase: 'realizacao', diaDaFase: 0 }), 400)
+  assert.equal(volumeMaximoEmRP(regras, 200, { fase: 'realizacao', diaDaFase: 3 }), 300)
+  assert.equal(volumeMaximoEmRP(regras, 50, { fase: 'realizacao', diaDaFase: 5 }), 100)
+})
+
+test('nos treinos do Específico: sem RP na Transição da prova de 200 m; na Realização, tiros em RP menores que a prova', () => {
+  let s = 9
+  const random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+  const prova = { distancia: 200, estilo: 'crawl', metaCentesimos: 13000, modalidade: 'piscina_25' }
+  const atleta = { level: 'avancado', sessionMinutes: 60, trainingDays: [1, 2, 3, 4, 5, 6], poolLength: 25, continuousDistance: 'mais_2000', strokes: ['crawl'], equipment: ['pe_de_pato', 'palmar'], time400: { hundredths: 30000 }, modelo: 'especifico', prova, provas: [prova], modalidade: 'piscina_25' }
+  const ts = generateTrainings({ rules, library, athlete: atleta, today: '2026-12-01', random, periodizacao: { inicio: '2026-12-01', fim: '2027-02-15' } })
+  const principal = (t) => t.partes.find((p) => p.especifico)
+  const transicao = ts.filter((t) => t.plano.fase === 'transicao' && principal(t))
+  const realizacao = ts.filter((t) => t.plano.fase === 'realizacao' && principal(t))
+  assert.ok(transicao.length > 0 && realizacao.length > 0)
+  assert.ok(transicao.every((t) => !/· RP /.test(principal(t).texto)), transicao.map((t) => principal(t).texto).join('\n---\n'))
+  const tiros = realizacao.flatMap((t) => [...principal(t).texto.matchAll(/(\d+) x (\d+) m[^·\n]*· RP /g)].map((m) => Number(m[2])))
+  assert.ok(tiros.length > 0 && tiros.every((d) => d < 200), tiros.join(', '))
+})

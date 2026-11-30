@@ -97,6 +97,7 @@ export function nomeDaProva({ modality, distance, stroke }) {
 // ---------- Treino do Específico (Transição e Realização) ----------
 
 
+const diasEntre = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000)
 const ler = (arquivo) => JSON.parse(readFileSync(new URL(arquivo, import.meta.url), 'utf8'))
 const RITMOS = ['RP', 'max', 'A1', 'A2', 'A3']
 const ABREV = { crawl: 'CR', costas: 'CO', peito: 'PE', borboleta: 'BO', medley: 'MD' }
@@ -196,44 +197,50 @@ const pelaDistancia = (tabela, distancia) => {
     const chave = Object.keys(tabela).map(Number).sort((a, b) => a - b).find((k) => distancia <= k)
     return tabela[chave ?? Object.keys(tabela).at(-1)]
 }
-export const volumeMaximoEmRP = (regras, distancia) => pelaDistancia(regras.ritmoDeProva.volumeMaximo, distancia)
+// Volume máximo em RP no treino (DEC-L15 L15.6): até 2x a prova; provas de 200 m ou mais, 75% disso
+// a partir do 3º dia da Realização (`athlete.diaDaFase`, contando de 0)
+export const volumeMaximoEmRP = (regras, distancia, athlete = {}) => {
+    const cfg = regras.ritmoDeProva.volume
+    const reduz = distancia >= (cfg.reduzirAPartirDaProva ?? 200) && athlete.fase === 'realizacao' && (athlete.diaDaFase ?? 0) >= (cfg.reduzirAPartirDoDia ?? 2)
+    return distancia * cfg.vezesAProva * (reduz ? cfg.depois : 1)
+}
 const emRitmoDeProva = (b) => b.ritmo === 'RP' || b.ritmo === 'max'
 const volumeEmRP = (s) => (s.vezes ?? 1) * s.blocos.filter(emRitmoDeProva).reduce((t, b) => t + b.rep * b.dist, 0)
 
 // Ritmo de prova (regra do treinador): pouco volume em RP/máx e descanso proporcional ao
 // tiro (o tempo da repetição x o fator da prova). Ex.: 200 m -> no máximo 600 m em RP.
-function ajustarRitmoDeProva(serie, prova, regras) {
+function ajustarRitmoDeProva(serie, prova, regras, athlete = {}) {
     const cfg = regras.ritmoDeProva
     if (!cfg || !serie.blocos.some(emRitmoDeProva)) return serie
-    const fator = pelaDistancia(cfg.descanso.fator, prova.distancia)
     const de5em5 = (x) => Math.round(x / 5) * 5
     let s = {
         ...serie,
         blocos: serie.blocos.map((b) => {
             if (!emRitmoDeProva(b) || b.quebrado) return b
             const tiro = ritmoDeProva(prova, b.dist) * (b.ritmo === 'max' ? regras.ritmos.max : 1)
-            // RP: 50% a mais de descanso (regra do treinador)
-            const aumento = b.ritmo === 'RP' ? cfg.descanso.aumentoNoRP ?? 1 : 1
-            const proporcional = Math.min(cfg.descanso.maximo * aumento, Math.max(cfg.descanso.minimo, de5em5(tiro * fator * aumento)))
+            // Descanso entre tiros pela razão esforço:descanso (DEC-L15 L15.5), de 5 em 5"
+            const proporcional = Math.max(cfg.descanso.minimo ?? 15, de5em5(descansoDoTiro(cfg, prova.distancia, b.dist, athlete.level, tiro)))
             // Máximo: nunca menos que o descanso escrito na série (tiro forte descansa bem)
             return { ...b, descanso: b.ritmo === 'max' ? Math.max(b.descanso, proporcional) : proporcional }
         }),
     }
-    // Cada série em RP vai no máximo até a distância da prova (regra do treinador: no 200,
-    // (3x) 6 x 50 vira (3x) 4 x 50). Série única maior que a prova vira séries: 8 x 50 -> (2x) 4 x 50.
-    // (os tiros "máx", curtos e com descanso longo, ficam como estão)
+    // Cada série em RP vai no máximo até a distância da prova (no 200: (3x) 6 x 50 vira (3x) 4 x 50).
+    // Série única maior que a prova vira séries: 8 x 50 -> (2x) 4 x 50 (os "máx" ficam como estão)
     const cabe = (b) => Math.max(1, Math.floor(prova.distancia / b.dist))
     if (s.blocos.length === 1 && (s.vezes ?? 1) === 1 && s.blocos[0].ritmo === 'RP' && s.blocos[0].rep > cabe(s.blocos[0])) {
         const b = s.blocos[0]
-        s = { ...s, vezes: Math.ceil(b.rep / cabe(b)), intervalo: s.intervalo ?? cfg.intervaloMinimo ?? 120, blocos: [{ ...b, rep: cabe(b) }] }
+        s = { ...s, vezes: Math.ceil(b.rep / cabe(b)), blocos: [{ ...b, rep: cabe(b) }] }
     }
     s = { ...s, blocos: s.blocos.map((b) => (b.ritmo === 'RP' && b.rep > cabe(b) ? { ...b, rep: cabe(b) } : b)) }
-    // Intervalo entre as séries com RP: pelo menos o mínimo, e 50% maior (regra do treinador)
-    if ((s.vezes ?? 1) > 1) {
-        s = { ...s, intervalo: de5em5(Math.max(s.intervalo ?? 0, cfg.intervaloMinimo ?? 0) * (cfg.aumentoDoIntervalo ?? 1)) }
+    // Tiros de 200 m ou mais em blocos só nas provas de 800 m ou mais; até 400 m, bloco único (L15.10 item 1)
+    const maiorTiro = Math.max(...s.blocos.filter(emRitmoDeProva).map((b) => b.dist))
+    if ((s.vezes ?? 1) > 1 && maiorTiro >= 200 && prova.distancia < (cfg.blocosComTiroLongoAPartirDe ?? 800)) {
+        s = { ...s, blocos: s.blocos.map((b) => ({ ...b, rep: b.rep * s.vezes })), vezes: 1, intervalo: undefined }
     }
-    // Volume em RP: menos séries; depois menos repetições no maior bloco em RP
-    const maximo = pelaDistancia(cfg.volumeMaximo, prova.distancia)
+    // Intervalo entre os blocos de RP pela distância do tiro (L15.10 item 1)
+    if ((s.vezes ?? 1) > 1) s = { ...s, intervalo: pelaDistancia(cfg.intervaloPorTiro, maiorTiro) }
+    // Volume em RP (L15.6): até 2x a prova; 200 m ou mais, 75% disso a partir do 3º dia da Realização
+    const maximo = volumeMaximoEmRP(regras, prova.distancia, athlete)
     while (volumeEmRP(s) > maximo) {
         if ((s.vezes ?? 1) > 1) {
             s = { ...s, vezes: s.vezes - 1 }
@@ -250,6 +257,17 @@ function ajustarRitmoDeProva(serie, prova, regras) {
         s = { ...s, vezes: 1, intervalo: undefined, blocos: [{ ...b, rep: s.vezes, descanso: Math.max(b.descanso, s.intervalo ?? 0) }] }
     }
     return s
+}
+
+// Descanso de um tiro em RP (DEC-L15 L15.5): provas até 200 m e de 400 m pela razão esforço:descanso
+// (iniciante/intermediário × avançado; a tabela do 400 só para o 400); acima de 400 m (750, 800, 1.500 m e águas
+// abertas), descanso fixo pela distância do tiro
+function descansoDoTiro(cfg, distanciaDaProva, tiro, nivel, segundos) {
+    const razoes = cfg.razao
+    if (distanciaDaProva > 400) return pelaDistancia(razoes.fundo, tiro)
+    const tabela = distanciaDaProva >= 400 ? razoes.prova400 : razoes.ate200
+    const linha = pelaDistancia(tabela, tiro)
+    return segundos * (nivel === 'avancado' ? linha.avancado : linha.outros)
 }
 
 // Segundos de nado de cada repetição: RP pela meta; A1/A2/A3 pelo ritmo do atleta (teste de 400 m)
@@ -349,13 +367,21 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
         .filter((s) => !s.material || (athlete.equipment ?? []).includes(s.material))
         .map((s) => adaptar(s, { prova, poolLength: athlete.poolLength }, regras))
         .filter(Boolean)
-        .map((s) => ajustarRitmoDeProva(s, prova, regras))
+        // RP só na Realização; na Transição, só nas provas de 50 e 100 m (DEC-L15 L15.4.2 + DEC-L05 item 2)
+        .filter((s) => athlete.fase === 'realizacao' || prova.distancia <= (regras.rpNaTransicaoAte ?? 100) || !s.blocos.some((b) => b.ritmo === 'RP'))
+        // Cada tiro em RP menor que a prova (L15.1-3); na piscina de 50 m, a prova de 50 m não tem como
+        // ter tiro menor (fica a própria distância)
+        .filter((s) => !s.blocos.some((b) => b.ritmo === 'RP' && b.dist >= prova.distancia && prova.distancia > (athlete.poolLength === 50 ? 50 : 25)))
+        .map((s) => ajustarRitmoDeProva(s, prova, regras, athlete))
     if (todas.length === 0) return partes
     // Transição (regra do treinador): 50% dos treinos em A3, 40% em A2 e 10% em A1
     const naTransicao = athlete.fase === 'transicao' ? regras.intensidadeNaTransicao : null
     const alvo = naTransicao ? intensidadeDoTreino(naTransicao, estado, random) : null
     const daIntensidade = alvo ? todas.filter((s) => intensidadeDaSerie(s) === alvo) : []
-    const candidatas = daIntensidade.length > 0 ? daIntensidade : todas
+    // RP longo (acima da metade do volume de RP da prova) nos últimos 3 dias: sem RP, máx nem A3 (L15.10 item 8)
+    const descansoDoRP = estado?.rpLongoEm && athlete.dataDoTreino && diasEntre(estado.rpLongoEm, athlete.dataDoTreino) < (regras.ritmoDeProva.recuperacaoDoRPLongoEmDias ?? 3)
+    const leves = descansoDoRP ? (daIntensidade.length > 0 ? daIntensidade : todas).filter((s) => !['A3'].includes(intensidadeDaSerie(s))) : []
+    const candidatas = leves.length > 0 ? leves : daIntensidade.length > 0 ? daIntensidade : todas
     const menor = Math.min(...candidatas.map(volumeDe))
 
     // Não cabe nem a menor série: sai a perna, depois o aquecimento fica curto
@@ -397,6 +423,10 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
         for (let menorAinda = diminuir(escolhida); !cabe(escolhida) && menorAinda; menorAinda = diminuir(escolhida)) escolhida = menorAinda
     }
     recentes?.add(`esp:${escolhida.id}`)
+    // (RP longo: guarda o dia, para os próximos 3 dias)
+    if (estado && athlete.dataDoTreino && volumeEmRP(escolhida) > volumeMaximoEmRP(regras, prova.distancia) / 2 && escolhida.blocos.some((b) => b.ritmo === 'RP')) {
+        estado.rpLongoEm = athlete.dataDoTreino
+    }
     // Passou do tempo da aula (ex.: a técnica no aquecimento de uma aula curta): as outras partes ficam curtas
     // (menos o tempo morto das trocas entre as partes)
     const trocas = Math.max(0, partes.filter((p) => p.parte !== 'hidratacao' && p.parte !== 'principal').length) * segundosPorTroca / 60

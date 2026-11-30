@@ -56,3 +56,4 @@
    - por enquanto, as séries de RP e da Realização continuam;
    - o app passa a ajustar cada série às regras novas (tiro menor que a prova, volume, descansos);
    - a auditoria das séries (DEC-C103) fica como pendência, junto da marcação do tipo de cada série.
+- **Biblioteca (DV-06, 2026-11-30):** as séries de RP e da Realização continuam, ajustadas às regras novas; a auditoria (DEC-C103) é pendência obrigatória em `docs/PENDENCIAS.md`.

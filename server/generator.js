@@ -2424,6 +2424,7 @@ export function periodPhases(rules, inicio, fim, level = null, treinosPorSemana 
             nome: cfg?.nome ?? null,
             fase: cfg?.fase ?? null,
             semanaDaFase: Math.floor((dia - atual.comeca) / 7) + 1,
+            diaDaFase: dia - atual.comeca,
         }
     }
 }
@@ -2574,6 +2575,9 @@ export function generateTrainings({
             ...athlete,
             fase,
             etapa,
+            // (dia dentro da etapa e a data: o RP da Realização e a recuperação do RP longo, no Específico)
+            diaDaFase: daData.diaDaFase ?? null,
+            dataDoTreino: date,
             // +10" (DEC-L20 L20.8): só no 1º A1 da periodização, nos casos da decisão; em readaptação,
             // em toda Acumulação enquanto ela durar
             descansoExtra: maisDezNaAcumulacao(rules, athlete, etapa, daData.bloco),

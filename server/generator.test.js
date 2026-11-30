@@ -1025,7 +1025,7 @@ test('periodização (DEC-L20): os exemplos da decisão, de trás para frente', 
   assert.equal(planStages(rules, 10, 'avancado').map((p) => p.etapa).join(' '), 'realizacao')
   // A semana dentro da etapa
   const etapaDe = periodPhases(rules, '2026-01-01', '2026-03-31', 'avancado')
-  assert.deepEqual(etapaDe('2026-01-01'), { etapa: 'acumulacao1', bloco: 0, nome: 'Acumulação 1', fase: 'acumulacao', semanaDaFase: 1 })
+  assert.deepEqual(etapaDe('2026-01-01'), { etapa: 'acumulacao1', bloco: 0, nome: 'Acumulação 1', fase: 'acumulacao', semanaDaFase: 1, diaDaFase: 0 })
   assert.equal(etapaDe('2026-01-08').semanaDaFase, 2)
   assert.equal(etapaDe('2026-03-31').etapa, 'realizacao')
 })
