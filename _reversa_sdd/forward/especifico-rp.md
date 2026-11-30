@@ -67,3 +67,7 @@
 - **A decidir (2026-11-30):** faixas da viabilidade ajustadas pela evolução do atleta (`docs/PENDENCIAS.md`).
 - **Trocar a meta (pedido do usuário, 2026-11-30):** no Perfil, "Alterar a meta" (PATCH /api/competitions/:id/goal); no Específico, os treinos que faltam são remontados com o RP novo; o histórico de alterações registra.
 - **Etapa 4 (2026-11-30):** dia de saúde sem A3 (etapa, recuperação ou treino no dia seguinte); resistência de velocidade nos 50 m como o treinador escreveu (35 m A3 + 25 m forte; 2 x 15 m A3, com ou sem paraquedas, + 25 m forte), na Transição, contando como A3, com as repetições pelo volume e tempo da principal (4 a 10).
+
+## Fechamento (2026-11-30)
+
+Etapas 1 a 4 feitas (PRs #61 a #64). Em aberto: auditoria das séries (DV-06), faixas da viabilidade pela evolução do atleta (a decidir) e séries de resistência de 100 a 1.500 m (o treinador monta).
