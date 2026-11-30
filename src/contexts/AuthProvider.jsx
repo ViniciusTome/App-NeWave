@@ -42,8 +42,8 @@ export const AuthProvider = ({ children }) => {
 
   const register = useCallback(async (name, email, password, adult) => {
     try {
-      await api('/auth/register', { method: 'POST', body: { name, email, password, adult } })
-      return { success: true }
+      const { confirmarEmail } = await api('/auth/register', { method: 'POST', body: { name, email, password, adult } })
+      return { success: true, confirmarEmail: Boolean(confirmarEmail) }
     } catch (error) {
       return { success: false, error: error.message }
     }
@@ -64,13 +64,13 @@ export const AuthProvider = ({ children }) => {
 
   // Entrar com o Google: o token que o botão do Google entregou vai para o servidor
   // (`adult`: a declaração de 18 anos ou mais da tela de cadastro, para criar conta nova)
-  const loginGoogle = useCallback(async (credential, adult = false) => {
+  const loginGoogle = useCallback(async (credential, adult = false, escolha = null) => {
     try {
-      const { user } = await api('/auth/google', { method: 'POST', body: { credential, adult } })
+      const { user } = await api('/auth/google', { method: 'POST', body: { credential, adult, ...(escolha && { escolha }) } })
       setUser(user)
       return { success: true, user }
     } catch (error) {
-      return { success: false, error: error.message }
+      return { success: false, error: error.message, code: error.code }
     }
   }, [])
 

@@ -326,6 +326,26 @@ export function createApp({
     abrirSessao(res, row)
   }
 
+  // POST /api/account/google { credential } -> "Conectar Google" no Perfil (DEC-L33 item 4): só por
+  // dentro da conta, logado. A conta Google não pode já ser de outra pessoa
+  async function connectGoogle(req, res) {
+    const user = requireUser(req)
+    if (!verifyGoogle) throw new HttpError(404, 'Entrar com o Google não está disponível.')
+    const body = await readJson(req)
+    let google = null
+    try {
+      google = await verifyGoogle(body.credential)
+    } catch (err) {
+      console.error('Falha ao conferir o login do Google:', err)
+      throw new HttpError(502, 'Não foi possível falar com o Google. Tente novamente.')
+    }
+    if (!google) throw new HttpError(401, 'Não foi possível conectar o Google. Tente novamente.')
+    const dona = findUserByGoogle.get(google.sub)
+    if (dona && dona.id !== user.id) throw new HttpError(409, 'Essa conta Google já está ligada a outra conta do NeWave.')
+    linkGoogle.run(google.sub, user.id)
+    sendJson(res, 200, { ok: true })
+  }
+
   function logout(req, res) {
     const token = getSessionToken(req)
     if (token) deleteSession.run(hashToken(token))
@@ -475,6 +495,7 @@ export function createApp({
     ['PATCH', '/api/account', account.updateAccount],
     ['DELETE', '/api/account', account.deleteAccount],
     ['POST', '/api/account/password', account.changePassword],
+    ['POST', '/api/account/google', connectGoogle],
     ['POST', '/api/support', account.sendSupport],
     ['GET', '/api/tests', swimming.getTests],
     ['POST', '/api/tests', swimming.createTest],

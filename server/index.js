@@ -10,7 +10,7 @@ if (major < 22 || (major === 22 && minor < 13)) {
 }
 
 const { createApp } = await import('./app.js')
-const { createConsoleMailer } = await import('./mailer.js')
+const { createConsoleMailer, createResendMailer } = await import('./mailer.js')
 const { loadLibrary } = await import('./series/index.js')
 const { loadRules } = await import('./series/regras.js')
 
@@ -35,8 +35,8 @@ const dbPath =
 
 const isProduction = process.env.NODE_ENV === 'production'
 
-if (isProduction) {
-  console.warn('Atenção: ainda não há provedor de email configurado, então "Esqueci a senha" não envia mensagens.')
+if (isProduction && !process.env.RESEND_API_KEY) {
+  console.warn('Atenção: sem RESEND_API_KEY e EMAIL_FROM, "Esqueci a senha" e a confirmação de email não enviam mensagens.')
 }
 
 const app = createApp({
@@ -45,7 +45,12 @@ const app = createApp({
   // Endereço do front-end, usado no link enviado por email
   appUrl: process.env.APP_URL ?? 'http://localhost:5173',
   // Em desenvolvimento, o "email" aparece no terminal do servidor
-  mailer: createConsoleMailer({ showContent: !isProduction }),
+  // Resend (DEC-L34): ligado com RESEND_API_KEY e EMAIL_FROM; sem eles, os emails aparecem no terminal
+  mailer: process.env.RESEND_API_KEY && process.env.EMAIL_FROM
+    ? createResendMailer({ apiKey: process.env.RESEND_API_KEY, from: process.env.EMAIL_FROM })
+    : createConsoleMailer({ showContent: !isProduction }),
+  // Confirmação de email no cadastro (DEC-L33): desligada até a publicação (EMAIL_CONFIRMATION=1 liga)
+  requireEmailConfirmation: process.env.EMAIL_CONFIRMATION === '1',
   // Para onde vão as mensagens do "Entre em contato" (sem ele, ficam guardadas no banco)
   supportEmail: process.env.SUPPORT_EMAIL ?? null,
   // "Entrar com o Google": o client ID criado no Google Cloud (sem ele, o botão não aparece)

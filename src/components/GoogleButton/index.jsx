@@ -26,7 +26,8 @@ function carregarScript() {
 // "Entrar com o Google" (botão oficial do Google). Só aparece quando o servidor tem o
 // client ID configurado (GOOGLE_CLIENT_ID).
 // `adult`: a caixa "Declaro ter 18 anos ou mais" do cadastro (conta nova precisa dela)
-export const GoogleButton = ({ texto = 'continue_with', adult = false }) => {
+// `onCredential` (opcional): outro uso do token do Google (ex.: "Conectar Google" no Perfil)
+export const GoogleButton = ({ texto = 'continue_with', adult = false, onCredential = null, antes = null }) => {
     const { loginGoogle } = useAuth()
     const navigate = useNavigate()
     const lugar = useRef(null)
@@ -35,6 +36,22 @@ export const GoogleButton = ({ texto = 'continue_with', adult = false }) => {
     useEffect(() => { adultRef.current = adult }, [adult])
     const [clientId, setClientId] = useState(null)
     const [erro, setErro] = useState('')
+    // Conta com o mesmo email ainda não confirmada (DEC-L33 item 6): a dona escolhe
+    const [escolher, setEscolher] = useState(null) // o token do Google, esperando a escolha
+    const onCredentialRef = useRef(onCredential)
+    useEffect(() => { onCredentialRef.current = onCredential }, [onCredential])
+
+    const entrar = async (credential, escolha = null) => {
+        setErro('')
+        const resposta = await loginGoogle(credential, adultRef.current, escolha)
+        if (resposta.success) {
+            setEscolher(null)
+            navigate(await concluirVolta())
+        } else if (resposta.code === 'CONTA_NAO_CONFIRMADA') setEscolher(credential)
+        else setErro(resposta.error)
+    }
+    const entrarRef = useRef(entrar)
+    entrarRef.current = entrar
 
     useEffect(() => {
         let cancelado = false
@@ -51,10 +68,8 @@ export const GoogleButton = ({ texto = 'continue_with', adult = false }) => {
                 window.google.accounts.id.initialize({
                     client_id: clientId,
                     callback: async ({ credential }) => {
-                        setErro('')
-                        const resposta = await loginGoogle(credential, adultRef.current)
-                        if (resposta.success) navigate(await concluirVolta())
-                        else setErro(resposta.error)
+                        if (onCredentialRef.current) return onCredentialRef.current(credential)
+                        return entrarRef.current(credential)
                     },
                 })
                 // Só o ícone do Google (o "G" num círculo), sem a barra com texto
@@ -69,6 +84,7 @@ export const GoogleButton = ({ texto = 'continue_with', adult = false }) => {
     if (!clientId) return null
     return (
         <div className={styles.wrapper}>
+            {antes}
             {/* O "G" do Google desenhado aqui (sempre aparece); por cima, invisível, o botão
                 oficial do Google, que é quem recebe o toque e faz o login */}
             <div className={styles.icone} title='Entrar com o Google'>
@@ -81,6 +97,16 @@ export const GoogleButton = ({ texto = 'continue_with', adult = false }) => {
                 <div ref={lugar} className={styles.oficial} aria-label='Entrar com o Google' />
             </div>
             {erro && <p className={styles.erro} role='alert'>{erro}</p>}
+            {escolher && (
+                <div className={styles.escolha} role='dialog' aria-label='Conta com o mesmo email'>
+                    <p>Já existe uma conta com esse email, ainda não confirmada. Como o Google confirmou que o email é seu, você escolhe:</p>
+                    <button type='button' onClick={() => entrar(escolher, 'assumir')}>Assumir essa conta</button>
+                    <p className={styles.nota}>Fica com os treinos dela; a senha antiga deixa de valer.</p>
+                    <button type='button' onClick={() => entrar(escolher, 'zerar')}>Começar do zero</button>
+                    <p className={styles.nota}>A conta antiga é apagada e nasce uma nova.</p>
+                    <button type='button' className={styles.cancelar} onClick={() => setEscolher(null)}>Cancelar</button>
+                </div>
+            )}
         </div>
     )
 }

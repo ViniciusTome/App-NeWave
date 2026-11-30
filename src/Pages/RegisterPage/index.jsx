@@ -39,7 +39,9 @@ export const Register = () => {
         setIsSubmitting(false);
 
         if (response.success) {
-            navigate('/auth/login', { state: { message: 'Conta criada! Agora é só entrar.' } })
+            navigate('/auth/login', { state: { message: response.confirmarEmail
+                ? 'Conta criada! Mandamos um link para o seu email: confirme para entrar.'
+                : 'Conta criada! Agora é só entrar.' } })
         } else {
             setError(response.error)
         }
