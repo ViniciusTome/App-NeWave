@@ -58,3 +58,10 @@
    - fora do limite, o app mostra um aviso ao atleta;
    - se o teste veio **mais lento**, a carga da principal cai 5% por treino até a nota voltar ao normal;
    - se veio **mais rápido**, só os ritmos se atualizam (já acontece pelo teste novo).
+
+## Respostas do usuário (2026-11-30)
+
+- **Estilos:**
+  - com teste do próprio estilo, os ritmos saem da mesma tabela de percentuais e do mesmo degrau, com o tempo do estilo;
+  - sem teste do estilo: crawl **+30%** (antes +35%).
+- **Degrau sobe:** com **4 treinos seguidos com nota 6 ou abaixo**.
