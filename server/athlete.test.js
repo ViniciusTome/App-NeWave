@@ -1234,6 +1234,7 @@ test('+10" (DEC-L20 L20.8): Intermediário 1 recém-promovido ganha no 1º A1; d
     return ts.length > 0 && JSON.parse(id.plan).maisDez === 'primeiroA1'
   }
   // A preparação anterior foi como iniciante: recém-promovido -> +10" no 1º A1
+  db.prepare("UPDATE preparations SET status = 'substituida' WHERE user_id = ?").run(user.id)
   db.prepare("INSERT INTO preparations (user_id, goal, model, created_at, subnivel) VALUES (?, 'saude', 'geral', ?, 'iniciante2')").run(user.id, new Date().toISOString())
   assert.equal(await primeiroA1(), true)
   // Na preparação seguinte (a anterior já como Intermediário 1): sem
@@ -1413,5 +1414,27 @@ test('volta ao subnível de antes da parada pelos treinos (1 período bom = +1; 
   // Todas fáceis no 2º período (desempenho muito acima): sobe 2, até o de antes (limite)
   for (const { id } of entre(-15, -1)) nota.run(3, id)
   assert.equal(SUBLEVELS.indexOf(await sub()), SUBLEVELS.indexOf(caiu) + 2)
+  db.close()
+})
+
+test('situação da preparação (DEC-L41): a nova substitui a ativa; só uma ativa; prova que passou encerra', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+  const situacoes = db.prepare('SELECT status FROM preparations WHERE user_id = ? ORDER BY id').all(user.id).map((p) => p.status)
+  assert.equal(situacoes.at(-1), 'ativa')
+  assert.equal(situacoes.filter((x) => x === 'ativa').length, 1)
+  assert.equal(situacoes.at(-2), 'substituida')
+  // O banco não aceita duas ativas
+  assert.throws(() => db.prepare("UPDATE preparations SET status = 'ativa' WHERE user_id = ?").run(user.id))
+  // Prova alvo que já passou: encerrada
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(30) } } })
+  db.prepare('UPDATE competitions SET date = ? WHERE user_id = ?').run(daysFromToday(-5), user.id)
+  const atual = (await api('/api/preparations/current', { cookie })).body.preparation
+  assert.equal(atual.status, 'encerrada')
   db.close()
 })

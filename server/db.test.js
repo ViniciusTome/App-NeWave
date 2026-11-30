@@ -26,13 +26,27 @@ test('carga e regeneração: tabelas e colunas novas (DEC-L41 item 1, DEC-L30, D
   openDatabase(arquivo).close()
 }))
 
+test('banco antigo sem a situação da preparação: a última fica ativa e as outras substituídas (DEC-L41)', () => comBanco((arquivo) => {
+  openDatabase(arquivo).close()
+  const velho = new DatabaseSync(arquivo)
+  velho.exec("INSERT INTO users (name, email, password_hash, created_at) VALUES ('C', 'c@example.com', 'x', '2026-01-01T00:00:00Z')")
+  const user = velho.prepare('SELECT id FROM users').get().id
+  velho.exec('DROP INDEX IF EXISTS idx_preparations_uma_ativa')
+  velho.exec('ALTER TABLE preparations DROP COLUMN status')
+  for (const goal of ['saude', 'condicionamento']) velho.prepare("INSERT INTO preparations (user_id, goal, created_at) VALUES (?, ?, '2026-01-05T00:00:00Z')").run(user, goal)
+  velho.close()
+  const db = openDatabase(arquivo)
+  assert.deepEqual(db.prepare('SELECT status FROM preparations ORDER BY id').all().map((r) => r.status), ['substituida', 'ativa'])
+  db.close()
+}))
+
 test('banco antigo: os treinos ficam ligados à preparação que valia quando foram criados', () => comBanco((arquivo) => {
   // Cria o banco atual e tira a coluna, simulando um banco de antes da ligação
   openDatabase(arquivo).close()
   const velho = new DatabaseSync(arquivo)
   velho.exec("INSERT INTO users (name, email, password_hash, created_at) VALUES ('A', 'a@example.com', 'x', '2026-01-01T00:00:00Z')")
   const user = velho.prepare('SELECT id FROM users').get().id
-  velho.prepare("INSERT INTO preparations (user_id, goal, created_at) VALUES (?, 'saude', '2026-01-05T00:00:00Z')").run(user)
+  velho.prepare("INSERT INTO preparations (user_id, goal, created_at, status) VALUES (?, 'saude', '2026-01-05T00:00:00Z', 'substituida')").run(user)
   velho.prepare("INSERT INTO preparations (user_id, goal, created_at) VALUES (?, 'condicionamento', '2026-02-01T00:00:00Z')").run(user)
   const [p1, p2] = velho.prepare('SELECT id FROM preparations ORDER BY id').all().map((r) => r.id)
   const treino = (data, criado) => velho.prepare('INSERT INTO trainings (user_id, date, created_at) VALUES (?, ?, ?)').run(user, data, criado)

@@ -42,7 +42,7 @@
 
 | Etapa | Conteúdo | Muda treino/tela? |
 |---|---|---|
-| 1 | Situação da preparação (R1) | não (base de dados) |
+| 1 | Situação da preparação (R1) | não (base de dados) · feita (PR aguardando) |
 | 2 | Travas no banco (R2) | não |
 | 3 | Competir sem data (R3) e depois da prova (R4) | treino e tela |
 | 4 | Fim do bloco por objetivo (R5) | treino e tela |
@@ -61,3 +61,5 @@
 
 - **Competir sem data (R3):** 1 treino de Transição a cada **3 semanas**; o resto, Acumulação.
 - **Um treino por dia:** a dobra (2 treinos no dia) vai ser implementada mais para frente (DEC-L43, em espera).
+- **Trava "um treino por dia":** não será criada, para não atrapalhar a dobra. O servidor e o estresse já conferem.
+- **Depois da prova (R4):** aviso no Início que leva ao "Gerar treinos" (aprovado).

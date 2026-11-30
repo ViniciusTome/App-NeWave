@@ -197,6 +197,20 @@ export function openDatabase(path) {
   // Subnível do atleta quando a preparação começou (histórico do nível: o Intermediário 1
   // recém-promovido, DEC-L20 L20.8 item 3)
   if (!preparationColumns.includes('subnivel')) db.exec('ALTER TABLE preparations ADD COLUMN subnivel TEXT')
+  // Situação da preparação (DEC-L41 item 2): ativa, encerrada (a prova passou) ou substituída ("Iniciar
+  // nova preparação"). Só uma ativa por usuário (DEC-L41 item 3, travado no banco: DEC-L43)
+  if (!preparationColumns.includes('status')) {
+    db.exec("ALTER TABLE preparations ADD COLUMN status TEXT NOT NULL DEFAULT 'ativa' CHECK (status IN ('ativa', 'encerrada', 'substituida'))")
+    db.exec(`
+      UPDATE preparations SET status = 'substituida'
+      WHERE id NOT IN (SELECT MAX(id) FROM preparations GROUP BY user_id)
+    `)
+    db.exec(`
+      UPDATE preparations SET status = 'encerrada'
+      WHERE status = 'ativa' AND goal = 'competir' AND competition_id IN (SELECT id FROM competitions WHERE date < date('now'))
+    `)
+  }
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_preparations_uma_ativa ON preparations(user_id) WHERE status = 'ativa'")
 
   // ---------- Carga e regeneração (DEC-L41 item 1, DEC-L30, DEC-L31, DEC-L42) ----------
 
