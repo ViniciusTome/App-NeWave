@@ -1215,6 +1215,19 @@ const especificoDoApp = () => (especificoPadrao ??= loadEspecifico())
 let saudePadrao = null
 const saudeDoApp = () => (saudePadrao ??= loadSaude())
 
+// Tempo de cada série principal (DEC-L28). Uma: tudo. Duas: a maior com 50 a 70% (padrão 2/3 em
+// metade dos treinos, senão sorteado na faixa), e qual delas é a maior também sai no sorteio; a
+// menor precisa ter `minimoDaMenor` metros (pelo ritmo médio), senão fica uma só
+export function fatiasDasPrincipais(rules, principais, segundos, porMetro, random = Math.random) {
+    if (principais < 2) return [segundos]
+    const cfg = rules.divisao?.duasPrincipais ?? {}
+    const [min, max] = cfg.maior ?? [0.5, 0.7]
+    const maior = random() < 0.5 ? cfg.padrao ?? 2 / 3 : min + random() * (max - min)
+    const menor = segundos * (1 - maior)
+    if (menor / porMetro < (cfg.minimoDaMenor ?? 400)) return [segundos]
+    return random() < 0.5 ? [segundos * maior, menor] : [menor, segundos * maior]
+}
+
 function buildTraining({ rules, library, athlete, pace, random, recentes, proibidas = [], bloqueadas, fatorPrincipal = 1, tecnica = null, estadoTecnica = null, focoDoEstilo = null, volumeDaEtapa = 1, numero = 1 }) {
     // (avançado com "sim" no PAR-Q na 1ª periodização: velocidade aos poucos, `athlete.fatorDaVelocidade`)
     const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve) || athlete.fatorDaVelocidade === 0
@@ -1318,11 +1331,19 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     // (a redução da etapa sai do tempo todo: o que as outras partes já perderam volta para a principal,
     // que fica só com a parte dela)
     const reducaoTotal = Object.values(reducao).reduce((x, y) => x + y, 0)
-    const budgetPrincipal = (Math.max(0, segundosLivres - usado - reducaoTotal) / Math.max(principais, 1)) * fatorPrincipal
+    const tempoDasPrincipais = Math.max(0, segundosLivres - usado - reducaoTotal) * fatorPrincipal
+    // Duas principais (DEC-L28): dividem o tempo, a maior com 50 a 70% (padrão 2/3), sorteando qual
+    // das duas é a maior; a menor com no mínimo 400 m, senão fica uma principal só com tudo
+    const fatias = fatiasDasPrincipais(rules, principais, tempoDasPrincipais, porMetro, random)
+    const posicoes = estrutura.flatMap((p, i) => (p === 'principal' ? [i] : []))
+    // (uma principal só: a troca da 2ª volta para a 1ª)
+    if (fatias.length < principais) fatias[0] += (principais - fatias.length) * tempoMorto(rules) * fatorPrincipal
     let primeiraPrincipal = null
     estrutura.forEach((parte, i) => {
         if (parte !== 'principal') return
-        const escolha = escolher(i, budgetPrincipal, primeiraPrincipal)
+        const fatia = fatias[posicoes.indexOf(i)]
+        if (fatia === undefined) return
+        const escolha = escolher(i, fatia, primeiraPrincipal)
         if (escolha && !primeiraPrincipal) primeiraPrincipal = escolha
         // Como nadar a série principal (A1/A2/A3, AC, NEG, POS ou final forte)
         if (escolha) {
