@@ -1061,6 +1061,8 @@ Nenhuma no momento. (L-11 foi decidida em 2026-11-28: DEC-L11.)
 Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência só de leitura em 2026-11-28.
 
 > **Atualização 2026-11-29:** DV-53 a DV-58 e DV-62 resolvidas pelo tema Carga e regeneração (`forward/carga-e-regeneracao.md`, PRs #25 a #30). Marcadas na coluna Evidência.
+>
+> **Atualização 2026-11-30:** DV-10, DV-11, DV-12, DV-41 a DV-46, DV-50 e DV-61 resolvidas pelo tema Periodização A-T-R (`forward/periodizacao-atr.md`). Marcadas na coluna Evidência.
 
 | ID | Decisão | Código atual | Evidência |
 |---|---|---|---|
@@ -1072,9 +1074,9 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-06 | L15.3 (só 15 séries aprovadas) | As 71 + 69 séries continuam ativas | `series.json` das duas bibliotecas |
 | DV-08 | DEC-L01 (10/10/5/60/10/5) | 15/12/5/50/12/6 | `generator.js:35` `TEMPO_DAS_PARTES` |
 | DV-09 | DEC-L01 (trocas saem da principal) | Trocas descontadas do total antes de repartir | `code-analysis.md` P1 (`segundosLivres = (aula − pausas) × 60 − trocas`) |
-| DV-10 | DEC-L02 (fator da etapa no treino todo) | Fator só na principal | achado G-08; `code-analysis.md` P1 (`fatorPrincipal`) |
-| DV-11 | DEC-C01 (continuar preparação mantém o ATR) | Gerar de novo cria preparação nova e reinicia o ATR | achado P-09 (confirmado), U-04 |
-| DV-12 | DEC-C04 (Realização = 1 semana completa) | Realização com `dias: [6, 8]` | `series/regras.json` → `realizacao` |
+| DV-10 | DEC-L02 (fator da etapa no treino todo) | Fator só na principal | achado G-08; `code-analysis.md` P1 (`fatorPrincipal`) · **Resolvida em 2026-11-30** (PR #41, tema Periodização A-T-R) |
+| DV-11 | DEC-C01 (continuar preparação mantém o ATR) | Gerar de novo cria preparação nova e reinicia o ATR | achado P-09 (confirmado), U-04 · **Resolvida em 2026-11-30** (PR #42, tema Periodização A-T-R) |
+| DV-12 | DEC-C04 (Realização = 1 semana completa) | Realização com `dias: [6, 8]` | `series/regras.json` → `realizacao` · **Resolvida em 2026-11-30** (PR #41, tema Periodização A-T-R) |
 | DV-13 | DEC-C21 (descanso pelo objetivo/intensidade, não pela fase) | Acumulação 1 com `descansoExtra: 10`; Realização com `descansoMaior` | `series/regras.json` → etapas |
 | DV-14 | DEC-C29 (provas prioritárias escolhidas pelo atleta, nas três fases) | `outrasProvas`: 40% na Transição; Realização só a prova alvo | `especifico/regras.json` |
 | DV-15 | DEC-C53 (testes de 50/100/200 m) | Só existe o teste de 400 m | achado F-09 |
@@ -1103,12 +1105,12 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-38 | DEC-L18 item 4 (misto A-T-recuperação, blocos automáticos) | Dias de condicionamento do misto seguem A-T-R de 8 semanas; não há geração automática do próximo bloco | `generator.js:1486-1494,1891-1893` |
 | DV-39 | DEC-L18 item 5 (saúde sem fases, blocos automáticos) | ATR de 8 semanas calculado por baixo; dias de saúde forçados a `acumulacao2` (ver DV-01); sem geração automática do próximo bloco | `generator.js:1891-1892` |
 | DV-40 | DEC-L18 item 6 (avaliação por bloco) | Não há avaliação de evolução ao fim do bloco nem ajuste de estímulo para o próximo | P3 / P6c |
-| DV-41 | DEC-L20 L20.2 e L20.3 (A até 45 em A1+A2, máx. 2 seguidas; T pela distância da prova) | Ciclo por nível (`[A,A,T]` / `[A,T]`) com dias ideais 21; permite 3 Acumulações seguidas (ex.: A1 · A2 · A2) | `generator.js:1611-1713`; `regras.json → periodizacao.ciclo, diasIdeais` |
-| DV-42 | DEC-L20 L20.1 (R 8 dias; volume até ~50%) | R ideal 7 (6–8); volume 0,85 → 0,6 | `regras.json → etapas.realizacao` |
-| DV-43 | DEC-L20 L20.3 (T máx. 21; T de 7 sem recuperação) | T 14–30; recuperação depois de toda Transição | `regras.json → etapas.transicao1/2, recuperacaoDepoisDaTransicao` |
-| DV-44 | DEC-L20 L20.8 (+10 s só no 1º A1, com condições) | `descansoExtra: 10` em toda `acumulacao1` | `regras.json → etapas.acumulacao1` |
-| DV-45 | DEC-L20 L20.4.4 (velocidade curta na recuperação do Intermediário 3+) | `soRitmoLeve` para todos | `regras.json → etapas.recuperacao` |
-| DV-46 | DEC-L20 L20.2.3, L20.5, L20.6, L20.7 (1ª A ≥ 21, sobras por nível, padrões curtos, bagagem) | Sobra distribuída até os máximos; período curto vira Acumulação + R; sem critério de bagagem | `generator.js:1643-1711`; achado P-03 |
+| DV-41 | DEC-L20 L20.2 e L20.3 (A até 45 em A1+A2, máx. 2 seguidas; T pela distância da prova) | Ciclo por nível (`[A,A,T]` / `[A,T]`) com dias ideais 21; permite 3 Acumulações seguidas (ex.: A1 · A2 · A2) | `generator.js:1611-1713`; `regras.json → periodizacao.ciclo, diasIdeais` · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |
+| DV-42 | DEC-L20 L20.1 (R 8 dias; volume até ~50%) | R ideal 7 (6–8); volume 0,85 → 0,6 | `regras.json → etapas.realizacao` · **Resolvida em 2026-11-30** (PR #41, tema Periodização A-T-R) |
+| DV-43 | DEC-L20 L20.3 (T máx. 21; T de 7 sem recuperação) | T 14–30; recuperação depois de toda Transição | `regras.json → etapas.transicao1/2, recuperacaoDepoisDaTransicao` · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |
+| DV-44 | DEC-L20 L20.8 (+10 s só no 1º A1, com condições) | `descansoExtra: 10` em toda `acumulacao1` | `regras.json → etapas.acumulacao1` · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |
+| DV-45 | DEC-L20 L20.4.4 (velocidade curta na recuperação do Intermediário 3+) | `soRitmoLeve` para todos | `regras.json → etapas.recuperacao` · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |
+| DV-46 | DEC-L20 L20.2.3, L20.5, L20.6, L20.7 (1ª A ≥ 21, sobras por nível, padrões curtos, bagagem) | Sobra distribuída até os máximos; período curto vira Acumulação + R; sem critério de bagagem | `generator.js:1643-1711`; achado P-03 · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |
 | DV-47 | DEC-L21 itens 1 e 2 (faixas de parada, −1/−2 subníveis, data da resposta) | `recentBreak` sem data; opções até `mais_6m`; `mais_6m` = nível −1 permanente | Achado A-01 |
 | DV-48 | DEC-L21 itens 3 e 4 (fim conferido por feedback; subnível volta por indicadores/teste) | Readaptação só termina se o atleta editar a anamnese | Achado A-01 |
 | DV-49 | DEC-L21 item 5 (progressão de estilos na volta, todos os níveis) | Só borboleta do avançado, 30/60 dias contados do 1º treino no app | Achado A-02; `generator.js:308-328`; `regras.json → borboleta.voltandoDaParada` |
@@ -1122,9 +1124,9 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-58 | DEC-L31 item 4 (sem agendamento à mão; seed pelo gerador) | `POST /api/trainings` com `planned: true`; `seed.js` grava treinos agendados à mão; regeneração os apaga | Achado F-08; `swimming.js:386-388`; `seed.js:47-115`; `athlete.js:326` · **Resolvida em 2026-11-29** (PR #29, tema Carga e regeneração) |
 | DV-59 | DEC-L32 itens 1 a 3 (testes de 50/100/200 nos ritmos, estimativas, só 4 distâncias) | Testes de 25 a 1.500 m guardados; só o de 400 m é usado; sem estimativa entre distâncias | Achado F-09; `swimming.js` |
 | DV-60 | DEC-L32 item 4 (discrepância 3,3% / 5%, revisão progressiva) | Não há comparação do teste com o esperado | DEC-C52 |
-| DV-61 | DEC-L39 (escolha continuar/nova; modelo mantido; teste pela DEC-L16) | "Tornar prova alvo" cria preparação nova sem perguntar (reinicia o ATR), não manda o modelo (`model ?? 'geral'`) e herda a resposta do teste | Achados U-03, P-09; `CompetitionCalendar/index.jsx:50-130` |
+| DV-61 | DEC-L39 (escolha continuar/nova; modelo mantido; teste pela DEC-L16) | "Tornar prova alvo" cria preparação nova sem perguntar (reinicia o ATR), não manda o modelo (`model ?? 'geral'`) e herda a resposta do teste | Achados U-03, P-09; `CompetitionCalendar/index.jsx:50-130` · **Resolvida em 2026-11-30** (PR #42, tema Periodização A-T-R) |
 | DV-62 | DEC-L42 (original + registro de alterações; tela do atleta) | Regenerar apaga as linhas de vez; sem histórico dos planos nem tela de alterações | Achados D-05, F-08; `athlete.js:326,542` · **Resolvida em 2026-11-29** (PR #30, tema Carga e regeneração) |
-| DV-50 | DEC-L20 L20.8 item 3 (+10 s mesclado) | `descansoExtra` em toda `acumulacao1`, sem olhar nível, promoção nem readaptação | `regras.json → etapas.acumulacao1` (ver DV-44) |
+| DV-50 | DEC-L20 L20.8 item 3 (+10 s mesclado) | `descansoExtra` em toda `acumulacao1`, sem olhar nível, promoção nem readaptação | `regras.json → etapas.acumulacao1` (ver DV-44) · **Resolvida em 2026-11-30** (PR #40, tema Periodização A-T-R) |
 | VR-03 | DEC-C53 (tabela esforço × tempo) | **Conferido em 2026-11-28:** é a tabela de percentuais (`docs/tabela-de-percentuais.md`); regra de uso na DEC-L25 | Localizar a tabela no código antes de implementar |
 | VR-01 | DEC-C22 (ordem de montagem) | Não conferido | Verificar no código antes de implementar (só leitura) |
 | VR-02 | DEC-C13 (tempo de saída) | Não conferido | Verificar no código antes de implementar (só leitura) |

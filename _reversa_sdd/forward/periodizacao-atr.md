@@ -53,9 +53,10 @@
 |---|---|---|
 | 1 | Nova montagem das etapas (R1 a R4, R6 a R8), com testes usando os exemplos da decisão (20 e 52 semanas; 121, 59, 57, 53, 50, 45, 30 dias) | treino · feita |
 | 2 | Recuperação com velocidade curta (R5) e +10" do A1 só nos casos certos (R9) | treino · feita (mesmo PR da Etapa 1) |
-| 3 | Volume da etapa no treino todo, pela divisão 50/25/12,5/12,5 (R10), e Realização até ~50% (R1); + Int 1 recém-promovido e fim do +10" da readaptação | treino · feita (PR aguardando teste do usuário) |
-| 4 | Continuar × nova preparação no "Gerar treinos" e no "Tornar prova alvo" (R11) | treino e tela · feita (PR aguardando teste do usuário) |
-| 5 | Fechamento: estresse e DV marcadas em `decisions.md` | — |
+| 3 | Volume da etapa no treino todo, pela divisão 50/25/12,5/12,5 (R10), e Realização até ~50% (R1); + Int 1 recém-promovido e fim do +10" da readaptação | treino · feita |
+| 4 | Continuar × nova preparação no "Gerar treinos" e no "Tornar prova alvo" (R11) | treino e tela · feita |
+| 5 | Fechamento: estresse e DV marcadas em `decisions.md` | — · feita (2026-11-30) |
+| extra | Periodizações anteriores na aba Desempenho (PR #43) | tela · feita |
 
 ## Respostas do usuário (2026-11-29)
 
