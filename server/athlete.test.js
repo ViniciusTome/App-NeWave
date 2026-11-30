@@ -1269,6 +1269,36 @@ test('continuar a preparação (DEC-C01, L39): mantém o início, o modelo e o t
   db.close()
 })
 
+test('periodizações anteriores: a lista e os treinos de cada uma; a página Treinos mostra só a atual', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  db.prepare('DELETE FROM preparations WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  // 1ª (saúde, há 8 semanas), com 2 treinos feitos
+  await api(`/api/preparations?today=${daysFromToday(-60)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
+  await api(`/api/trainings/generate?today=${daysFromToday(-60)}`, { method: 'POST', cookie })
+  const [a, b] = db.prepare('SELECT id FROM trainings WHERE user_id = ? ORDER BY date LIMIT 2').all(user.id)
+  for (const t of [a, b]) await api(`/api/trainings/${t.id}/complete`, { method: 'POST', cookie, body: { difficulty: 6 } })
+  // 2ª (a atual)
+  await api(`/api/preparations?today=${daysFromToday(0)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
+  await api(`/api/trainings/generate?today=${daysFromToday(0)}`, { method: 'POST', cookie })
+  const { preparations } = (await api('/api/preparations/history', { cookie })).body
+  assert.equal(preparations.length, 1)
+  const [anterior] = preparations
+  assert.equal(anterior.goal, 'saude')
+  assert.equal(anterior.feitos, 2)
+  assert.equal(anterior.mediaDasNotas, 6)
+  // Os treinos dela; e a página Treinos (sem escolher) só com a atual
+  const daAnterior = (await api(`/api/trainings/periodization?preparationId=${anterior.id}`, { cookie })).body.trainings
+  assert.ok(daAnterior.length >= 2 && daAnterior.filter((t) => t.completed).length === 2)
+  const atual = (await api('/api/trainings/periodization', { cookie })).body.trainings
+  assert.ok(atual.every((t) => !daAnterior.some((x) => x.id === t.id)))
+  db.close()
+})
+
 test('regras da nota (explicação ao concluir) e resumo dos treinos pela API', async () => {
   const cookie = await userFor('periodizacao') // (o limite de cadastros por hora: reaproveita um usuário)
   await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })

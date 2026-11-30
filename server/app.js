@@ -437,6 +437,7 @@ export function createApp({
     ['DELETE', '/api/competitions/:id', athlete.removeCompetition],
     ['POST', '/api/trainings/:id/planned-test', athlete.answerPlannedTest],
     ['POST', '/api/trainings/:id/reschedule-test', athlete.rescheduleTest],
+    ['GET', '/api/preparations/history', athlete.getPreparationHistory],
     ['GET', '/api/preparations/current', athlete.getCurrentPreparation],
     ['GET', '/api/plan-changes', athlete.getPlanChanges],
     ['PATCH', '/api/preparations/current', athlete.changeModel],

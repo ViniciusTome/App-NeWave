@@ -211,6 +211,11 @@ export function createSwimmingRoutes({
   const listPeriodization = db.prepare(`
     SELECT ${TRAINING_COLUMNS}, plan FROM trainings WHERE user_id = ? ORDER BY date, id LIMIT 500
   `)
+  // Os treinos de uma periodização (preparação); a atual = a mais recente
+  const listOfPreparation = db.prepare(`
+    SELECT ${TRAINING_COLUMNS}, plan FROM trainings WHERE user_id = ? AND preparation_id = ? ORDER BY date, id LIMIT 500
+  `)
+  const latestPreparation = db.prepare('SELECT id FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 1')
   // Sem resposta: passou da data, não foi concluído nem marcado como falta
   const listPending = db.prepare(`
     SELECT ${TRAINING_COLUMNS} FROM trainings
@@ -316,12 +321,16 @@ export function createSwimmingRoutes({
       sendJson(res, 200, { trainings: trainings.map(publicTraining) })
     },
 
-    // GET /api/trainings/periodization -> todos os treinos (do mais antigo ao mais
-    // novo) com a fase da periodização, a intensidade da principal, a metragem e o
-    // tempo de cada um. O plano interno continua guardado: só sai o que a página mostra.
+    // GET /api/trainings/periodization?preparationId=N -> os treinos da periodização (do mais
+    // antigo ao mais novo) com a fase, a intensidade da principal, a metragem e o tempo de cada
+    // um. Sem preparationId: a atual (a preparação mais recente); sem preparação, todos.
+    // O plano interno continua guardado: só sai o que a página mostra.
     getPeriodization(req, res) {
       const user = requireUser(req)
-      const trainings = listPeriodization.all(user.id).map((row) => {
+      const pedido = new URL(req.url, 'http://localhost').searchParams.get('preparationId')
+      const preparationId = pedido ? parseId(pedido) : latestPreparation.get(user.id)?.id ?? null
+      const rows = preparationId ? listOfPreparation.all(user.id, preparationId) : listPeriodization.all(user.id)
+      const trainings = rows.map((row) => {
         const plano = row.plan ? JSON.parse(row.plan) : null
         const partes = row.parts ? JSON.parse(row.parts) : []
         return {
