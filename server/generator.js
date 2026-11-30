@@ -2385,6 +2385,17 @@ function etapaSemDataOuPosProva(rules, periodizacao, date, daData, datas) {
     if (periodizacao.posProva) {
         return daysBetween(periodizacao.posProva, date) <= (rules.periodizacao?.posProva?.diasDeRecuperacao ?? 7) ? 'recuperacao' : acumulacao
     }
+    if (periodizacao.misto) {
+        // Misto: A1 14 + A2 14 + T 21 + recuperação 7 (DEC-L18 item 4), bloco atrás de bloco
+        const cfgM = rules.periodizacao?.misto?.etapas ?? [['acumulacao1', 14], ['acumulacao2', 14], ['transicao1', 21], ['recuperacao', 7]]
+        const total = cfgM.reduce((t, [, d]) => t + d, 0)
+        let dia = ((daysBetween(periodizacao.inicio, date) % total) + total) % total
+        for (const [etapa, dias] of cfgM) {
+            if (dia < dias) return etapa
+            dia -= dias
+        }
+        return acumulacao
+    }
     if (!periodizacao.semData) return null
     const cfg = rules.periodizacao?.semData ?? {}
     const intervalo = cfg.transicaoACadaDias ?? 21

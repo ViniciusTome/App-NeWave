@@ -631,6 +631,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Situação (DEC-L41): a nova substitui a ativa; a prova que passou encerra a preparação
   const replaceActivePreparation = db.prepare("UPDATE preparations SET status = 'substituida' WHERE user_id = ? AND status = 'ativa'")
   const closePreparation = db.prepare("UPDATE preparations SET status = 'encerrada' WHERE id = ? AND status = 'ativa'")
+  const countOfPreparation = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE preparation_id = ?')
   const findCurrentPreparation = db.prepare(`
     SELECT * FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 1
   `)
@@ -1189,7 +1190,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     // Depois da prova alvo (DEC-L18 item 2 + DEC-C77): semana de recuperação e, até o atleta escolher
     // uma nova competição ou treinar sem prova, Acumulação (a partir do dia seguinte à prova)
     const posProva = preparacao?.status === 'encerrada' && preparacao.goal === 'competir' ? preparacao.competition?.date ?? null : null
-    const inicio = posProva ? maisDias(posProva, 1) : [ativa?.createdAt?.slice(0, 10) ?? today, today].sort()[0]
+    // Misto e saúde (DEC-L18 itens 4 e 5): blocos de 8 semanas seguidos, sem fim; o bloco de hoje
+    const desde = [ativa?.createdAt?.slice(0, 10) ?? today, today].sort()[0]
+    const semanasDoBloco = (rules.periodizacao?.semanasSemProva ?? 8) * 7
+    const blocoDeHoje = ['misto', 'saude'].includes(ativa?.goal) ? maisDias(desde, Math.floor(diasEntre(desde, today) / semanasDoBloco) * semanasDoBloco) : desde
+    const inicio = posProva ? maisDias(posProva, 1) : blocoDeHoje
     const semanas = rules.periodizacao?.semanasSemProva ?? 8
     const semProva = new Date(`${inicio}T12:00:00Z`)
     semProva.setUTCDate(semProva.getUTCDate() + semanas * 7 - 1)
@@ -1229,6 +1234,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // semanas, nunca Realização
         semData: ativa?.goal === 'competir' && !ativa.competition,
         posProva,
+        // Misto: A 28 + T 21 + recuperação 7, sem Realização (DEC-L18 item 4)
+        misto: ativa?.goal === 'misto',
         // As importantes (prioridade A ou B), menos a prova alvo
         provas: competitionsBetween.all(userId, today, fim)
           .filter((c) => c.id !== ativa?.competition?.id && (rules.periodizacao?.provaIntermediaria?.prioridades ?? []).includes(c.priority))
@@ -1380,6 +1387,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       withTest: row.with_test === null || row.with_test === undefined ? null : row.with_test === 1,
       especifico,
       createdAt: row.created_at,
+      // Condicionamento: o bloco de 8 semanas terminou (DEC-L18 item 3): nada novo até o atleta confirmar
+      blocoConcluido: row.goal === 'condicionamento' && countOfPreparation.get(row.id).total > 0 &&
+        countUpcomingGenerated.get(userId, today).total === 0,
       // Preparação ainda vale se não tem prova ou se a prova ainda não passou
       active: row.goal !== 'competir' || (competition !== null && competition.date >= today),
     }
@@ -1729,6 +1739,15 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (prova && profileOf(user.id) && countUpcomingGenerated.get(user.id, maisDias(prova, 1)).total === 0) {
         try {
           buildPeriodization(user.id, today, 'A prova alvo passou: semana de recuperação e Acumulação até a próxima escolha')
+        } catch {
+          // (sem dados para montar: fica para o próximo "Gerar treinos")
+        }
+      }
+      // Misto e saúde: o bloco de 8 semanas acabou -> o próximo, sozinho (DEC-L18 itens 4 e 5)
+      if (['misto', 'saude'].includes(preparation?.goal) && profileOf(user.id) && countOfPreparation.get(preparation.id).total > 0 &&
+        countUpcomingGenerated.get(user.id, today).total === 0) {
+        try {
+          buildPeriodization(user.id, today, 'Novo bloco de 8 semanas')
         } catch {
           // (sem dados para montar: fica para o próximo "Gerar treinos")
         }
