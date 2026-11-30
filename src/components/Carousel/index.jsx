@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Card } from '../Card'
+import { Training } from '../Training'
+import { TrainingGlossary } from '../TrainingGlossary'
 import { CompleteTraining } from '../CompleteTraining'
 import { Modal } from '../Modal'
 import { RescheduleTest } from '../RescheduleTest'
 import { api, notifyTrainingsChanged, TRAININGS_CHANGED } from '../../services/api'
-import { todayIso } from '../../utils/format'
+import { formatDate, todayIso } from '../../utils/format'
 import chevron from '../../assets/chevron.svg'
 import styles from './carousel.module.css'
 
@@ -19,6 +21,7 @@ export const Carousel = () => {
     const [completing, setCompleting] = useState(false)
     const [completeError, setCompleteError] = useState('')
     const [completingTraining, setCompletingTraining] = useState(null) // treino com a janela aberta
+    const [aberto, setAberto] = useState(null) // treino aberto em tela cheia
     const [reformulated, setReformulated] = useState(false) // o feedback refez os próximos treinos
 
     const load = useCallback(() => {
@@ -102,6 +105,7 @@ export const Carousel = () => {
                                     <Card
                                         training={training}
                                         className={isFeatured ? styles.featuredCard : ''}
+                                        onOpen={() => setAberto(training)}
                                     />
                                     {/* Dia do teste de 400 m: dá para remarcar */}
                                     {training.partes?.some((p) => p.parte === 'teste') && (
@@ -128,6 +132,19 @@ export const Carousel = () => {
                     </div>
                 )}
             </div>
+            {/* O treino em tela cheia, com a série em tabela (DEC-C94) */}
+            <Modal
+                open={aberto !== null}
+                onClose={() => setAberto(null)}
+                title={aberto ? `${aberto.title || 'Treino'} · ${formatDate(aberto.date)}` : ''}
+            >
+                {aberto && (
+                    <>
+                        {aberto.partes && <div className={styles.glossarioAberto}><TrainingGlossary training={aberto} /></div>}
+                        <Training training={aberto} tabela />
+                    </>
+                )}
+            </Modal>
             <Modal
                 open={completingTraining !== null}
                 onClose={() => setCompletingTraining(null)}

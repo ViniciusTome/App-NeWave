@@ -169,3 +169,8 @@
         display: none;
     }
 }
+
+/* Treino aberto em tela cheia: espaço entre o glossário e a primeira parte */
+.glossarioAberto {
+    margin-bottom: 12px;
+}
