@@ -1088,6 +1088,18 @@ function pickWeighted(pesos, random) {
 // `proibidas` (ex.: ['A3']) vem da recuperação do treino anterior; 'AC' fica de
 // fora quando o atleta ainda não tem tempos de referência (não sabe o melhor tempo).
 // `tipos` (opcional) troca os pesos dos tipos pelos da etapa da periodização.
+// Escada do AC pela distância da repetição (DEC-L26): 50 → 5 · 100 → 10, 5 · 200 → 20, 15, 10, 5 ·
+// 400 → 30, 20, 10 (só avançado). Outras distâncias: a escada da maior distância da tabela até ela
+export function escadaDoAC(regra, distancia, nivel) {
+    const tabela = regra.acPorDistancia
+    if (!tabela) return regra.acimaDoMelhor ?? []
+    const chaves = Object.keys(tabela).map(Number).sort((a, b) => a - b)
+    const chave = [...chaves].reverse().find((d) => d <= distancia) ?? chaves[0]
+    const cfg = tabela[chave]
+    if (Array.isArray(cfg)) return cfg
+    return !cfg.niveis || cfg.niveis.includes(nivel) ? cfg.escada : []
+}
+
 export function drawIntensities(rules, serie, variation, athlete, {
     proibidas = [], random = Math.random, fase = null, tipos: tiposDaEtapa = null,
 } = {}) {
@@ -1105,7 +1117,9 @@ export function drawIntensities(rules, serie, variation, athlete, {
 
     // Ritmo próprio da distância nas séries simples (ex.: 400 = 30 AC c/PÉ + PALM,
     // a série toda num ritmo só)
-    const proprio = unidade === 'repeticao' ? regra.ritmoPorDistancia?.[String(distancias[0])] : null
+    // (400 m a 30 AC: só o avançado, DEC-L26)
+    const proprioCfg = unidade === 'repeticao' ? regra.ritmoPorDistancia?.[String(distancias[0])] : null
+    const proprio = proprioCfg && (!proprioCfg.niveis || proprioCfg.niveis.includes(athlete.level)) ? proprioCfg : null
     if (proprio && !proibidas.includes('AC') && random() * 100 < (proprio.chance ?? 100)) {
         const material = proprio.material.find((m) => m.every((x) => has.has(x)))
         if (material) {
@@ -1122,6 +1136,10 @@ export function drawIntensities(rules, serie, variation, athlete, {
     // Saída e chegada (sai/che): só nas séries de 50 m
     if (!todasAsDistancias.every((d) => d === 50)) delete tipos.saiChe
     if (proibidas.includes('AC')) delete tipos.AC
+    // AC pela distância (DEC-L26): a escada da maior repetição; sem A3, o AC de 10" ou menos conta como
+    // A3 e sai. Sem degrau que sirva (ex.: 400 m fora do avançado), sem AC.
+    const escadaAC = escadaDoAC(regra, Math.max(...todasAsDistancias), athlete.level).filter((x) => podeA3 || x > 10)
+    if (escadaAC.length === 0) delete tipos.AC
     const tipo = pickWeighted(tipos, random)
 
     let valores
@@ -1150,14 +1168,16 @@ export function drawIntensities(rules, serie, variation, athlete, {
             }
         }
     } else if (tipo === 'AC') {
-        // Diminuindo: 20, 15, 10, 5 acima do melhor (as últimas n)
-        // Sem A3 (recuperação): o AC de 10" ou menos conta como A3, então fica de fora
-        const escada = podeA3 ? regra.acimaDoMelhor : regra.acimaDoMelhor.filter((x) => x > 10)
-        valores = (repeticoesLongas || n > escada.length) ? null : escada.slice(escada.length - n).map((x) => `${x} AC`)
+        // Descendo a escada da distância, sem repetir degrau (as últimas n: 4 x 200 = 20, 15, 10, 5 AC).
+        // Mais repetições que degraus: a série toda num AC só (ex.: 6 x 200 a 15 AC)
+        valores = (repeticoesLongas || n > escadaAC.length) ? null : escadaAC.slice(escadaAC.length - n).map((x) => `${x} AC`)
         if (!valores) {
             unidade = 'serie_toda'
-            valores = [podeA3 ? '10 AC' : `${Math.min(...escada)} AC`]
+            valores = [`${escadaAC[Math.floor(random() * escadaAC.length)]} AC`]
         }
+        // 400 m: normalmente com pé de pato + palmar (DEC-L26), a série toda
+        const doAC400 = Math.max(...todasAsDistancias) >= 400 ? regra.ritmoPorDistancia?.['400']?.material?.find((m) => m.every((x) => has.has(x))) : null
+        if (doAC400) variation = { ...variation, padrao: 'serie_inteira', material: doAC400, series: undefined }
     } else if (tipo === 'finalForte' && serie.blocos.length > 1) {
         // Pirâmides e grupos: o final forte é de cada bloco (175 NAD x 25 fo nos 200...)
         unidade = 'bloco'

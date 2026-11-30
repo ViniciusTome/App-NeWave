@@ -162,6 +162,13 @@
       ["A1", "A2", "A1", "A3", "A1", "A2", "A1"]
     ],
     "acimaDoMelhor": [20, 15, 10, 5],
+    "_comentarioAC": "DEC-L26: escada do AC pela distância da repetição (segundos acima do melhor tempo), descendo sem repetir degrau; mais repetições que degraus = a série toda num AC só. 100 m: o 15 só na progressão por material. 400 m: só avançado, normalmente com pé de pato + palmar. Sem A3 (recuperação), o AC de 10\" ou menos conta como A3 e sai.",
+    "acPorDistancia": {
+      "50": [5],
+      "100": [10, 5],
+      "200": [20, 15, 10, 5],
+      "400": { "niveis": ["avancado"], "escada": [30, 20, 10] }
+    },
     "maxRepeticoesComIntensidade": 7,
     "ritmoUnicoNasSimples": 50,
     "ritmoPorRepeticao": {
@@ -169,7 +176,7 @@
       "material": [["pe_de_pato", "palmar"], ["pe_de_pato"]]
     },
     "ritmoPorDistancia": {
-      "400": { "valor": "30 AC", "material": [["pe_de_pato", "palmar"], ["pe_de_pato"]], "chance": 70 }
+      "400": { "valor": "30 AC", "material": [["pe_de_pato", "palmar"], ["pe_de_pato"]], "chance": 70, "niveis": ["avancado"] }
     }
   },
   "testeNaPeriodizacao": {
