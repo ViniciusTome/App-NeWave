@@ -633,6 +633,17 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Situação (DEC-L41): a nova substitui a ativa; a prova que passou encerra a preparação
   const replaceActivePreparation = db.prepare("UPDATE preparations SET status = 'substituida' WHERE user_id = ? AND status = 'ativa'")
   const closePreparation = db.prepare("UPDATE preparations SET status = 'encerrada' WHERE id = ? AND status = 'ativa'")
+  // Avaliação pós-competição (DEC-C111): uma por prova e estilo da competição alvo que passou
+  const insertRaceEvaluation = db.prepare(`
+    INSERT OR IGNORE INTO race_evaluations (user_id, competition_id, preparation_id, distance, stroke, created_at) VALUES (?, ?, ?, ?, ?, ?)
+  `)
+  const pendingRaceEvaluations = db.prepare("SELECT id, distance, stroke FROM race_evaluations WHERE user_id = ? AND status = 'pendente'")
+  // Pendentes que já passaram por uma periodização inteira: descartadas (DEC-C111)
+  const discardOldRaceEvaluations = db.prepare(`
+    UPDATE race_evaluations SET status = 'descartada'
+    WHERE user_id = ? AND status = 'pendente'
+      AND (SELECT COUNT(*) FROM preparations p WHERE p.user_id = race_evaluations.user_id AND p.id > race_evaluations.preparation_id) >= 1
+  `)
   const setReplanFrom = db.prepare('UPDATE preparations SET replan_from = ? WHERE id = ?')
   // Dias de Acumulação já feitos na preparação (treinos concluídos em Acumulação: do 1º ao último)
   const acumulacaoFeita = db.prepare(`
@@ -1496,6 +1507,13 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       closePreparation.run(row.id)
       status = 'encerrada'
     }
+    // A prova alvo passou: uma avaliação pós-competição por prova e estilo (DEC-C111)
+    if (status === 'encerrada' && row.goal === 'competir' && competitionRow && competition.date < today) {
+      const agora = new Date().toISOString()
+      for (const e of parseEvents(competitionRow)) {
+        if (e.distance && e.stroke) insertRaceEvaluation.run(userId, competitionRow.id, row.id, e.distance, e.stroke, agora)
+      }
+    }
     return {
       id: row.id,
       status,
@@ -1985,6 +2003,15 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         }
         // Misto: os dias de saúde (dias da semana do treino) ou alternando (ex.: 2 de condicionamento, 1 de saúde)
         const mix = goal === 'misto' ? JSON.stringify(validateMix(body.mix, findProfile.get(user.id))) : null
+        // Avaliação pós-competição obrigatória antes da próxima periodização (DEC-C111), só das provas
+        // que entram nela (mesma distância e estilo); as outras esperam uma periodização
+        if (goal === 'competir' && body.continuar !== true) {
+          const provas = new Set(parseEvents(findCompetition.get(competitionId, user.id)).map((e) => `${e.distance}-${e.stroke}`))
+          const faltam = pendingRaceEvaluations.all(user.id).filter((r) => provas.has(`${r.distance}-${r.stroke}`))
+          if (faltam.length) {
+            throw new HttpError(409, 'Antes de começar, avalie como foi a sua última prova (leva uns 2 minutos).', {}, 'AVALIACAO_DA_PROVA')
+          }
+        }
         if (body.continuar === true) {
           // Continuar a preparação atual (DEC-C01, DEC-L39): mantém o início (as fases do A-T-R
           // seguem de onde estão) e o teste (DEC-L16); só a prova alvo, o modelo e o objetivo
@@ -2005,6 +2032,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           // Nova preparação: recomeça o A-T-R. O teste: a resposta (o "Gerar treinos" pergunta e o
           // "Tornar prova alvo" manda o teste novo, DEC-L16); sem resposta, vale a da preparação anterior
           const withTest = typeof body.withTest === 'boolean' ? Number(body.withTest) : atual?.with_test ?? null
+          discardOldRaceEvaluations.run(user.id)
           replaceActivePreparation.run(user.id)
           insertPreparation.run(user.id, goal, competitionId, model, withTest, mix, now, profileResponse(user.id).level?.subnivel ?? null)
         }

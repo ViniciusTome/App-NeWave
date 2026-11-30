@@ -536,6 +536,8 @@ export function createApp({
     ['GET', '/api/block-reviews', avaliacoes.listReviews],
     ['GET', '/api/block-reviews/:id/evaluation', avaliacoes.getEvaluation],
     ['POST', '/api/block-reviews/:id/evaluation', avaliacoes.saveEvaluation],
+    ['GET', '/api/race-evaluations', avaliacoes.listRaceEvaluations],
+    ['POST', '/api/race-evaluations/:id', avaliacoes.answerRaceEvaluation],
     ['GET', '/api/plan-changes', athlete.getPlanChanges],
     ['PATCH', '/api/preparations/current', athlete.changeModel],
     ['POST', '/api/preparations', athlete.createPreparation],

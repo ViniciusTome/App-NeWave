@@ -32,6 +32,21 @@ export function pontosDeAtencao(avaliacoes) {
   return Object.keys(ultima).filter((id) => ultima[id] === 'dificil' && penultima[id] === 'dificil')
 }
 
+// Perguntas pós-competição, adaptadas à distância (o trecho onde começou a dificuldade)
+export function perguntasDaProva(distancia) {
+  const trechos = distancia <= 50
+    ? ['Na 1ª metade (0 a 25 m)', 'Na 2ª metade (25 a 50 m)']
+    : [`No início (0 a ${distancia / 4} m)`, `No meio (${distancia / 4} a ${(distancia * 3) / 4} m)`, `No final (${(distancia * 3) / 4} a ${distancia} m)`]
+  const op = (...rotulos) => rotulos.map((rotulo, i) => ({ valor: String(i), rotulo }))
+  return [
+    { id: 'velocidadeNoFinal', pergunta: 'No final da prova, você conseguiu manter a velocidade?', opcoes: op('Manteve', 'Caiu um pouco', 'Caiu muito') },
+    { id: 'folego', pergunta: 'E o fôlego?', opcoes: op('Sobrou', 'Na medida', 'Faltou') },
+    { id: 'ritmo', pergunta: 'Como você distribuiu o ritmo?', opcoes: op('Saí rápido demais', 'Equilibrado', 'Saí devagar demais') },
+    { id: 'tecnica', pergunta: 'A técnica no cansaço:', opcoes: op('Se manteve', 'Piorou um pouco', 'Piorou muito') },
+    { id: 'trecho', pergunta: 'Em que trecho começou a dificuldade?', opcoes: op('Não senti dificuldade', ...trechos) },
+  ]
+}
+
 export function createEvaluationRoutes({ db, requireUser }) {
   const findReview = db.prepare('SELECT * FROM block_reviews WHERE id = ? AND user_id = ?')
   const doneOfBlock = db.prepare(`
@@ -57,7 +72,53 @@ export function createEvaluationRoutes({ db, requireUser }) {
   const perguntasDe = (user, review) =>
     perguntasDoBloco(doneOfBlock.all(user.id, review.inicio, review.fim).map((r) => ({ partes: JSON.parse(r.parts) })))
 
+  const raceEvaluations = db.prepare(`
+    SELECT r.*, c.name AS competition_name, c.date AS competition_date FROM race_evaluations r
+    LEFT JOIN competitions c ON c.id = r.competition_id
+    WHERE r.user_id = ? AND r.status != 'descartada' ORDER BY c.date DESC, r.id LIMIT 50
+  `)
+  const findRace = db.prepare("SELECT * FROM race_evaluations WHERE id = ? AND user_id = ? AND status != 'descartada'")
+  const answerRace = db.prepare(`
+    UPDATE race_evaluations SET status = ?, respostas = ?, observacao = ?, resultado_centesimos = ?, answered_at = ? WHERE id = ? AND user_id = ?
+  `)
+  const raceResponse = (r) => ({
+    id: r.id, competicao: r.competition_name ?? null, data: r.competition_date ?? null, distancia: r.distance, estilo: r.stroke,
+    status: r.status, respostas: r.respostas ? JSON.parse(r.respostas) : null, observacao: r.observacao ?? '',
+    resultado: r.resultado_centesimos ?? null, perguntas: perguntasDaProva(r.distance),
+  })
+
   return {
+    // GET /api/race-evaluations -> avaliações pós-competição (pendentes e respondidas)
+    listRaceEvaluations(req, res) {
+      const user = requireUser(req)
+      sendJson(res, 200, { avaliacoes: raceEvaluations.all(user.id).map(raceResponse) })
+    },
+
+    // POST /api/race-evaluations/:id { respostas, observacao, resultado (centésimos) } ou { naoNadei: true }
+    async answerRaceEvaluation(req, res, { id }) {
+      const user = requireUser(req)
+      const row = findRace.get(Number(id), user.id)
+      if (!row) throw new HttpError(404, 'Avaliação da prova não encontrada.')
+      const body = await readJson(req)
+      const agora = new Date().toISOString()
+      if (body.naoNadei === true) {
+        answerRace.run('descartada', null, '', null, agora, row.id, user.id)
+        return sendJson(res, 200, { ok: true })
+      }
+      const perguntas = perguntasDaProva(row.distance)
+      const respostas = {}
+      for (const p of perguntas) {
+        const v = body.respostas?.[p.id]
+        if (!p.opcoes.some((o) => o.valor === v)) throw new HttpError(400, `Responda: ${p.pergunta}`)
+        respostas[p.id] = v
+      }
+      const resultado = body.resultado === null || body.resultado === undefined ? row.resultado_centesimos : Number(body.resultado)
+      if (!Number.isInteger(resultado) || resultado <= 0 || resultado > 36_000_000) throw new HttpError(400, 'Informe o seu tempo na prova.')
+      const observacao = typeof body.observacao === 'string' ? body.observacao.trim().slice(0, 1000) : ''
+      answerRace.run('respondida', JSON.stringify(respostas), observacao, resultado, agora, row.id, user.id)
+      sendJson(res, 200, { ok: true })
+    },
+
     // GET /api/block-reviews/:id/evaluation -> perguntas do bloco e as respostas (se já respondeu)
     getEvaluation(req, res, { id }) {
       const { user, review } = reviewOf(req, id)

@@ -3,6 +3,8 @@ import { api, TRAININGS_CHANGED } from '../../services/api'
 import { todayIso } from '../../utils/format'
 import { ABRIR_GERAR_TREINOS } from '../TrainingButton'
 import { AvaliacaoDoBloco } from '../BlockEvaluation'
+import { AvaliacaoDaProva } from '../BlockEvaluation/AvaliacaoDaProva'
+import { Modal } from '../Modal'
 import styles from './provapassou.module.css'
 
 // Depois da prova alvo (DEC-L18 item 2): a semana de recuperação e a Acumulação já estão montadas;
@@ -12,11 +14,16 @@ export const ProvaPassou = () => {
     const [prova, setProva] = useState(null)
     const [blocoConcluido, setBlocoConcluido] = useState(false)
     const [resumo, setResumo] = useState(null)
+    const [provasParaAvaliar, setProvasParaAvaliar] = useState(0)
+    const [avaliandoProva, setAvaliandoProva] = useState(false)
 
     useEffect(() => {
         const load = () => api(`/preparations/current?today=${todayIso()}`)
             .then(({ preparation, resumoDoBloco }) => {
                 setResumo(resumoDoBloco ?? null)
+                if (preparation?.status === 'encerrada' && preparation.goal === 'competir') {
+                    api('/race-evaluations').then(({ avaliacoes }) => setProvasParaAvaliar(avaliacoes.filter((a) => a.status === 'pendente').length)).catch(() => {})
+                }
                 setProva(preparation?.status === 'encerrada' && preparation.goal === 'competir' ? preparation.competition : null)
                 setBlocoConcluido(Boolean(preparation?.blocoConcluido))
             })
@@ -56,9 +63,17 @@ export const ProvaPassou = () => {
                 Agora vem uma semana de recuperação e, depois, treinos de base (Acumulação). Qual é o próximo passo:
                 uma nova competição ou treinar sem prova?
             </p>
-            <button type='button' className={styles.botao} onClick={abrir}>
-                Escolher o próximo objetivo
-            </button>
+            <div className={styles.botoes}>
+                {provasParaAvaliar > 0 && (
+                    <button type='button' className={styles.botao} onClick={() => setAvaliandoProva(true)}>Avaliar a prova</button>
+                )}
+                <button type='button' className={provasParaAvaliar > 0 ? styles.botaoSecundario : styles.botao} onClick={abrir}>
+                    Escolher o próximo objetivo
+                </button>
+            </div>
+            <Modal open={avaliandoProva} onClose={() => setAvaliandoProva(false)} title='Como foi a prova?'>
+                {avaliandoProva && <AvaliacaoDaProva onDone={() => setProvasParaAvaliar(0)} />}
+            </Modal>
         </section>
     )
     }

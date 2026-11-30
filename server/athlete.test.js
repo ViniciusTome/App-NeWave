@@ -1508,8 +1508,48 @@ test('avaliação do bloco (DEC-L18 item 6): no fim do bloco o app avalia, ajust
   assert.equal(lista.blocos.length, 2)
   assert.deepEqual(lista.atencao, ['principal'])
   // Avaliação de outro atleta: não encontra
-  const outroAtleta = await userFor('outro-bloco')
+  const outroAtleta = await userFor('anamnese')
   assert.equal((await api(`/api/block-reviews/${review.id}/evaluation`, { cookie: outroAtleta })).status, 404)
+  db.close()
+})
+
+test('avaliação pós-competição (DEC-C111): por prova e estilo; obrigatória só das provas da próxima periodização; descartada depois de uma', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['race_evaluations', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  const competicao = (date, distance, stroke) => ({ ...sampleCompetition, date, events: [{ distance, stroke, goalHundredths: null }], distance, stroke })
+  let r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: competicao(daysFromToday(40), 200, 'crawl') } })
+  assert.equal(r.status, 201, JSON.stringify(r.body))
+  db.prepare('UPDATE competitions SET date = ? WHERE user_id = ?').run(daysFromToday(-2), user.id)
+  await api('/api/preparations/current', { cookie })
+  const lista = (await api('/api/race-evaluations', { cookie })).body.avaliacoes
+  assert.equal(lista.length, 1)
+  assert.equal(lista[0].status, 'pendente')
+  assert.ok(lista[0].perguntas.find((p) => p.id === 'trecho').opcoes.some((o) => /150 a 200 m/.test(o.rotulo)))
+  // Próxima periodização com a mesma prova: precisa avaliar antes
+  r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: competicao(daysFromToday(50), 200, 'crawl') } })
+  assert.equal(r.status, 409)
+  assert.equal(r.body.code, 'AVALIACAO_DA_PROVA')
+  // Respostas incompletas ou sem o tempo: não aceita
+  const respostas = Object.fromEntries(lista[0].perguntas.map((p) => [p.id, p.opcoes[1].valor]))
+  assert.equal((await api(`/api/race-evaluations/${lista[0].id}`, { method: 'POST', cookie, body: { respostas: { folego: '0' }, resultado: 14000 } })).status, 400)
+  assert.equal((await api(`/api/race-evaluations/${lista[0].id}`, { method: 'POST', cookie, body: { respostas } })).status, 400)
+  assert.equal((await api(`/api/race-evaluations/${lista[0].id}`, { method: 'POST', cookie, body: { respostas, resultado: 14000, observacao: 'faltou no final' } })).status, 200)
+  r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: competicao(daysFromToday(50), 200, 'crawl') } })
+  assert.equal(r.status, 201)
+  assert.equal((await api('/api/race-evaluations', { cookie })).body.avaliacoes[0].status, 'respondida')
+  // Prova diferente na próxima: não cobra; a pendente espera uma periodização e depois é descartada
+  db.prepare('UPDATE competitions SET date = ? WHERE user_id = ? AND priority = ?').run(daysFromToday(-1), user.id, 'A')
+  await api('/api/preparations/current', { cookie })
+  r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: competicao(daysFromToday(50), 100, 'costas') } })
+  assert.equal(r.status, 201)
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM race_evaluations WHERE user_id = ? AND status = 'pendente'").get(user.id).n, 1)
+  r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
+  assert.equal(r.status, 201)
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM race_evaluations WHERE user_id = ? AND status = 'pendente'").get(user.id).n, 0)
   db.close()
 })
 

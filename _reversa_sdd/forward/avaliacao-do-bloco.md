@@ -30,3 +30,22 @@
 - As respostas complementam os indicadores e **não mudam o treino sozinhas**.
 - No Desempenho, "Avaliações dos blocos": cada bloco com a situação e as respostas (dá para avaliar depois ou editar).
 - Comparação entre blocos: o mesmo estímulo "ficou difícil" em 2 blocos seguidos vira um ponto de atenção ("vale conversar com o treinador ou reavaliar").
+
+## Etapa 3 · Avaliação pós-competição, DEC-C111 (feita)
+
+- Quando a prova alvo passa, o app cria uma avaliação por **prova e estilo** da competição (as respostas não se misturam entre provas).
+- **Perguntas por toque:**
+  - resistência de velocidade no final;
+  - fôlego;
+  - distribuição do ritmo;
+  - técnica no cansaço;
+  - trecho em que começou a dificuldade, adaptado à distância (50 m: 1ª ou 2ª metade; as outras: início, meio e final em metros);
+  - observação opcional.
+- **Resultado:** o tempo da prova é pedido quando falta. "Não nadei esta prova" descarta a avaliação.
+- **Onde:** botão "Avaliar a prova" no aviso do Início depois da prova; dá para responder depois.
+- **Obrigatória antes de gerar a próxima periodização**, mas só das provas que entram nela (mesma distância e estilo). No "Gerar treinos", o app mostra a avaliação e volta ao resumo.
+- **As outras provas** ficam pendentes por uma periodização e depois são descartadas.
+
+## Fechamento
+
+DV-40 resolvida (DEC-L18 item 6, DEC-C71, DEC-C111).
