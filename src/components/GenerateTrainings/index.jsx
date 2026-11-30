@@ -40,6 +40,8 @@ export const GenerateTrainings = ({ onClose }) => {
     const [targetError, setTargetError] = useState('')
     const [model, setModel] = useState('geral') // geral | especifico
     const [withTest, setWithTest] = useState(null) // quer o teste de 400 m nesta preparação?
+    // Com uma preparação em andamento e outra escolha: continuar (as fases seguem) ou começar de novo
+    const [continuar, setContinuar] = useState(null)
 
     const [saving, setSaving] = useState(false)
     const [saveError, setSaveError] = useState('')
@@ -100,18 +102,22 @@ export const GenerateTrainings = ({ onClose }) => {
     const chosenModel = specificProblem ? 'geral' : model
     const trainingDays = athlete?.profile?.trainingDays ?? []
 
-    const testChoice = () => (askTest ? { withTest } : {})
+    // (mantém a preparação: o teste dela fica, DEC-L16)
+    const perguntaContinuar = currentIsActive && mode !== 'atual'
+    const continuando = mode === 'atual' || (perguntaContinuar && continuar === true)
+    const testChoice = () => (askTest && !continuando ? { withTest } : {})
 
     // O que vai para o servidor, conforme a escolha
     function targetPayload() {
         if (mode === 'atual') {
             return preparation.goal === 'competir'
-                ? { goal: 'competir', competitionId: preparation.competition.id, model: chosenModel, ...testChoice() }
-                : { goal: preparation.goal, ...(preparation.mix && { mix: preparation.mix }), ...testChoice() }
+                ? { goal: 'competir', competitionId: preparation.competition.id, model: chosenModel, ...testChoice(), continuar: true }
+                : { goal: preparation.goal, ...(preparation.mix && { mix: preparation.mix }), ...testChoice(), continuar: true }
         }
-        if (mode === 'calendario') return { goal: 'competir', competitionId: chosenId, model: chosenModel, ...testChoice() }
-        if (mode === 'nova') return { goal: 'competir', competition: newCompetitionPayload(), model: chosenModel, ...testChoice() }
-        return { goal: noCompetitionGoal, ...(noCompetitionGoal === 'misto' && { mix: chosenMix() }), ...testChoice() }
+        const seguir = continuando ? { continuar: true } : {}
+        if (mode === 'calendario') return { goal: 'competir', competitionId: chosenId, model: chosenModel, ...testChoice(), ...seguir }
+        if (mode === 'nova') return { goal: 'competir', competition: newCompetitionPayload(), model: chosenModel, ...testChoice(), ...seguir }
+        return { goal: noCompetitionGoal, ...(noCompetitionGoal === 'misto' && { mix: chosenMix() }), ...testChoice(), ...seguir }
     }
 
     function chosenMix() {
@@ -177,7 +183,8 @@ export const GenerateTrainings = ({ onClose }) => {
     }
 
     const confirm = async () => {
-        if (askTest && withTest === null) return setSaveError('Responda se quer fazer o teste de 400 m nesta preparação.')
+        if (perguntaContinuar && continuar === null) return setSaveError('Escolha se continua a preparação atual ou começa uma nova.')
+        if (askTest && !continuando && withTest === null) return setSaveError('Responda se quer fazer o teste de 400 m nesta preparação.')
         setSaving(true)
         setSaveError('')
         try {
@@ -405,7 +412,19 @@ export const GenerateTrainings = ({ onClose }) => {
                     </div>
                 )}
 
-                {askTest && (
+                {perguntaContinuar && (
+                    <div className={styles.intermediate}>
+                        <ChoiceGroup
+                            label='Você já tem uma preparação em andamento. O que fazer?'
+                            hint='Continuar mantém as fases de onde estão (só os treinos que faltam mudam para a nova prova). Começar de novo recomeça pela Acumulação, com teste novo.'
+                            options={[{ value: true, label: 'Continuar a preparação atual' }, { value: false, label: 'Começar uma nova' }]}
+                            value={continuar}
+                            onChange={(v) => { setContinuar(v); setSaveError('') }}
+                        />
+                    </div>
+                )}
+
+                {askTest && !continuando && (
                     <div className={styles.intermediate}>
                         <ChoiceGroup
                             label='Quer fazer o teste de 400 m nesta preparação?'

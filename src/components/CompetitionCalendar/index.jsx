@@ -45,18 +45,19 @@ export const CompetitionCalendar = () => {
         }
     }
 
-    // Trocar a prova alvo: nova preparação e a periodização refeita para o tempo que falta
+    // Trocar a prova alvo (DEC-L39): continuar a preparação (as fases seguem até a nova data, o
+    // modelo e o teste ficam) ou começar uma nova (recomeça pela Acumulação, com teste novo)
     const [retargeting, setRetargeting] = useState(false)
-    const makeTarget = async (competition) => {
-        const ok = window.confirm(
-            `Tornar "${competition.name}" a sua prova alvo?\n\nA periodização e os treinos que você ainda não fez ` +
-            'serão refeitos para o tempo que falta até ela. Os treinos já feitos continuam no histórico.',
-        )
-        if (!ok) return
+    const [escolhendo, setEscolhendo] = useState(null) // id da prova
+    const makeTarget = async (competition, continuar) => {
+        setEscolhendo(null)
         setError('')
         setRetargeting(true)
         try {
-            await api(`/preparations?today=${today}`, { method: 'POST', body: { goal: 'competir', competitionId: competition.id } })
+            await api(`/preparations?today=${today}`, {
+                method: 'POST',
+                body: { goal: 'competir', competitionId: competition.id, ...(continuar ? { continuar: true } : { withTest: true }) },
+            })
             await api(`/trainings/generate?today=${today}`, { method: 'POST' })
             notifyAthleteChanged()
             notifyTrainingsChanged()
@@ -126,10 +127,23 @@ export const CompetitionCalendar = () => {
                                             </button>
                                         ))}
                                     </div>
-                                    <button type='button' className={styles.remove} onClick={() => makeTarget(c)} disabled={retargeting}>
+                                    <button type='button' className={styles.remove} onClick={() => setEscolhendo(c.id)} disabled={retargeting}>
                                         {retargeting ? 'Refazendo treinos...' : 'Tornar prova alvo'}
                                     </button>
                                     <button type='button' className={styles.remove} onClick={() => remove(c)}>Remover</button>
+                                </div>
+                            )}
+                            {escolhendo === c.id && (
+                                <div className={styles.escolha} role='group' aria-label={`Tornar ${c.name} a prova alvo`}>
+                                    <p>
+                                        Tornar "{c.name}" a sua prova alvo. <strong>Continuar</strong> mantém as fases de onde estão (só os
+                                        treinos que faltam mudam). <strong>Começar de novo</strong> recomeça pela Acumulação, com teste novo.
+                                    </p>
+                                    <div className={styles.actions}>
+                                        <button type='button' className={styles.remove} onClick={() => makeTarget(c, true)}>Continuar a preparação</button>
+                                        <button type='button' className={styles.remove} onClick={() => makeTarget(c, false)}>Começar de novo</button>
+                                        <button type='button' className={styles.remove} onClick={() => setEscolhendo(null)}>Cancelar</button>
+                                    </div>
                                 </div>
                             )}
                         </li>
