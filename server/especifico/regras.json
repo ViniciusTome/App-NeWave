@@ -63,6 +63,7 @@
     "vezes": [1, 2, 3],
     "intervalo": 120
   },
+  "ajustaveis": { "_comentario": "Séries 'ajustavel' (ex.: resistência de velocidade dos 50 m, DEC-L15 L15.10 item 4: força no fim da prova, mesmo cansado): as repetições sobem até caber no volume e no tempo da principal (usuário, 2026-11-30).", "maximoDeRepeticoes": 10 },
   "borboletaAte": 100,
   "esforco": { "transicao": "A3", "realizacao": "A3" }
 }
