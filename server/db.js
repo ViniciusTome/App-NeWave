@@ -3,6 +3,15 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 // Abre (ou cria) o banco SQLite e garante que as tabelas existam.
+// Opções válidas para as travas do banco (DEC-L43): as mesmas do app
+const TRAVAS = {
+  priority: ['A', 'B', 'C'],
+  modality: ['triatlo', 'maratona_aquatica', 'piscina_25', 'piscina_50'],
+  goal: ['competir', 'condicionamento', 'saude', 'misto'],
+  model: ['geral', 'especifico'],
+  stroke: ['crawl', 'costas', 'peito', 'borboleta', 'medley'],
+}
+
 export function openDatabase(path) {
   if (path !== ':memory:') {
     mkdirSync(dirname(path), { recursive: true })
@@ -308,6 +317,45 @@ export function openDatabase(path) {
     UPDATE athlete_profiles SET continuous_distance = '50_100' WHERE continuous_distance = 'ate_100';
     UPDATE athlete_profiles SET continuous_distance = '200_400' WHERE continuous_distance = '100_400';
   `)
+
+  // ---------- Travas no banco (DEC-L43) ----------
+  // O servidor continua conferindo tudo; o banco é a segunda trava. "Um treino por dia" fica de fora
+  // (a dobra vai ser implementada; resposta do usuário, 2026-11-30). As listas são as opções do app
+  // (`athlete.js → OPTIONS`, `especifico → MODELOS`): opção nova exige atualizar aqui na mesma mudança.
+  // (os gatilhos são recriados a cada abertura, com as listas atuais)
+  // Dados antigos que quebram as travas: um campeonato alvo (A) só (o da preparação mais recente; os
+  // outros viram B) e treino concluído não fica também como falta
+  db.exec(`
+    UPDATE competitions SET priority = 'B'
+    WHERE priority = 'A' AND id NOT IN (
+      SELECT COALESCE(
+        (SELECT p.competition_id FROM preparations p
+          JOIN competitions c2 ON c2.id = p.competition_id AND c2.priority = 'A'
+          WHERE p.user_id = c.user_id ORDER BY p.id DESC LIMIT 1),
+        (SELECT MAX(c3.id) FROM competitions c3 WHERE c3.user_id = c.user_id AND c3.priority = 'A'))
+      FROM competitions c WHERE c.priority = 'A' GROUP BY c.user_id
+    )
+  `)
+  db.exec('UPDATE trainings SET missed_at = NULL WHERE completed_at IS NOT NULL AND missed_at IS NOT NULL')
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_competitions_um_alvo ON competitions(user_id) WHERE priority = 'A'")
+  const lista = (valores) => valores.map((v) => `'${v}'`).join(', ')
+  const trava = (nome, tabela, condicao, mensagem) => {
+    for (const quando of ['INSERT', 'UPDATE']) {
+      db.exec(`DROP TRIGGER IF EXISTS trava_${nome}_${quando.toLowerCase()}`)
+      db.exec(`
+        CREATE TRIGGER trava_${nome}_${quando.toLowerCase()} BEFORE ${quando} ON ${tabela}
+        FOR EACH ROW WHEN ${condicao}
+        BEGIN SELECT RAISE(ABORT, '${mensagem}'); END
+      `)
+    }
+  }
+  trava('treino_situacao', 'trainings', 'NEW.completed_at IS NOT NULL AND NEW.missed_at IS NOT NULL', 'treino concluído e falta ao mesmo tempo')
+  trava('treino_nota', 'trainings', 'NEW.difficulty IS NOT NULL AND NEW.difficulty NOT BETWEEN 1 AND 10', 'nota fora de 1 a 10')
+  trava('prova_prioridade', 'competitions', `NEW.priority NOT IN (${lista(TRAVAS.priority)})`, 'prioridade inválida')
+  trava('prova_modalidade', 'competitions', `NEW.modality NOT IN (${lista(TRAVAS.modality)})`, 'modalidade inválida')
+  trava('preparacao_objetivo', 'preparations', `NEW.goal NOT IN (${lista(TRAVAS.goal)})`, 'objetivo inválido')
+  trava('preparacao_modelo', 'preparations', `NEW.model IS NOT NULL AND NEW.model NOT IN (${lista(TRAVAS.model)})`, 'modelo inválido')
+  trava('teste_estilo', 'tests', `NEW.stroke IS NOT NULL AND NEW.stroke NOT IN (${lista(TRAVAS.stroke)})`, 'estilo inválido')
 
   return db
 }
