@@ -118,12 +118,19 @@ test('excluir a conta: pede a senha e apaga tudo', async () => {
   const conta = await novoUsuario()
   const treino = (await api('/api/trainings', { method: 'POST', cookie: conta.cookie, body: { date: '2026-11-20', warmUp: '200 crawl' } })).body.training
   assert.ok(treino)
+  assert.equal((await api('/api/support', { method: 'POST', cookie: conta.cookie, body: { message: 'Mensagem que deve sumir com a conta.' } })).status, 201)
   assert.equal((await api('/api/account', { method: 'DELETE', cookie: conta.cookie, body: { password: 'errada-123' } })).status, 400)
   const ok = await api('/api/account', { method: 'DELETE', cookie: conta.cookie, body: { password: conta.password } })
   assert.equal(ok.status, 204)
   assert.match(ok.setCookie, /Max-Age=0/)
   assert.equal((await api('/api/auth/me', { cookie: conta.cookie })).status, 401)
   assert.equal((await api('/api/auth/login', { method: 'POST', body: { email: conta.email, password: conta.password } })).status, 401)
+  // As mensagens de suporte saem junto (DEC-L36); o banco não tem mais o telefone
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM support_messages WHERE message = 'Mensagem que deve sumir com a conta.'").get().n, 0)
+  assert.ok(!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'phone'))
+  db.close()
   // O email fica livre para um cadastro novo
   assert.equal((await api('/api/auth/register', { method: 'POST', body: { name: 'De Novo', email: conta.email, password: 'senha-forte-123', adult: true } })).status, 201)
 })
