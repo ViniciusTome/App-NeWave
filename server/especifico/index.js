@@ -445,6 +445,13 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
         escolhida = livres.reduce((a, b) => (excesso(b) < excesso(a) ? b : a))
         for (let menorAinda = diminuir(escolhida); !cabe(escolhida) && menorAinda; menorAinda = diminuir(escolhida)) escolhida = menorAinda
     }
+    // Séries ajustáveis (ex.: resistência de velocidade): as repetições acompanham o volume e o tempo da
+    // principal (usuário, 2026-11-30), até 'maximoDeRepeticoes'
+    if (escolhida.ajustavel && escolhida.blocos.length === 1) {
+        const maximo = regras.ajustaveis?.maximoDeRepeticoes ?? 10
+        const mais = (s) => ({ ...s, blocos: [{ ...s.blocos[0], rep: s.blocos[0].rep + 1 }] })
+        while (escolhida.blocos[0].rep < maximo && cabe(mais(escolhida))) escolhida = mais(escolhida)
+    }
     recentes?.add(`esp:${escolhida.id}`)
     // (RP longo: guarda o dia, para os próximos 3 dias)
     if (estado && athlete.dataDoTreino && volumeEmRP(escolhida) > volumeMaximoEmRP(regras, prova.distancia) / 2 && escolhida.blocos.some((b) => b.ritmo === 'RP')) {

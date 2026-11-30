@@ -285,3 +285,24 @@ test('folga de 25% no limite (provas de 200 m ou mais) só para quem tem "bagage
   assert.ok(maior(true) <= 4000, String(maior(true)))
   assert.ok(maior(true) > maior(false), `${maior(true)} x ${maior(false)}`)
 })
+
+test('resistência de velocidade nos 50 m (DEC-L15 L15.10 item 4): na Transição, conta como A3, repetições pelo tempo da principal', () => {
+  const prova = { distancia: 50, estilo: 'crawl', metaCentesimos: 2800, modalidade: 'piscina_25' }
+  const atleta = { level: 'avancado', sessionMinutes: 60, trainingDays: [1, 2, 3, 4, 5, 6], poolLength: 25, continuousDistance: 'mais_2000', strokes: ['crawl'], equipment: ['pe_de_pato', 'palmar', 'paraquedas'], time400: { hundredths: 30000 }, modelo: 'especifico', prova, provas: [prova], modalidade: 'piscina_25' }
+  const achadas = []
+  for (let seed = 1; seed <= 10; seed++) {
+    let s = seed
+    const random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646 }
+    for (const t of generateTrainings({ rules, library, athlete: atleta, today: '2026-12-01', random, periodizacao: { inicio: '2026-12-01', fim: '2027-02-15' } })) {
+      const p = t.partes.find((x) => x.especifico && /força no fim/.test(x.texto))
+      if (p) achadas.push({ fase: t.plano.fase, p })
+    }
+  }
+  assert.ok(achadas.length > 0, 'aparece na Transição')
+  for (const { fase, p } of achadas) {
+    assert.equal(fase, 'transicao')
+    assert.equal(p.intensidades.valores[0], 'A3')
+    const rep = Number(/^(\d+) x/.exec(p.texto)[1])
+    assert.ok(rep >= 4 && rep <= 10, p.texto)
+  }
+})

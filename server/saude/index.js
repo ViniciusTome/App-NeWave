@@ -79,15 +79,19 @@ const intensidadeDaSerie = (s) => s.blocos.map((b) => INTENSIDADE[b.ritmo]).sort
 // Troca o treino do dia (montado pelo Geral) pelo de saúde: tira a velocidade (e o solto
 // depois dela) em 95% dos treinos e coloca a série de saúde do nível no lugar da principal,
 // com o tempo que sobrou. Devolve as partes novas.
-export function aplicarSaude({ saude, partes, athlete, pace, random = Math.random, recentes = null, segundosPorTroca = 0, fator = 1 }) {
+// `semA3` (DEC-L12): o dia de saúde não recebe série A3 quando a etapa do planejamento não deixa ou
+// quando atrapalharia o treino do dia seguinte
+export function aplicarSaude({ saude, partes, athlete, pace, random = Math.random, recentes = null, segundosPorTroca = 0, fator = 1, semA3 = false }) {
     const { regras, series } = saude
     if (partes.some((p) => p.parte === 'teste')) return partes
     const posicao = partes.findIndex((p) => p.parte === 'principal')
     if (posicao < 0) return partes
     const nivel = athlete.level ?? 'iniciante'
     const material = new Set(athlete.equipment ?? [])
-    const candidatas = series.filter((s) => s.niveis.includes(nivel) &&
+    const doNivel = series.filter((s) => s.niveis.includes(nivel) &&
         s.blocos.every((b) => !b.material || material.has(b.material)))
+    const semAs3 = semA3 ? doNivel.filter((s) => intensidadeDaSerie(s) !== 'A3') : doNivel
+    const candidatas = semAs3.length > 0 ? semAs3 : doNivel
     // Velocidade: só em 5% dos treinos de saúde (sai junto o solto que vem depois dela)
     const tirar = new Set(partes.map((p, i) => (p.parte === 'principal' ? i : -1)).filter((i) => i >= 0))
     const iVel = partes.findIndex((p) => p.parte === 'velocidade')

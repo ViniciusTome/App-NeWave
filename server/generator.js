@@ -2681,6 +2681,9 @@ export function generateTrainings({
             },
         }) : especifico ? doGeral : deSaude ? aplicarSaude({
             saude, partes: doGeral, athlete: doDia, pace, random, recentes, segundosPorTroca: tempoMorto(rules), fator: fatorDaSaude,
+            // Sem A3 (DEC-L12 item 4): a etapa de verdade não deixa, o treino anterior pede recuperação ou
+            // amanhã tem treino (o A3 de amanhã não pode ficar comprometido)
+            semA3: Boolean(rules.periodizacao?.etapas?.[daData.etapa]?.semA3) || proibidas.includes('A3') || datas[i + 1] === addDays(date, 1),
         }) : doGeral
         // Outra prova (não a principal): o título diz qual
         if (provaDoDia) {

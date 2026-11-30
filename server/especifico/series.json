@@ -74,5 +74,8 @@
   { "id": "eag-r-10x200", "grupos": ["aguas", "maratona"], "fases": ["realizacao"], "blocos": [{ "rep": 10, "dist": 200, "ritmo": "RP", "descanso": 20 }] },
   { "id": "eag-r-4x500", "grupos": ["aguas", "maratona"], "fases": ["realizacao"], "blocos": [{ "rep": 4, "dist": 500, "ritmo": "RP", "descanso": 30 }] },
   { "id": "emar-t-2x1500", "grupos": ["maratona"], "fases": ["transicao"], "blocos": [{ "rep": 2, "dist": 1500, "ritmo": "A1", "descanso": 60 }] },
-  { "id": "emar-r-3x800", "grupos": ["maratona"], "fases": ["realizacao"], "blocos": [{ "rep": 3, "dist": 800, "ritmo": "RP", "descanso": 30 }] }
+  { "id": "emar-r-3x800", "grupos": ["maratona"], "fases": ["realizacao"], "blocos": [{ "rep": 3, "dist": 800, "ritmo": "RP", "descanso": 30 }] },
+  { "id": "e50-t-resvel-35-25", "grupos": ["50"], "fases": ["transicao"], "ajustavel": true, "blocos": [{ "rep": 4, "dist": 60, "ritmo": "A3", "descanso": 90, "nota": "(35 m A3 + 25 m forte, sem parar: força no fim, mesmo cansado)" }] },
+  { "id": "e50-t-resvel-15-15-25", "grupos": ["50"], "fases": ["transicao"], "ajustavel": true, "blocos": [{ "rep": 4, "dist": 55, "ritmo": "A3", "descanso": 90, "nota": "(2 x 15 m A3 + 25 m forte sem material, sem parar: força no fim, mesmo cansado)" }] },
+  { "id": "e50-t-resvel-pq", "grupos": ["50"], "fases": ["transicao"], "material": "paraquedas", "ajustavel": true, "blocos": [{ "rep": 4, "dist": 55, "ritmo": "A3", "descanso": 90, "nota": "(2 x 15 m A3 c/paraquedas + 25 m forte sem material, sem parar: força no fim, mesmo cansado)" }] }
 ]
