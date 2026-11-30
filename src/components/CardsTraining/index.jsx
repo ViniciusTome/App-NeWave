@@ -81,7 +81,7 @@ export const CardsTraining = ({ trainings, fase, today }) => {
                             ].filter(Boolean).join(' · ')}
                         </p>
                         {selected.partes && <div className={styles.glossary}><TrainingGlossary training={selected} /></div>}
-                        <Training training={selected} />
+                        <Training training={selected} tabela />
                     </>
                 )}
             </Modal>

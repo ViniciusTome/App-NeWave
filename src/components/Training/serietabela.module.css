@@ -1,0 +1,72 @@
+/* Layout da série no card (DEC-C94): espaçamento generoso, colunas alinhadas */
+.serie {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+
+.blocos {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 44px;
+    padding-top: 18px;
+    gap: 4px;
+}
+
+.vezes {
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.intervalo {
+    font-size: 10px;
+    line-height: 1.2;
+    text-align: center;
+    max-width: 60px;
+}
+
+.tabela {
+    flex: 1;
+    min-width: 0;
+    border-collapse: collapse;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.tabela th {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-weight: 700;
+    opacity: 0.75;
+    text-align: left;
+    padding: 0 4px 4px;
+    white-space: nowrap;
+}
+
+.tabela td {
+    padding: 4px 3px;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+    border-top: 1px solid rgba(11, 47, 87, 0.12);
+}
+
+.metragem {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.rotulo {
+    font-weight: 700;
+    opacity: 0.8;
+}
+
+.notas {
+    flex-basis: 100%;
+    white-space: pre-line;
+    font-size: 11px;
+    font-style: italic;
+    opacity: 0.85;
+}

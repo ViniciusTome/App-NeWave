@@ -180,3 +180,8 @@
         max-height: none;
     }
 }
+
+/* Cartão que abre o treino em tela cheia (Início) */
+.abre {
+    cursor: pointer;
+}

@@ -4,6 +4,8 @@ import { IntervalClock } from "../Clock/IntervalClock"
 import { Stopwatch } from "../Clock/Stopwatch"
 import { planoDaSerie } from "../../utils/seriesClock"
 import { MainSeries } from "./MainSeries"
+import { SerieTabela } from "./SerieTabela"
+import { serieEmTabela } from "../../utils/serieTabela"
 import { Release } from "./Release"
 import { Speed } from "./Speed"
 import { WarmUp } from "./WarmUp"
@@ -28,8 +30,12 @@ const MOSTRAR_METRAGEM_E_TEMPO = false
 // Partes com relógio de saída (as que têm a/c ou descanso na série)
 // (o nado contínuo em partes do iniciante também tem descanso)
 const COM_RELOGIO = ['velocidade', 'principal', 'perna', 'complemento', 'recuperacao', 'continuo']
+// Partes com a série em tabela (DEC-C94); as outras (aquecimento, solto...) ficam em texto
+const EM_TABELA = ['velocidade', 'principal', 'perna', 'complemento']
 
-export const Training = ({ training }) => {
+// `tabela`: a série em tabela (DEC-C94), no treino aberto em tela cheia; o card do carrossel fica como
+// prévia, em texto (a proposta da decisão para o celular)
+export const Training = ({ training, tabela = false }) => {
     const [relogio, setRelogio] = useState(null) // { tipo: 'saida' | 'teste', parte }
     // (o clique no botão não abre o treino inteiro, nos cards que abrem ao clicar)
     const abrir = (e, valor) => {
@@ -44,7 +50,12 @@ export const Training = ({ training }) => {
                 {training.partes.map((parte, i) => (
                     <div key={i} className={styles.section}>
                         <h3>{parte.titulo}</h3>
-                        <p className={styles.text}><TermText texto={parte.texto} extenso={Boolean(parte.extenso)} /></p>
+                        {(() => {
+                            const emTabela = tabela && EM_TABELA.includes(parte.parte) ? serieEmTabela(parte.texto) : null
+                            return emTabela
+                                ? <SerieTabela tabela={emTabela} extenso={Boolean(parte.extenso)} />
+                                : <p className={styles.text}><TermText texto={parte.texto} extenso={Boolean(parte.extenso)} /></p>
+                        })()}
                         {parte.parte === 'teste' && (
                             <button type='button' className={styles.clock} onClick={(e) => abrir(e, { tipo: 'teste', parte })}>
                                 ⏱ Cronômetro do teste

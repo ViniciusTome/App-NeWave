@@ -94,7 +94,7 @@ export const TrainingHistory = () => {
                         )}
                         {/* Glossário só dos termos deste treino */}
                         {selected.partes && <div style={{ marginBottom: 12 }}><TrainingGlossary training={selected} /></div>}
-                        <Training training={selected} />
+                        <Training training={selected} tabela />
                         {selected.notes && (
                             <div className={styles.notes}>
                                 <h3>Anotações</h3>
