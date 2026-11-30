@@ -274,15 +274,16 @@ function descansoDoTiro(cfg, distanciaDaProva, tiro, nivel, segundos) {
     return segundos * (nivel === 'avancado' ? linha.avancado : linha.outros)
 }
 
-// Segundos de nado de cada repetição: RP pela meta; A1/A2/A3 pelo ritmo do atleta (teste de 400 m)
-function segundosDaRep(b, prova, pace, regras) {
+// Segundos de nado de cada repetição: RP pela meta (máx = RP x 0,95); A1/A2/A3 pela mesma regra do
+// Geral (DEC-L15 L15.10 item 2 + DEC-L25), pelo `tempoDaRep` que o gerador manda (sem ele, a conta antiga)
+function segundosDaRep(b, prova, pace, regras, tempoDaRep = null) {
     const rp = ritmoDeProva(prova, b.dist)
     if (b.ritmo === 'RP') return rp
     if (b.ritmo === 'max') return rp * regras.ritmos.max
-    return (b.dist / 100) * pace * (regras.ritmos[b.ritmo] ?? 1.1)
+    return tempoDaRep?.(b.dist, b.ritmo, prova.estilo) ?? (b.dist / 100) * pace * 1.1
 }
-function segundosDe(s, prova, pace, regras) {
-    const umaVez = s.blocos.reduce((t, b) => t + b.rep * (segundosDaRep(b, prova, pace, regras) + b.descanso + (b.quebrado ? b.pausa * (b.quebrado.length - 1) : 0)), 0)
+function segundosDe(s, prova, pace, regras, tempoDaRep = null) {
+    const umaVez = s.blocos.reduce((t, b) => t + b.rep * (segundosDaRep(b, prova, pace, regras, tempoDaRep) + b.descanso + (b.quebrado ? b.pausa * (b.quebrado.length - 1) : 0)), 0)
     return (s.vezes ?? 1) * umaVez + ((s.vezes ?? 1) - 1) * (s.intervalo ?? 0)
 }
 
@@ -355,7 +356,7 @@ const intensidadeDaSerie = (serie) => serie.blocos.map((b) => INTENSIDADE[b.ritm
 // Troca a série principal do treino do Geral pela série da prova e respeita o limite
 // da prova (15x ou 10x a distância) no treino inteiro. Devolve as partes novas (ou as
 // mesmas, quando o Específico não vale nesse treino).
-export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.random, recentes = null, saida = null, tecnica = null, estado = null, segundosPorTroca = 0 }) {
+export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.random, recentes = null, saida = null, tecnica = null, estado = null, segundosPorTroca = 0, tempoDaRep = null }) {
     const { regras, series } = esp
     const prova = athlete.prova
     if (athlete.modelo !== 'especifico' || !prova?.distancia || !prova.metaCentesimos) return partes
@@ -427,7 +428,7 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
 
     // A que cabe (metros e tempo), sem repetir as dos últimos treinos; a maior, mais vezes
     const vezes = (s) => recentes?.vezes(`esp:${s.id}`) ?? 0
-    const cabe = (s) => volumeDe(s) <= metrosLivres && segundosDe(s, prova, pace, regras) <= tempo * 1.1
+    const cabe = (s) => volumeDe(s) <= metrosLivres && segundosDe(s, prova, pace, regras, tempoDaRep) <= tempo * 1.1
     const pool = candidatas.filter(cabe)
     const lista = pool.length > 0 ? pool : candidatas
     const menos = Math.min(...lista.map(vezes))
@@ -440,7 +441,7 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
     }
     // Nenhuma cabe: a que mais perto chega, diminuída até caber
     if (pool.length === 0) {
-        const excesso = (s) => Math.max(volumeDe(s) / Math.max(metrosLivres, 1), segundosDe(s, prova, pace, regras) / Math.max(tempo, 1))
+        const excesso = (s) => Math.max(volumeDe(s) / Math.max(metrosLivres, 1), segundosDe(s, prova, pace, regras, tempoDaRep) / Math.max(tempo, 1))
         escolhida = livres.reduce((a, b) => (excesso(b) < excesso(a) ? b : a))
         for (let menorAinda = diminuir(escolhida); !cabe(escolhida) && menorAinda; menorAinda = diminuir(escolhida)) escolhida = menorAinda
     }
@@ -453,14 +454,14 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
     // (menos o tempo morto das trocas entre as partes)
     const trocas = Math.max(0, partes.filter((p) => p.parte !== 'hidratacao' && p.parte !== 'principal').length) * segundosPorTroca / 60
     const minutosDaAula = ((athlete.sessionMinutes ?? 60) - trocas) * 1.1
-    encurtar(() => resto.reduce((t, p) => t + p.minutos, 0) + segundosDe(escolhida, prova, pace, regras) / 60 > minutosDaAula)
+    encurtar(() => resto.reduce((t, p) => t + p.minutos, 0) + segundosDe(escolhida, prova, pace, regras, tempoDaRep) / 60 > minutosDaAula)
     // Ainda não cabe (aula curta): a série da prova diminui até caber
     for (let menorAinda = diminuir(escolhida); menorAinda &&
-        resto.reduce((t, p) => t + p.minutos, 0) + segundosDe(escolhida, prova, pace, regras) / 60 > minutosDaAula; menorAinda = diminuir(escolhida)) {
+        resto.reduce((t, p) => t + p.minutos, 0) + segundosDe(escolhida, prova, pace, regras, tempoDaRep) / 60 > minutosDaAula; menorAinda = diminuir(escolhida)) {
         escolhida = menorAinda
     }
 
-    const segundos = segundosDe(escolhida, prova, pace, regras)
+    const segundos = segundosDe(escolhida, prova, pace, regras, tempoDaRep)
     const intensidade = intensidadeDaSerie(escolhida)
     const rp = ritmoDeProva(prova, prova.distancia <= 100 ? 25 : 50)
     const principal = {

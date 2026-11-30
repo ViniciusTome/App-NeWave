@@ -10,6 +10,12 @@ import styles from './athletesummary.module.css'
 
 // Bloco "Meu treino" do Perfil: preparação atual, nível e respostas da anamnese,
 // com o botão para editar as respostas.
+const VIABILIDADE = {
+    compativel: 'Sua meta é compatível com o seu tempo atual',
+    desafiadora: 'Sua meta é desafiadora',
+    pouco_compativel: 'Sua meta parece pouco compatível com o tempo até a prova',
+}
+
 export const AthleteSummary = () => {
     const [athlete, setAthlete] = useState(null) // null = carregando
     const [preparation, setPreparation] = useState(null)
@@ -85,6 +91,14 @@ export const AthleteSummary = () => {
                             <span className={styles.value}>{levelText(athlete.level)}</span>
                         </div>
                     </div>
+                    {/* A meta da prova alvo (DEC-L15 L15.10 item 3): compatível, desafiadora ou pouco compatível */}
+                    {preparation?.active && preparation.viabilidade && (
+                        <p className={`${styles.modelHint} ${preparation.viabilidade.classe === 'pouco_compativel' ? styles.readaptacao : ''}`} role='status'>
+                            {VIABILIDADE[preparation.viabilidade.classe]}
+                            {' '}(precisa melhorar {String(preparation.viabilidade.melhoraPorSemana).replace('.', ',')}% por semana até a prova).
+                            {preparation.viabilidade.classe === 'pouco_compativel' && ' Recomendamos rever a meta; a decisão é sua.'}
+                        </p>
+                    )}
                     {/* Lembrete anual do PAR-Q e da avaliação médica (competição, DEC-L37 item 4) */}
                     {preparation?.active && preparation.goal === 'competir' && athlete.parq?.data && !athlete.parq.emDia && (
                         <p className={`${styles.modelHint} ${styles.readaptacao}`} role='status'>

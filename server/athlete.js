@@ -947,6 +947,35 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return fatores
   }
 
+  // Viabilidade da meta (DEC-L15 L15.10 item 3): melhora necessária por semana = (tempo atual na prova
+  // − meta) ÷ tempo atual ÷ semanas até a prova. Até 0,25% compatível; até 0,5% desafiadora; acima,
+  // pouco compatível (o app recomenda rever; a decisão é do atleta). Tempo atual: o teste do estilo na
+  // distância (ou estimado pelo mais próximo, DEC-L32); sem teste do estilo, o do crawl x o fator do estilo
+  function viabilidadeDaMeta(userId, competition, today) {
+    const cfg = rules?.viabilidadeDaMeta
+    const prova = competition?.events?.[0] ?? (competition?.distance ? { distance: competition.distance, stroke: competition.stroke, goalHundredths: competition.goalHundredths } : null)
+    if (!cfg || !prova?.goalHundredths || ![50, 100, 200, 400].includes(prova.distance)) return null
+    const nivel = profileResponse(userId).level?.level
+    const por = temposPorEstilo(userId)
+    const atualDe = (estilo) => {
+      const tempos = por[estilo] ?? {}
+      for (const d of [prova.distance, 200, 100, 400, 50]) {
+        if (!tempos[d]) continue
+        const t = estimarDistancia(rules, nivel, d, tempos[d].hundredths / 100, prova.distance)
+        if (t) return t
+      }
+      return null
+    }
+    const estilo = prova.stroke ?? 'crawl'
+    const atual = atualDe(estilo) ?? (estilo !== 'crawl' && atualDe('crawl') ? atualDe('crawl') * (rules.saidas?.fatorDoEstilo?.[estilo] ?? 1.3) : null)
+    if (!atual) return null
+    const meta = prova.goalHundredths / 100
+    const semanas = Math.max(1, diasEntre(today, competition.date) / 7)
+    const porSemana = Math.max(0, (atual - meta) / atual / semanas) * 100
+    const classe = porSemana <= cfg.compativelAte ? 'compativel' : porSemana <= cfg.desafiadoraAte ? 'desafiadora' : 'pouco_compativel'
+    return { classe, melhoraPorSemana: Math.round(porSemana * 100) / 100, tempoAtual: Math.round(atual * 100) }
+  }
+
   function acumulacaoJaFeita(preparationId) {
     const { de, ate } = acumulacaoFeita.get(preparationId) ?? {}
     return de && ate ? diasEntre(de, ate) + 1 : 0
@@ -1403,6 +1432,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       especifico,
       createdAt: row.created_at,
       replanFrom: row.replan_from ?? null,
+      // A meta da prova alvo é compatível, desafiadora ou pouco compatível? (DEC-L15 L15.4 e L15.10)
+      viabilidade: row.goal === 'competir' && competition && competition.date >= today ? viabilidadeDaMeta(userId, competition, today) : null,
       // Condicionamento: o bloco de 8 semanas terminou (DEC-L18 item 3): nada novo até o atleta confirmar
       blocoConcluido: row.goal === 'condicionamento' && countOfPreparation.get(row.id).total > 0 &&
         countUpcomingGenerated.get(userId, today).total === 0,

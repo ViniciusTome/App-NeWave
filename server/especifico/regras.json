@@ -21,8 +21,8 @@
     { "grupo": "maratona", "ate": 25000 }
   ],
   "ritmos": {
-    "_comentario": "Ritmo de cada zona em relação ao ritmo de prova (RP); max = forte, mais rápido que o RP. A1, A2 e A3: pelo teste de 400 m (fator do ritmo)",
-    "max": 0.95, "A1": 1.2, "A2": 1.1, "A3": 1.03
+    "_comentario": "max = forte, RP x 0,95. A1, A2 e A3: a mesma regra do Geral (DEC-L15 L15.10 item 2 + DEC-L25); saíram os fatores 1,20/1,10/1,03 sobre o teste.",
+    "max": 0.95
   },
   "aquecimentoCurto": {
     "_comentario": "Quando o limite da prova não deixa o aquecimento do Geral",

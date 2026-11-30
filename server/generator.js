@@ -2672,6 +2672,13 @@ export function generateTrainings({
         const partes = especifico && !semMeta ? aplicarEspecifico({
             esp: especifico, partes: doGeral, athlete: provaDoDia ? { ...doDia, prova: provaDoDia } : doDia, pace, random, recentes,
             saida: saidaDoEspecifico(rules, doDia), tecnica, estado: estadoEspecifico, segundosPorTroca: tempoMorto(rules),
+            // A1/A2/A3 do Específico pela regra do Geral (DEC-L15 L15.10 item 2): a tabela de tempos (ou o
+            // esforço do nível, sem tempos) x o fator do estilo
+            tempoDaRep: (dist, ritmo, estilo) => {
+                const fator = fatorDoEstilo(rules, doDia, estilo)
+                const daTabela = doDia.tabela ? repSeconds(rules, doDia.tabela, dist, ritmo) : null
+                return (daTabela ?? (dist / 100) * pace * paceFactor(rules, ritmo, doDia)) * fator
+            },
         }) : especifico ? doGeral : deSaude ? aplicarSaude({
             saude, partes: doGeral, athlete: doDia, pace, random, recentes, segundosPorTroca: tempoMorto(rules), fator: fatorDaSaude,
         }) : doGeral

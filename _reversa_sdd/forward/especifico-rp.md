@@ -63,3 +63,4 @@
   - 50 e 100 m: sorteio entre 2× e 3×. Na Realização, a chance de 3× cai conforme a prova chega; o último treino antes da prova é sempre 2×.
 - **Etapa 2 (2026-11-30):** Transição 40/50/10 sem dois A3 seguidos; limite 15/10/8/6/4×, prova mais longa; revezamento 65/35. Folga de 25% com a "bagagem" (ver abaixo).
 - **Folga de 25% (2026-11-30):** quem aguenta mais = a "bagagem" (2 periodizações completas, a última com média até 8, sem parada longa).
+- **Etapa 3 (2026-11-30):** A1/A2/A3 do Específico pela regra do Geral (sem os fatores 1,20/1,10/1,03); viabilidade da meta no Perfil (compatível ≤ 0,25%/semana; desafiadora ≤ 0,5%; pouco compatível acima, com recomendação de rever).

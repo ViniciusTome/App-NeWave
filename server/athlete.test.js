@@ -1486,3 +1486,24 @@ test('prova adiada ou antecipada (DEC-C02, C03): o feito fica e o resto é remon
   assert.equal(futuros.at(-1).fase, 'realizacao')
   db.close()
 })
+
+test('viabilidade da meta (DEC-L15 L15.10 item 3): compatível, desafiadora ou pouco compatível pela melhora por semana', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['tests', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  // 100 m crawl em 1:20; prova de 100 m crawl daqui a 10 semanas
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 100, timeHundredths: 8000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25 } })
+  const classe = async (metaHundredths) => {
+    db.prepare('DELETE FROM preparations WHERE user_id = ?').run(user.id)
+    db.prepare('DELETE FROM competitions WHERE user_id = ?').run(user.id)
+    await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(70), events: [{ distance: 100, stroke: 'crawl', goalHundredths: metaHundredths }] } } })
+    return (await api('/api/preparations/current', { cookie })).body.preparation.viabilidade?.classe
+  }
+  assert.equal(await classe(7900), 'compativel') // 1,25% em 10 semanas = 0,125%/semana
+  assert.equal(await classe(7700), 'desafiadora') // 3,75% = 0,375%/semana
+  assert.equal(await classe(7200), 'pouco_compativel') // 10% = 1%/semana
+  db.close()
+})
