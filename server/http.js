@@ -77,4 +77,17 @@ export function parseCookies(header = '') {
   return cookies
 }
 
-export const clientIp = (req) => req.socket.remoteAddress ?? 'desconhecido'
+// IP de quem fez o pedido. Atrás de proxy (DEC-L35 item 2): o X-Forwarded-For tem os IPs anotados por
+// cada proxy, o último anotado pelo nosso; com `hops` proxies confiáveis, o IP real é o `hops`-ésimo de
+// trás para frente (o que vem antes pode ter sido inventado por quem fez o pedido)
+let proxyHops = 0
+export const configureProxy = (hops) => {
+  proxyHops = Number.isInteger(hops) && hops > 0 ? hops : 0
+}
+export const clientIp = (req) => {
+  if (proxyHops > 0) {
+    const lista = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+    if (lista.length >= proxyHops) return lista[lista.length - proxyHops]
+  }
+  return req.socket.remoteAddress ?? 'desconhecido'
+}

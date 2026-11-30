@@ -143,3 +143,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 > que o app chamou de "pouco compatíveis" (ex.: 100 m em 1'20" e meta 1'12", e ele faz), as faixas dele se
 > reajustam para cima. Combina com a DEC-C105 (taxa demonstrada de evolução, histórico, regularidade).
 > O treinador ainda vai pensar se implementa; não fazer sem a decisão dele.
+
+> ## Ao publicar o app (DEC-L35)
+>
+> Configurar `TRUST_PROXY` com o número de proxies na frente do servidor (normalmente 1), para o limite de
+> tentativas pegar o IP real de quem errou. Sem isso, atrás do proxy, todos dividem o mesmo IP.

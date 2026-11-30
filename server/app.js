@@ -3,6 +3,7 @@ import { openDatabase } from './db.js'
 import {
   HttpError,
   clientIp,
+  configureProxy,
   parseCookies,
   readJson,
   sendJson,
@@ -72,8 +73,12 @@ export function createApp({
   supportEmail = null, // para onde vão as mensagens do "Entre em contato" (sem ele, só ficam guardadas)
   googleClientId = null, // "Entrar com o Google" (sem ele, o botão não aparece)
   verifyGoogle = googleClientId ? createGoogleVerifier({ clientId: googleClientId }) : null,
+  // Atrás do proxy da hospedagem (DEC-L35 item 2): quantos proxies confiáveis ficam na frente; o IP
+  // real é o que eles anotam no X-Forwarded-For (0 = sem proxy: o IP da conexão)
+  trustProxyHops = 0,
 }) {
   const db = openDatabase(dbPath)
+  configureProxy(trustProxyHops)
 
   const findUserByEmail = db.prepare(
     'SELECT id, name, email, password_hash, created_at, tutorial_seen_at FROM users WHERE email = ?',
@@ -113,13 +118,13 @@ export function createApp({
   )
 
   // Limites de tentativas
-  const registerLimiter = createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 })
-  const loginLimiter = createRateLimiter({ max: 10, windowMs: 15 * 60 * 1000 }) // por IP + email
-  const loginIpLimiter = createRateLimiter({ max: 100, windowMs: 15 * 60 * 1000 }) // por IP
-  const forgotLimiter = createRateLimiter({ max: 3, windowMs: 60 * 60 * 1000 }) // por IP + email
-  const forgotIpLimiter = createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 }) // por IP
-  const resetLimiter = createRateLimiter({ max: 10, windowMs: 15 * 60 * 1000 }) // links inválidos, por IP
-  const googleLimiter = createRateLimiter({ max: 30, windowMs: 15 * 60 * 1000 }) // tokens inválidos, por IP
+  const registerLimiter = createRateLimiter({ db, name: 'register', max: 10, windowMs: 60 * 60 * 1000 })
+  const loginLimiter = createRateLimiter({ db, name: 'login', max: 10, windowMs: 15 * 60 * 1000 }) // por IP + email
+  const loginIpLimiter = createRateLimiter({ db, name: 'loginIp', max: 100, windowMs: 15 * 60 * 1000 }) // por IP
+  const forgotLimiter = createRateLimiter({ db, name: 'forgot', max: 3, windowMs: 60 * 60 * 1000 }) // por IP + email
+  const forgotIpLimiter = createRateLimiter({ db, name: 'forgotIp', max: 10, windowMs: 60 * 60 * 1000 }) // por IP
+  const resetLimiter = createRateLimiter({ db, name: 'reset', max: 10, windowMs: 15 * 60 * 1000 }) // links inválidos, por IP
+  const googleLimiter = createRateLimiter({ db, name: 'google', max: 30, windowMs: 15 * 60 * 1000 }) // tokens inválidos, por IP
 
   deleteExpiredSessions.run(Date.now())
   deleteExpiredResets.run(Date.now())
