@@ -1,0 +1,60 @@
+# Forward · Testes de 50/100/200/400 m nos ritmos (DEC-L32 + pré-requisitos DEC-L25 e DEC-L26)
+
+> Requisitos e plano para o usuário aprovar. Fonte: `decisions.md` (DEC-L32, DEC-L25, DEC-L26; DV-59, DV-60, DV-16, DV-17).
+> Conferido no código atual em 2026-11-30 (`swimming.js → TEST_DISTANCES`, `generator.js → bestTimeFor, timeTable`).
+
+## Como está hoje (conferido)
+
+- **Testes aceitos:** 25, 50, 100, 200, 400, 800 e 1.500 m. Só o de 400 m entra nos ritmos.
+- **A1/A2/A3:** sempre pela tabela do 400 (A1 = 400 ÷ 4; A2 −2"; A3 −4").
+  - A tabela de percentuais só estima o melhor tempo (AC e velocidade).
+  - Não existe escada de degraus.
+- **AC:** uma escada única para todas as distâncias.
+- **Teste novo:** não é comparado com o esperado.
+
+## Requisitos
+
+- **R1 (L32.3):** só 50, 100, 200 e 400 m no registro (saem 25, 800 e 1.500).
+- **R2 (L25.4, L25.5, L25.7, L32.1):** com teste de 50, 100 ou 200 m (melhor tempo até 3:00), A1/A2/A3 saem da tabela de percentuais:
+  - fórmula: tempo = melhor × (1 + (100 − %) ÷ 100);
+  - degraus (A1/A2/A3):
+    - 0: 60/65/70;
+    - 1: 65/70/75;
+    - 2: 70/75/80;
+    - 3: 75/80/85;
+  - degrau inicial: 1 no iniciante e 2 no intermediário e no avançado;
+  - teste novo ou nível novo: volta ao degrau inicial;
+  - séries aeróbicas: usam o 400 m (400 ÷ 4) quando houver.
+- **R3 (L32.2):** distâncias sem teste estimadas pelo teste real mais próximo (tabela da decisão, avançado × iniciante/intermediário). Do 400 não se estima para baixo.
+- **R4 (L26):** AC pela distância:
+  - base no teste da distância (ou estimado);
+  - escada: 50 → 5 · 100 → 10, 5 · 200 → 20, 15, 10, 5 · 400 → 30, 20, 10 (só avançado);
+  - sem repetir degrau.
+- **R5 (L25.6):** mudança de degrau, um por vez, pelos indicadores em vários treinos.
+- **R6 (L32.4):** discrepância do teste em relação ao esperado:
+  - competição: 3,3%;
+  - outros objetivos: 5%;
+  - acima do limite: revisão progressiva da carga.
+
+## Plano (um PR por etapa)
+
+| Etapa | Conteúdo | DV |
+|---|---|---|
+| 1 | Registro só com 50/100/200/400 (R1) | DV-59 (parte) |
+| 2 | Estimativa entre distâncias (R3) e ritmos pela tabela de percentuais com o degrau inicial (R2) | DV-59, DV-16 |
+| 3 | AC pela distância (R4) | DV-17 |
+| 4 | Mudança de degrau (R5) e discrepância do teste (R6) | DV-16, DV-60 |
+| 5 | Fechamento | — |
+
+## Perguntas ao usuário
+
+1. **Testes antigos de 25, 800 e 1.500 m já registrados:** proposta: continuam aparecendo no histórico, mas não entram nos ritmos; só não dá mais para registrar novos.
+2. **Teste em outro estilo (costas, peito...):** proposta: os ritmos só usam testes de crawl; os outros estilos continuam usando o fator do estilo (+35%).
+3. **Mudança de degrau (R5):** proposta:
+   - sobe 1 degrau com **6 treinos seguidos com nota até 5** (leve) e sem falta;
+   - desce 1 com **3 treinos seguidos pesados** (a mesma regra de hoje, que já reduz a carga).
+4. **Discrepância (R6):** o que é o "esperado"? Proposta:
+   - é o tempo estimado do teste a partir do teste anterior;
+   - fora do limite, o app mostra um aviso ao atleta;
+   - se o teste veio **mais lento**, a carga da principal cai 5% por treino até a nota voltar ao normal;
+   - se veio **mais rápido**, só os ritmos se atualizam (já acontece pelo teste novo).
