@@ -129,15 +129,8 @@ export function openDatabase(path) {
     CREATE INDEX IF NOT EXISTS idx_preparations_user ON preparations(user_id, id);
   `)
 
-  // Bancos criados antes da agenda de treinos não têm a coluna completed_at.
-  // Todos os treinos que existiam eram realizados, então marcamos como concluídos.
-  const trainingColumns = db.prepare('PRAGMA table_info(trainings)').all().map((col) => col.name)
-  if (!trainingColumns.includes('completed_at')) {
-    db.exec(`
-      ALTER TABLE trainings ADD COLUMN completed_at TEXT;
-      UPDATE trainings SET completed_at = created_at;
-    `)
-  }
+  // (a migração antiga de "concluído", que marcava todo treino antigo como feito, saiu: DEC-L44 item 3.
+  // Banco de teste muito antigo pode dar erro: recrie as contas de teste)
 
   // Treinos gerados guardam as partes (JSON); bancos antigos não têm a coluna
   const trainingCols = db.prepare('PRAGMA table_info(trainings)').all().map((col) => col.name)
