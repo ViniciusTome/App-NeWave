@@ -1,0 +1,47 @@
+.container {
+    padding: 0 14px 16px;
+    color: #ffffff;
+}
+
+/* Só a altura da lista (sem o mínimo dos outros blocos da página) */
+.bloco.bloco {
+    min-height: 0;
+}
+
+.lista {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+    font: inherit;
+    color: #ffffff;
+    padding: 10px 12px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(158, 221, 255, 0.3);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.nome {
+    font-weight: 700;
+}
+
+.datas,
+.numeros {
+    font-size: 13px;
+    color: #bfe9ff;
+}
+
+.aberta {
+    background: #17324f;
+    border-radius: 12px;
+    padding: 8px 0;
+}

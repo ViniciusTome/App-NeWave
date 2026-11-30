@@ -531,6 +531,14 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     INSERT INTO preparations (user_id, goal, competition_id, model, with_test, mix, created_at, subnivel) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const setModel = db.prepare('UPDATE preparations SET model = ? WHERE id = ? AND user_id = ?')
+  const preparationsWithStats = db.prepare(`
+    SELECT p.id, p.goal, c.name AS competition_name, c.date AS competition_date,
+      MIN(t.date) AS inicio, MAX(t.date) AS fim, COUNT(t.id) AS treinos,
+      SUM(t.completed_at IS NOT NULL) AS feitos, AVG(t.difficulty) AS media
+    FROM preparations p LEFT JOIN competitions c ON c.id = p.competition_id
+    LEFT JOIN trainings t ON t.preparation_id = p.id AND t.user_id = p.user_id
+    WHERE p.user_id = ? GROUP BY p.id ORDER BY p.id DESC LIMIT 50
+  `)
   const continuePreparation = db.prepare(`
     UPDATE preparations SET goal = ?, competition_id = ?, model = ?, with_test = ?, mix = ? WHERE id = ? AND user_id = ?
   `)
@@ -1476,6 +1484,25 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         original: resumo(JSON.parse(original.trainings)),
         atual: { ...resumo(atual), feitos: atual.filter((t) => t.feito).length },
         alteracoes: listChanges.all(user.id, prep.id).map((c) => ({ date: c.date, motivo: c.motivo, mudanca: c.mudanca })),
+      })
+    },
+
+    // GET /api/preparations/history -> as periodizações anteriores (todas menos a atual), da mais
+    // nova: prova alvo ou objetivo, início e fim, treinos feitos e planejados e a média das notas
+    getPreparationHistory(req, res) {
+      const user = requireUser(req)
+      const [, ...anteriores] = preparationsWithStats.all(user.id)
+      sendJson(res, 200, {
+        preparations: anteriores.filter((p) => p.treinos > 0).map((p) => ({
+          id: p.id,
+          goal: p.goal,
+          competition: p.competition_name ? { name: p.competition_name, date: p.competition_date } : null,
+          inicio: p.inicio,
+          fim: p.fim,
+          treinos: p.treinos,
+          feitos: p.feitos,
+          mediaDasNotas: p.media === null ? null : Math.round(p.media * 10) / 10,
+        })),
       })
     },
 
