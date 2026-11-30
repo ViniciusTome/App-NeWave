@@ -135,3 +135,11 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 > (2026-11-30), as outras continuam valendo: o app ajusta cada uma às regras novas (tiro menor que a prova,
 > volume de RP, descansos pela razão). Falta a auditoria das 140 séries (prova alvo, intensidades, descansos,
 > volume, nível), junto com a marcação do tipo de cada série.
+
+> ## ⚠️ A DECIDIR: faixas da viabilidade da meta ajustadas pela evolução do atleta (treinador, 2026-11-30)
+>
+> Hoje as faixas são fixas para todos: até 0,25%/semana compatível, até 0,5% desafiadora, acima disso pouco
+> compatível. Ideia do treinador: comparar com a evolução que o próprio atleta já mostrou. Se ele bate metas
+> que o app chamou de "pouco compatíveis" (ex.: 100 m em 1'20" e meta 1'12", e ele faz), as faixas dele se
+> reajustam para cima. Combina com a DEC-C105 (taxa demonstrada de evolução, histórico, regularidade).
+> O treinador ainda vai pensar se implementa; não fazer sem a decisão dele.
