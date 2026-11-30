@@ -1400,7 +1400,8 @@ test('avançado: borboleta de 150 e 200 m na principal só com pé de pato (ou c
   const linhas = (athlete) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap((seed) =>
     generateTrainings({ rules, library, athlete, today: '2026-11-23', random: seeded(seed) }))
     .flatMap((t) => t.partes.filter((p) => p.parte === 'principal'))
-    .flatMap((p) => p.texto.split('\n').map((l) => ({ l, maior: Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1])), 0) })))
+    // (o material escrito no cabeçalho vale para a série toda)
+    .flatMap((p) => p.texto.split('\n').map((l) => ({ l: /PÉ/.test(p.texto.split('\n')[0]) ? `${l} (PÉ no cabeçalho)` : l, maior: Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1])), 0) })))
     .filter(({ l, maior }) => maior > 100 && /\bBO\b(?!\/)/.test(l) && !/\bME\b/.test(l))
   const base = { ...avancado, strokes: ['crawl', 'borboleta'], sessionMinutes: 90 }
   const semProva = linhas(base)
@@ -1796,7 +1797,7 @@ test('ajuste de carga num treino montado: mesmas séries, só a principal muda e
 test('faltou ar / faltou força: mexe na série já montada, sem trocar a série (adaptação temporária)', async () => {
   const { applyFocus } = await import('./generator.js')
   const atleta = { ...avancado, strokes: ['crawl'], bestStroke: null, equipment: ['pe_de_pato', 'palmar', 'pull_buoy'] }
-  const treinos = generateTrainings({ rules, library, athlete: atleta, today: '2026-11-23', random: seeded(11), dias: 60 })
+  const treinos = generateTrainings({ rules, library, athlete: atleta, today: '2026-11-23', random: seeded(11), dias: 120 })
   let divididas = 0
   let pes = 0
   let pesDepois = 0
@@ -1961,4 +1962,24 @@ test('testes nos ritmos (DEC-L32 item 2 + DEC-L25): estimativa entre distâncias
   assert.equal(fatorDoEstiloPeloTeste(rules, { level: 'avancado' }, null, crawl), null)
   // O fator vai para as saídas dos estilos
   assert.equal(strokeFactor(rules, { nado: 'costas' }, 0, { fatoresDosEstilos: { costas: 1.15 } }), 1.15)
+})
+
+test('AC pela distância (DEC-L26): 50 → 5; 100 → 15, 10, 5; 200 → 20, 15, 10, 5; 400 → 30, 20, 10 só no avançado', async () => {
+  const { escadaDoAC } = await import('./series/regras.js')
+  const r = rules.intensidadesNaPrincipal
+  assert.deepEqual(escadaDoAC(r, 50, 'intermediario'), [5])
+  assert.deepEqual(escadaDoAC(r, 100, 'intermediario'), [15, 10, 5])
+  assert.deepEqual(escadaDoAC(r, 150, 'intermediario'), [15, 10, 5])
+  assert.deepEqual(escadaDoAC(r, 200, 'avancado'), [20, 15, 10, 5])
+  assert.deepEqual(escadaDoAC(r, 400, 'avancado'), [30, 20, 10])
+  assert.deepEqual(escadaDoAC(r, 400, 'intermediario'), [])
+  // Nos treinos: o AC nunca passa da escada da distância
+  const ts = [1, 2, 3, 4].flatMap((seed) => generateTrainings({ rules, library, athlete: { ...avancado, sessionMinutes: 90 }, today: '2026-11-23', periodizacao: { inicio: '2026-11-23', fim: '2027-03-31' }, random: seeded(seed) }))
+  let comAC = 0
+  for (const t of ts) for (const p of t.partes.filter((x) => x.parte === 'principal' && x.intensidades?.tipo === 'AC')) {
+    comAC++
+    const maior = Math.max(...[...p.serieTexto.matchAll(/x (\d+)/g)].map((m) => Number(m[1])), 0)
+    for (const v of p.intensidades.valores) assert.ok(escadaDoAC(r, maior, 'avancado').includes(Number.parseInt(v, 10)), `${p.serieTexto}: ${v}`)
+  }
+  assert.ok(comAC > 0)
 })

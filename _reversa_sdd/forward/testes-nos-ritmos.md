@@ -42,7 +42,7 @@
 |---|---|---|
 | 1 | Registro só com 50/100/200/400 (R1) | DV-59 (parte) · feita (PR aguardando teste do usuário) |
 | 2 | Estimativa entre distâncias (R3) e ritmos pela tabela de percentuais com o degrau inicial (R2) | DV-59, DV-16 |
-| 3 | AC pela distância (R4) | DV-17 |
+| 3 | AC pela distância (R4) | DV-17 · feita (PR aguardando teste do usuário; o "AC como A3" pelo tempo do A3 do atleta espera a Etapa 2b) |
 | 4 | Mudança de degrau (R5) e discrepância do teste (R6) | DV-16, DV-60 |
 | 5 | Fechamento | — |
 
@@ -87,3 +87,4 @@ Para aplicar isso, cada série da biblioteca precisa ter o seu **tipo** marcado 
 
 - **Etapa 2a:** estimativa entre distâncias para quem não tem o 400 (o 400 estimado a partir do 200, do 100 ou do 50); testes dos estilos; crawl +30%. · feita (PR aguardando teste do usuário)
 - **Etapa 2b (depois da marcação):** tabela de degraus nas séries de AC/velocidade.
+- **AC nos 100 m:** 15, 10 e 5 (o 15 liberado pelo usuário; antes só na progressão por material).
