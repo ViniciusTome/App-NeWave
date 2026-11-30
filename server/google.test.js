@@ -86,14 +86,37 @@ test('Google: conta nova na hora, sem senha (pode criar uma); entrar de novo usa
   assert.equal((await api('/api/auth/login', { method: 'POST', body: { email: 'nadadora@gmail.com', password: 'senha-nova-123' } })).status, 200)
 })
 
-test('Google: email que já tem conta no app é ligado à conta Google', async () => {
-  await api('/api/auth/register', { method: 'POST', body: { name: 'Ana Prado', email: 'ana@gmail.com', password: 'senha-forte-123', adult: true } })
-  const r = await api('/api/auth/google', { method: 'POST', body: { credential: token({ sub: '999', email: 'ana@gmail.com', name: 'Ana P.' }) } })
-  assert.equal(r.status, 200)
-  assert.equal(r.body.user.name, 'Ana Prado') // a conta que já existia
-  const conta = (await api('/api/account', { cookie: r.cookie })).body.account
-  assert.equal(conta.hasPassword, true)
-  assert.equal(conta.google, true)
+test('Google e conta com o mesmo email (DEC-L33): confirmada liga sozinha; não confirmada, a dona escolhe assumir ou começar do zero', async () => {
+  const { DatabaseSync } = await import('node:sqlite')
+  const conta = (email) => api('/api/auth/register', { method: 'POST', body: { name: 'Ana Prado', email, password: 'senha-forte-123', adult: true } })
+  const google = (sub, email, extra = {}) => api('/api/auth/google', { method: 'POST', body: { credential: token({ sub, email, name: 'Ana P.' }), ...extra } })
+  // Não confirmada: não liga sozinho; o app avisa
+  await conta('ana@gmail.com')
+  const aviso = await google('999', 'ana@gmail.com')
+  assert.equal(aviso.status, 409)
+  assert.equal(aviso.body.code, 'CONTA_NAO_CONFIRMADA')
+  // Assumir: a conta fica do Google e a senha antiga deixa de valer
+  const sessaoAntiga = (await api('/api/auth/login', { method: 'POST', body: { email: 'ana@gmail.com', password: 'senha-forte-123' } })).cookie
+  const assumir = await google('999', 'ana@gmail.com', { escolha: 'assumir' })
+  assert.equal(assumir.status, 200)
+  assert.equal(assumir.body.user.name, 'Ana Prado')
+  assert.equal((await api('/api/auth/me', { cookie: sessaoAntiga })).status, 401, 'as sessões antigas caem')
+  assert.equal((await api('/api/auth/login', { method: 'POST', body: { email: 'ana@gmail.com', password: 'senha-forte-123' } })).status, 401)
+  // Começar do zero: a conta não confirmada é apagada e nasce outra
+  await conta('bia@gmail.com')
+  const zerar = await google('888', 'bia@gmail.com', { escolha: 'zerar', adult: true })
+  assert.equal(zerar.status, 200)
+  assert.equal(zerar.body.user.name, 'Ana P.')
+  // Confirmada: liga sozinho
+  await conta('cris@gmail.com')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare("UPDATE users SET email_confirmed_at = '2026-01-01' WHERE email = 'cris@gmail.com'").run()
+  db.close()
+  const liga = await google('777', 'cris@gmail.com')
+  assert.equal(liga.status, 200)
+  const dados = (await api('/api/account', { cookie: liga.cookie })).body.account
+  assert.equal(dados.hasPassword, true)
+  assert.equal(dados.google, true)
 })
 
 test('Google: token inválido não entra; conta só do Google exclui escrevendo EXCLUIR', async () => {

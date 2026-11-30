@@ -190,6 +190,18 @@ export function openDatabase(path) {
   if (!userColumns.includes('tutorial_seen_at')) db.exec('ALTER TABLE users ADD COLUMN tutorial_seen_at TEXT')
   if (!userColumns.includes('password_set')) db.exec('ALTER TABLE users ADD COLUMN password_set INTEGER NOT NULL DEFAULT 1')
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google ON users(google_sub) WHERE google_sub IS NOT NULL')
+  // Email confirmado (DEC-L33): a conta do Google conta como confirmada
+  if (!userColumns.includes('email_confirmed_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN email_confirmed_at TEXT')
+    db.exec('UPDATE users SET email_confirmed_at = created_at WHERE google_sub IS NOT NULL')
+  }
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS email_confirmations (
+      token_hash TEXT PRIMARY KEY,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at INTEGER NOT NULL
+    )
+  `)
 
   // Prova com distância, estilo e meta (modelo Específico); a preparação guarda o modelo
   const competitionColumns = db.prepare('PRAGMA table_info(competitions)').all().map((col) => col.name)
