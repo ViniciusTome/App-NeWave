@@ -76,3 +76,14 @@
 - **Ajustes do feedback (2026-11-30):**
   - o motivo é perguntado a partir da nota 8; no avançado, a partir da 9;
   - nota 10 num treino forte ou de teste não conta como falha.
+
+## ⚠️ Pendência obrigatória (2026-11-30)
+
+As DEC-L32 e DEC-L25 se completam:
+- **séries aeróbicas:** usam o 400 m;
+- **séries com AC:** usam o teste da distância do tiro, pela tabela de degraus.
+
+Para aplicar isso, cada série da biblioteca precisa ter o seu **tipo** marcado (aeróbica, resistência, velocidade, muscular...). O treinador pediu para deixar para depois, **mas obrigatoriamente antes de terminar o app**. Ver o aviso no topo de `docs/PENDENCIAS.md`.
+
+- **Etapa 2a (agora):** estimativa entre distâncias para quem não tem o 400 (o 400 estimado a partir do 200, do 100 ou do 50); testes dos estilos; crawl +30%.
+- **Etapa 2b (depois da marcação):** tabela de degraus nas séries de AC/velocidade.

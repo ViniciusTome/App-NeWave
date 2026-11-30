@@ -1,5 +1,19 @@
 # Pendências do treinador (anotadas em 26/11/2026)
 
+> ## ⚠️⚠️ OBRIGATÓRIO ANTES DE TERMINAR O APLICATIVO ⚠️⚠️
+>
+> **Marcar o tipo de cada série** da biblioteca (principal e as outras partes): aeróbica, resistência,
+> velocidade, muscular/força etc. (pedido do treinador em 30/11/2026).
+>
+> - **Por quê:** sem essa marcação, o app não sabe se uma série é aeróbica (longa) ou de AC/velocidade.
+>   As DEC-L32 e DEC-L25 dependem disso para escolher o ritmo:
+>   - **séries aeróbicas:** o 400 m (A1 = 400 ÷ 4);
+>   - **séries com AC:** o teste de 50, 100 ou 200 m da distância do tiro, com a tabela de degraus.
+> - **Hoje:** o app só diferencia pelo jeito de nadar sorteado no treino (intensidades × AC × final forte
+>   × NEG/POS), não pela série.
+> - **Depois de marcar:** aplicar a L25/L32 por tipo de série
+>   (`_reversa_sdd/forward/testes-nos-ritmos.md`, Etapa 2b).
+
 Lista do que o treinador pediu para fazer depois, em ordem de prioridade. Os números e as
 regras são os do treinador. Onde o texto gerado pelo ChatGPT trocou nomes, vale o do
 treinador.
