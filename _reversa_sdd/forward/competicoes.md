@@ -56,3 +56,8 @@
    - fica o treino concluído (ou o mais recente) e o outro é apagado.
 2. **Competir sem data (R3):** quanto de Transição? Proposta: 1 treino de Transição a cada 2 semanas, o resto Acumulação.
 3. **Depois da prova (R4), onde fica a pergunta "nova competição ou treinar sem prova"?** Proposta: um aviso no Início, que leva ao "Gerar treinos".
+
+## Respostas do usuário (2026-11-30)
+
+- **Competir sem data (R3):** 1 treino de Transição a cada **3 semanas**; o resto, Acumulação.
+- **Um treino por dia:** a dobra (2 treinos no dia) vai ser implementada mais para frente (DEC-L43, em espera).
