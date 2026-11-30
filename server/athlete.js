@@ -5,6 +5,7 @@ import { HttpError, readJson, sendJson } from './http.js'
 import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
 import { degrauInicial, estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
 import { avaliarBloco } from './avaliacaoDoBloco.js'
+import { aquecimentoDaProva } from './semanaDaProva.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProva, validarProvas } from './especifico/index.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -1528,6 +1529,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       especifico,
       createdAt: row.created_at,
       replanFrom: row.replan_from ?? null,
+      // Simulações da prova já marcadas nesta preparação (DEC-C32: no máximo 2)
+      simulacoes: row.goal === 'competir' ? trainingsOfPreparation.all(userId, row.id).filter((t) => parsePlan(t.plan)?.simulacao).length : 0,
       // Menos de 21 dias da preparação até a prova (DEC-L17 item 4): "Tempo curto: a preparação será reduzida."
       tempoCurto: row.goal === 'competir' && Boolean(competition) && competition.date >= today &&
         diasEntre(row.created_at.slice(0, 10), competition.date) < (rules?.periodizacao?.tempoCurtoAbaixoDeDias ?? 21),
@@ -1930,7 +1933,77 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           // (sem dados para montar: fica para o próximo "Gerar treinos")
         }
       }
-      sendJson(res, 200, { preparation, resumoDoBloco: reviewResponse(unseenReview.get(user.id)) })
+      // Dia da prova alvo chegando (até 2 dias antes e no dia): o aquecimento da prova (DEC-C30, C31)
+      let aquecimento = null
+      const alvo = preparation?.goal === 'competir' && preparation.status !== 'encerrada' ? preparation.competition : null
+      if (alvo && diasEntre(today, alvo.date) >= 0 && diasEntre(today, alvo.date) <= 2) {
+        const { profile, trainingTime400, level } = profileResponse(user.id)
+        aquecimento = {
+          data: alvo.date,
+          ...aquecimentoDaProva({
+            level: level?.level, modalidade: alvo.modality, pace: trainingTime400 ? trainingTime400.hundredths / 400 : null,
+            provas: (alvo.events ?? []).filter((e) => e.distance).map((e) => ({ distancia: e.distance, estilo: e.stroke, metaCentesimos: e.goalHundredths ?? null })),
+          }),
+        }
+        if (!aquecimento.prova || !profile) aquecimento = null
+      }
+      sendJson(res, 200, { preparation, resumoDoBloco: reviewResponse(unseenReview.get(user.id)), aquecimentoDaProva: aquecimento })
+    },
+
+    // POST /api/preparations/current/simulation -> simulação da distância da prova (DEC-C32): a pedido do
+    // atleta, para se familiarizar (ritmo confortável, não é teste). No máximo 2 por preparação, na
+    // Transição ou na Realização, nunca nos 2 dias antes da prova; só para quem já nada a distância sem
+    // parar. Entra no próximo treino que serve, no lugar da série principal, sem somar metros ao treino.
+    requestSimulation(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const prep = preparationResponse(user.id, today)
+      const prova = prep?.goal === 'competir' && prep.active ? prep.competition : null
+      if (!prova?.distance) throw new HttpError(409, 'A simulação é para quem tem uma prova alvo marcada.')
+      const profile = profileOf(user.id)
+      const consegue = { ate_50: 50, '50_100': 100, '100_200': 200, '200_400': 400, '400_1000': 1000, '1000_2000': 2000, mais_2000: Infinity }[profile?.continuousDistance] ?? 0
+      if (consegue < prova.distance) {
+        throw new HttpError(409, `Para simular a prova, você precisa nadar ${prova.distance} m sem parar. Por enquanto, siga os treinos: eles vão te levando até lá.`)
+      }
+      const treinos = trainingsOfPreparation.all(user.id, prep.id).map((r) => ({ ...r, plano: parsePlan(r.plan) }))
+      const feitas = treinos.filter((t) => t.plano?.simulacao).length
+      if (feitas >= 2) throw new HttpError(409, 'Você já tem 2 simulações nesta preparação (o máximo).')
+      const alvo = db.prepare(`
+        SELECT id, date, parts, plan FROM trainings
+        WHERE user_id = ? AND preparation_id = ? AND completed_at IS NULL AND missed_at IS NULL AND date >= ? AND date <= ? AND parts IS NOT NULL
+        ORDER BY date
+      `).all(user.id, prep.id, today, maisDias(prova.date, -3))
+        .map((r) => ({ ...r, plano: parsePlan(r.plan), partes: JSON.parse(r.parts) }))
+        .find((t) => ['transicao', 'realizacao'].includes(t.plano?.fase) && !t.plano?.simulacao && !t.plano?.diaDeTeste && !t.plano?.diaDaProva &&
+          t.partes.some((p) => p.parte === 'principal'))
+      if (!alvo) throw new HttpError(409, 'Não há um treino que sirva para a simulação: ela entra na Transição ou na Realização, até 3 dias antes da prova.')
+      const principais = alvo.partes.filter((p) => p.parte === 'principal')
+      const metrosDaPrincipal = principais.reduce((t, p) => t + p.metros, 0)
+      const minutosDaPrincipal = principais.reduce((t, p) => t + p.minutos, 0)
+      const estilo = { crawl: 'CR', costas: 'CO', peito: 'PE', borboleta: 'BO', medley: 'MD' }[prova.stroke] ?? 'CR'
+      const sobra = Math.floor(Math.max(0, metrosDaPrincipal - prova.distance) / 50) * 50
+      const simulacao = {
+        parte: 'principal', titulo: `Simulação da prova · ${prova.distance} m`, nado: 'livre', material: [],
+        texto: `1 x ${prova.distance} m · ${estilo} · ritmo confortável, sem parar\nSimulação da prova: não é teste. Nade solto, sentindo a prova inteira.${sobra >= 100 ? `\nDepois, ${sobra} m solto (A1).` : ''}`,
+        metros: Math.max(prova.distance, metrosDaPrincipal),
+        minutos: Math.max(minutosDaPrincipal, Math.round((prova.distance / 100) * 1.6 + 2)),
+        intensidades: { tipo: 'simulacao', valores: ['A2'] }, simulacao: true,
+      }
+      // A principal vira a simulação (uma só); passando da metragem da principal, saem a velocidade e a perna
+      let partes = []
+      let colocada = false
+      for (const p of alvo.partes) {
+        if (p.parte === 'principal') {
+          if (!colocada) partes.push(simulacao)
+          colocada = true
+        } else partes.push(p)
+      }
+      if (prova.distance > metrosDaPrincipal) partes = partes.filter((p) => !['velocidade', 'perna'].includes(p.parte))
+      const f = legacyFields(partes)
+      updateParts.run(JSON.stringify(partes), f.warmUp, f.speed, f.mainSeries, f.release, alvo.id, user.id)
+      db.prepare('UPDATE trainings SET plan = ? WHERE id = ? AND user_id = ?').run(JSON.stringify({ ...alvo.plano, simulacao: true }), alvo.id, user.id)
+      logChange(user.id, today, 'Simulação da prova pedida pelo atleta', `simulação de ${prova.distance} m no treino de ${alvo.date.split('-').reverse().slice(0, 2).join('/')}`)
+      sendJson(res, 200, { date: alvo.date, restantes: 1 - feitas })
     },
 
     // POST /api/block-reviews/:id/seen -> o atleta fechou o resumo do bloco

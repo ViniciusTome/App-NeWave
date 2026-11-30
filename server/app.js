@@ -540,6 +540,7 @@ export function createApp({
     ['POST', '/api/race-evaluations/:id', avaliacoes.answerRaceEvaluation],
     ['GET', '/api/plan-changes', athlete.getPlanChanges],
     ['PATCH', '/api/preparations/current', athlete.changeModel],
+    ['POST', '/api/preparations/current/simulation', athlete.requestSimulation],
     ['POST', '/api/preparations', athlete.createPreparation],
   ].map(([method, path, handler]) => {
     const names = []

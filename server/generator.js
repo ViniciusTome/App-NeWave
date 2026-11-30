@@ -16,6 +16,7 @@ import {
     drawIntensities, hardestIntensity, recoveryWaived, borboletaLongaComPe, borboletaLongaPode, temProvaDeBorboleta,
 } from './series/regras.js'
 import { aplicarEspecifico, loadEspecifico, textoDaSerie } from './especifico/index.js'
+import { diaDaSemanaDaProva, treinoDaVespera, treinoDeAtivacao } from './semanaDaProva.js'
 import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
 
@@ -2612,7 +2613,8 @@ export function generateTrainings({
     const semanasComA3Seguido = new Set()
     let a3SeguidoPermitido = null
 
-    const datas = trainingDates(today, athlete.trainingDays, totalDeDias)
+    // (no dia da prova alvo o app não monta treino: mostra o aquecimento da prova, DEC-C30)
+    const datas = trainingDates(today, athlete.trainingDays, totalDeDias).filter((d) => diaDaSemanaDaProva(periodizacao, d, daysBetween) !== 'prova')
     // Foco de estilo de cada treino (pelo número do treino: continua igual ao gerar de novo)
     const focoDe = styleFocusSchedule(rules, athlete, (periodizacao?.numeroInicial ?? 1) - 1 + datas.length)
     // Específico: as outras provas (da competição alvo e as importantes) também têm séries nas
@@ -2767,7 +2769,7 @@ export function generateTrainings({
             })
         // Específico da prova: na Transição e na Realização, a série principal é a da prova
         // (estilo e ritmo da prova) e o treino inteiro fica dentro do limite (15x ou 10x a prova)
-        const partes = especifico && !semMeta ? aplicarEspecifico({
+        let partes = especifico && !semMeta ? aplicarEspecifico({
             esp: especifico, partes: doGeral, athlete: provaDoDia ? { ...doDia, prova: provaDoDia } : doDia, pace, random, recentes,
             saida: saidaDoEspecifico(rules, doDia), tecnica, estado: estadoEspecifico, segundosPorTroca: tempoMorto(rules),
             // A1/A2/A3 do Específico pela regra do Geral (DEC-L15 L15.10 item 2): a tabela de tempos (ou o
@@ -2789,6 +2791,15 @@ export function generateTrainings({
             partes.filter((p) => p.parte === 'principal').forEach((p) => {
                 p.titulo = p.especifico ? `Série principal da prova · ${qual}` : `Série principal · ${qual}`
             })
+        }
+        // Semana da prova (DEC-C25, C26): véspera só soltura; 2 dias antes, ativação curta em ritmo de prova
+        const diaEspecial = deSaude ? null : diaDaSemanaDaProva(periodizacao, date, daysBetween)
+        const provaAlvo = doDia.prova ?? doDia.provas?.[0] ?? null
+        const comDiaEspecial = diaEspecial === 'vespera' || (diaEspecial === 'ativacao' && Boolean(provaAlvo?.distancia))
+        if (diaEspecial === 'vespera') {
+            partes = treinoDaVespera({ athlete: doDia, pace, metrosNormais: partes.reduce((t, p) => t + p.metros, 0) })
+        } else if (diaEspecial === 'ativacao' && provaAlvo?.distancia) {
+            partes = treinoDeAtivacao({ athlete: doDia, prova: provaAlvo, pace, minutosDaAula: doDia.sessionMinutes, ritmoSemTempo: (v) => rhythmLabel(rules, doDia, v) })
         }
         // A montagem de cada parte vai para o plano interno (o atleta não recebe)
         const montagem = partes.map((p) => p._montagem ?? null)
@@ -2855,6 +2866,7 @@ export function generateTrainings({
                 ...(temBorboletaLonga(rules, montagem) && { borboletaLonga: borboletaLongaComPe(rules, doDia) ? 'comPe' : 'livre' }),
                 // Uma principal só, longa (a cada 2 semanas na Acumulação)
                 ...(umaPrincipal && { umaPrincipal: true }),
+                ...(comDiaEspecial && { diaDaProva: diaEspecial }),
                 montagem,
                 tecnica: tecnicaDoTreino,
                 ...(partes.some((p) => p.parte === 'continuo') && { serieDeTeste: doDia.serieDeTeste }),

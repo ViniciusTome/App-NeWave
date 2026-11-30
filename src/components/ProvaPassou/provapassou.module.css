@@ -42,3 +42,11 @@
     font-weight: 700;
     cursor: pointer;
 }
+
+.passos {
+    margin: 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

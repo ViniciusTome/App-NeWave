@@ -11,6 +11,7 @@ import styles from './athletesummary.module.css'
 // Bloco "Meu treino" do Perfil: preparação atual, nível e respostas da anamnese,
 // com o botão para editar as respostas.
 import { GoalEditor } from './GoalEditor'
+import { Simulacao } from './Simulacao'
 
 const VIABILIDADE = {
     compativel: 'Sua meta é compatível com o seu tempo atual',
@@ -106,6 +107,9 @@ export const AthleteSummary = () => {
                     )}
                     {preparation?.active && preparation.goal === 'competir' && preparation.competition?.events?.length > 0 && (
                         <GoalEditor competition={preparation.competition} onSaved={load} />
+                    )}
+                    {preparation?.active && preparation.goal === 'competir' && preparation.competition?.distance && daysUntil(preparation.competition.date, today) > 3 && (
+                        <Simulacao preparation={preparation} onSaved={load} />
                     )}
                     {/* Lembrete anual do PAR-Q e da avaliação médica (competição, DEC-L37 item 4) */}
                     {preparation?.active && preparation.goal === 'competir' && athlete.parq?.data && !athlete.parq.emDia && (

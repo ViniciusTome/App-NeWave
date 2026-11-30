@@ -1013,7 +1013,7 @@ test('prova com distância, estilo e meta; o modelo Específico só para quem po
     .flatMap((t) => (t.partes ?? []).filter((p) => p.parte === 'principal'))
   assert.ok(daProva.length > 0)
   // (a prova principal na maioria; as outras provas da competição revezam na Transição)
-  assert.ok(daProva.every((p) => /^Série principal( da prova)?( · \d+ m \w+)?$/.test(p.titulo)), daProva.map((p) => p.titulo).join())
+  assert.ok(daProva.every((p) => /^(Série principal( da prova)?|Ativação da prova)( · \d+ m \w+)?$/.test(p.titulo)), daProva.map((p) => p.titulo).join())
   assert.ok(daProva.filter((p) => p.titulo === 'Série principal da prova').length > daProva.length / 2)
   assert.ok(daProva.every((p) => !/10 x 100 m · RP/.test(p.texto)))
   // Passou a nadar menos (anamnese): o Específico deixa de valer
@@ -1550,6 +1550,45 @@ test('avaliação pós-competição (DEC-C111): por prova e estilo; obrigatória
   r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })
   assert.equal(r.status, 201)
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM race_evaluations WHERE user_id = ? AND status = 'pendente'").get(user.id).n, 0)
+  db.close()
+})
+
+test('semana da prova (DEC-C24 a C27, C30 a C32): véspera, ativação, dia da prova sem treino, aquecimento e simulação', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['race_evaluations', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, trainingDays: [0, 1, 2, 3, 4, 5, 6], reported400Hundredths: 36000 })
+  const prova = daysFromToday(30)
+  const r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: prova, events: [{ distance: 200, stroke: 'crawl', goalHundredths: 15000 }, { distance: 100, stroke: 'crawl', goalHundredths: null }] } } })
+  assert.equal(r.status, 201)
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  const treinos = db.prepare('SELECT date, plan, parts FROM trainings WHERE user_id = ? ORDER BY date').all(user.id).map((t) => ({ date: t.date, plano: JSON.parse(t.plan), partes: JSON.parse(t.parts) }))
+  assert.ok(!treinos.some((t) => t.date === prova), 'no dia da prova não tem treino')
+  const vespera = treinos.find((t) => t.date === daysFromToday(29))
+  const ativacao = treinos.find((t) => t.date === daysFromToday(28))
+  assert.equal(vespera.plano.diaDaProva, 'vespera')
+  assert.ok(!vespera.partes.some((p) => ['velocidade', 'principal'].includes(p.parte)))
+  assert.ok(vespera.partes.reduce((t, p) => t + p.metros, 0) <= 800)
+  assert.equal(ativacao.plano.diaDaProva, 'ativacao')
+  assert.match(ativacao.partes.find((p) => p.parte === 'principal').texto, /\(2x\) 2 x 50 m · c\/5' de intervalo\nRP \(~38" cada 50 m\) · CR · a\/c 1'45"/)
+  // Aquecimento da prova: só nos 2 dias antes e no dia
+  assert.equal((await api('/api/preparations/current', { cookie })).body.aquecimentoDaProva, null)
+  const aq = (await api(`/api/preparations/current?today=${prova}`, { cookie })).body.aquecimentoDaProva
+  assert.equal(aq.prova, '200 m crawl')
+  assert.ok(aq.passos.length >= 4)
+  assert.match(aq.entreProvas, /Várias provas/)
+  // Simulação (C32): no máximo 2, nunca nos 2 dias antes
+  for (let i = 0; i < 2; i++) assert.equal((await api('/api/preparations/current/simulation', { method: 'POST', cookie })).status, 200)
+  assert.equal((await api('/api/preparations/current/simulation', { method: 'POST', cookie })).status, 409)
+  const simulados = db.prepare('SELECT date, parts FROM trainings WHERE user_id = ? AND plan LIKE ?').all(user.id, '%"simulacao":true%')
+  assert.equal(simulados.length, 2)
+  for (const t of simulados) {
+    assert.ok(t.date <= daysFromToday(27))
+    assert.match(JSON.parse(t.parts).find((p) => p.parte === 'principal').texto, /^1 x 200 m · CR · ritmo confortável/)
+  }
+  assert.equal((await api('/api/preparations/current', { cookie })).body.preparation.simulacoes, 2)
   db.close()
 })
 

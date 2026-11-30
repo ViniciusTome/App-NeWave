@@ -1667,7 +1667,8 @@ test('séries de teste: o nado contínuo cresce aos poucos até a distância da 
     rules, library, athlete: iniciante, today: '2026-11-23', random: seeded(1),
     periodizacao: { inicio: '2026-11-23', fim: '2027-03-20', testeNaTransicao: false, numeroInicial: 1, provas: [], semProva: false },
   })
-  for (const t of treinos.filter((x) => !x.plano.diaDeTeste)) {
+  // (a véspera e a ativação da semana da prova não têm o nado contínuo: DEC-C25, C26)
+  for (const t of treinos.filter((x) => !x.plano.diaDeTeste && !x.plano.diaDaProva)) {
     const i = t.partes.findIndex((p) => p.parte === 'continuo')
     assert.ok(i >= 0, t.date)
     assert.equal(t.partes[i + 1]?.parte, 'principal')

@@ -205,3 +205,14 @@
     font-weight: 700;
     cursor: pointer;
 }
+
+.simular {
+    margin-top: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #7fd1ff;
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}

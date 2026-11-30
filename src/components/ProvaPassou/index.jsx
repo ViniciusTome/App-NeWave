@@ -14,13 +14,15 @@ export const ProvaPassou = () => {
     const [prova, setProva] = useState(null)
     const [blocoConcluido, setBlocoConcluido] = useState(false)
     const [resumo, setResumo] = useState(null)
+    const [aquecimento, setAquecimento] = useState(null)
     const [provasParaAvaliar, setProvasParaAvaliar] = useState(0)
     const [avaliandoProva, setAvaliandoProva] = useState(false)
 
     useEffect(() => {
         const load = () => api(`/preparations/current?today=${todayIso()}`)
-            .then(({ preparation, resumoDoBloco }) => {
+            .then(({ preparation, resumoDoBloco, aquecimentoDaProva }) => {
                 setResumo(resumoDoBloco ?? null)
+                setAquecimento(aquecimentoDaProva ?? null)
                 if (preparation?.status === 'encerrada' && preparation.goal === 'competir') {
                     api('/race-evaluations').then(({ avaliacoes }) => setProvasParaAvaliar(avaliacoes.filter((a) => a.status === 'pendente').length)).catch(() => {})
                 }
@@ -40,6 +42,7 @@ export const ProvaPassou = () => {
     }
     return (
         <>
+            {aquecimento && <AquecimentoDaProva aquecimento={aquecimento} />}
             {resumo && <ResumoDoBloco resumo={resumo} onFechar={fecharResumo} />}
             {aviso()}
         </>
@@ -115,6 +118,22 @@ const ResumoDoBloco = ({ resumo, onFechar }) => {
                 <button type='button' className={styles.botaoSecundario} onClick={() => setAvaliando(true)}>Avaliar o bloco (opcional)</button>
             </div>
             <AvaliacaoDoBloco reviewId={resumo.id} open={avaliando} onClose={() => setAvaliando(false)} />
+        </section>
+    )
+}
+
+// Dia da prova chegando (DEC-C30, C31): o aquecimento da prova, gerado pelo app (no dia não há treino)
+const AquecimentoDaProva = ({ aquecimento }) => {
+    const hoje = aquecimento.data === todayIso()
+    return (
+        <section className={styles.aviso} role='status'>
+            <p className={styles.titulo}>{hoje ? 'Hoje é dia de prova! Boa prova!' : `Prova em ${data(aquecimento.data)}`}</p>
+            <p><strong>Aquecimento da prova · {aquecimento.prova}</strong></p>
+            <ol className={styles.passos}>
+                {aquecimento.passos.map((p) => <li key={p}>{p}</li>)}
+            </ol>
+            <p>{aquecimento.observacao}</p>
+            {aquecimento.entreProvas && <p>{aquecimento.entreProvas}</p>}
         </section>
     )
 }
