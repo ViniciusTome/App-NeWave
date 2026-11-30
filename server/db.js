@@ -176,7 +176,8 @@ export function openDatabase(path) {
 
   // Dados pessoais (Perfil): data de nascimento (o telefone chegou a existir e saiu; a coluna fica sem uso)
   const userColumns = db.prepare('PRAGMA table_info(users)').all().map((col) => col.name)
-  if (!userColumns.includes('phone')) db.exec('ALTER TABLE users ADD COLUMN phone TEXT')
+  // Telefone (DEC-L36 item 2): o app não usa mais; a coluna sai do banco, com o que tinha
+  if (userColumns.includes('phone')) db.exec('ALTER TABLE users DROP COLUMN phone')
   if (!userColumns.includes('birth_date')) db.exec('ALTER TABLE users ADD COLUMN birth_date TEXT')
   // A idade não influencia o treino (DEC-L37 item 1): a data de nascimento saiu do app e as
   // que já estavam guardadas são apagadas
@@ -312,6 +313,9 @@ export function openDatabase(path) {
       created_at TEXT    NOT NULL
     );
   `)
+
+  // Mensagens de suporte de contas já excluídas (DEC-L36 item 1): apagadas (antes ficavam sem dono)
+  db.exec('DELETE FROM support_messages WHERE user_id IS NULL')
 
   // Faixas antigas de "quanto nada sem parar" -> nomes atuais
   // ('ate_100' era "50 a 100 m"; '100_400' virou duas faixas e fica na de 200 a 400 m)

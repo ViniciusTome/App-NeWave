@@ -28,6 +28,7 @@ export function createAccountRoutes({ db, requireUser, mailer, supportEmail = nu
   const deleteOtherSessions = db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
   const deleteUser = db.prepare('DELETE FROM users WHERE id = ?')
   const listTrainings = db.prepare('SELECT id, date, completed_at, missed_at FROM trainings WHERE user_id = ?')
+  const deleteSupport = db.prepare('DELETE FROM support_messages WHERE user_id = ?')
   const insertSupport = db.prepare('INSERT INTO support_messages (user_id, name, email, message, created_at) VALUES (?, ?, ?, ?, ?)')
 
   const passwordLimiter = createRateLimiter({ db, name: 'senha', max: 10, windowMs: 15 * 60 * 1000 })
@@ -131,6 +132,8 @@ export function createAccountRoutes({ db, requireUser, mailer, supportEmail = nu
       if (row.password_set === 0) {
         if (String(body.confirm ?? '').trim().toUpperCase() !== 'EXCLUIR') throw new HttpError(400, 'Escreva EXCLUIR para confirmar.')
       } else await checkPassword(row, body.password, `excluir:${user.id}`)
+      // Mensagens de suporte: apagadas junto com a conta (DEC-L36 item 1)
+      deleteSupport.run(user.id)
       deleteUser.run(user.id) // ON DELETE CASCADE: sessões, treinos, testes, perfil, provas
       res.writeHead(204, { 'Set-Cookie': logoutCookie(), 'Cache-Control': 'no-store' })
       res.end()
