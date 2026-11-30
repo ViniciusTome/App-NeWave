@@ -301,7 +301,13 @@
     "pesos": { "aquecimento": 10, "velocidade": 10, "solto": 5, "principal": 60, "perna": 10, "soltura": 5 },
     "multiplo": 50,
     "descansoSemHistorico": 0.55,
-    "treinosParaORitmo": 5
+    "treinosParaORitmo": 5,
+    "duasPrincipais": {
+      "_comentario": "DEC-L28: intermediário e avançado em aulas acima de 75 min (as estruturas dos níveis). A maior fica com 50 a 70% do tempo das principais (padrão 2/3 em metade dos treinos, senão sorteado na faixa); o app sorteia qual das duas é a maior. A menor com no mínimo 400 m; abaixo disso, uma principal só com tudo.",
+      "maior": [0.5, 0.7],
+      "padrao": 0.6667,
+      "minimoDaMenor": 400
+    }
   },
   "tempoMorto": {
     "_comentario": "Regra do treinador: entre uma parte e outra do treino (terminar a velocidade e começar o solto, terminar o solto e começar a série principal...) o atleta leva de 30 segundos a 1'30\". O app conta 1'30\" a cada troca (DEC-L01 + DEC-C83): sai do tempo de nado e entra no tempo total do treino. A pausa de hidratação já é parada, não conta troca.",

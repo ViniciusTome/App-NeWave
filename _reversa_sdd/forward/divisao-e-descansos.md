@@ -37,8 +37,8 @@
 
 | Etapa | Conteúdo | DV |
 |---|---|---|
-| 1 | Pesos novos, troca de 1'30", divisão por metros e principal absorvendo a sobra (R1, R2) | DV-08, DV-09 · feita (PR aguardando teste do usuário) |
-| 2 | Duas principais (R3) | DV-52 |
+| 1 | Pesos novos, troca de 1'30", divisão por metros e principal absorvendo a sobra (R1, R2) | DV-08, DV-09 · feita (PR #45) |
+| 2 | Duas principais (R3) | DV-52 · feita (PR aguardando teste do usuário) |
 | 3 | Descanso do iniciante e do Intermediário 1; tempo estimado igual ao card (R4) | DV-51 |
 | 4 | Fechamento: estresse e DV marcadas | — |
 

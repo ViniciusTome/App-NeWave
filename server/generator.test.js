@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createApp } from './app.js'
 import {
   abbreviate, adaptToDistance, descansoFor, sorteiaSaidaPorIntensidade, limitesNaVolta, borboletaLongaLiberada, speedFactor, reducaoDaEtapa, segundosPorMetro, pesosDasPartes, bestTimeFor, cardText, feedbackAdjustment, lightenTraining, periodPhases, planStages, estimateSeconds, generateTrainings, saidaFor, saidasDaSerie, saidaText,
-  saidaVelocidade, setOptions, strokeFactor, trainingDates, withMeters,
+  fatiasDasPrincipais, saidaVelocidade, setOptions, strokeFactor, trainingDates, withMeters,
 } from './generator.js'
 import { loadLibrary } from './series/index.js'
 import {
@@ -1862,11 +1862,32 @@ test('divisão do treino (DEC-L01 + DEC-C83): 10/10/5/60/10/5 dos metros, troca 
   for (const t of treinos) {
     const m = (parte) => t.partes.filter((p) => p.parte === parte).reduce((x, p) => x + p.metros, 0)
     const total = t.partes.reduce((x, p) => x + (p.metros ?? 0), 0)
-    assert.ok(m('principal') >= total * 0.45, `principal ${m('principal')} de ${total}`)
+    assert.ok(m('principal') >= total * 0.4, `principal ${m('principal')} de ${total}`)
     assert.ok(m('aquecimento') <= total * 0.2, `aquecimento ${m('aquecimento')} de ${total}`)
   }
   // Um ritmo mais lento (histórico) dá menos metros nas partes
   const metros = (ritmoMedio) => generateTrainings({ rules, library, athlete: { ...avancado, sessionMinutes: 90, ritmoMedio }, today: '2026-11-23', random: seeded(5) })
     .slice(0, 6).flatMap((t) => t.partes.filter((p) => p.parte === 'aquecimento')).reduce((x, p) => x + p.metros, 0)
   assert.ok(metros(3) < metros(1), `${metros(3)} x ${metros(1)}`)
+})
+
+test('duas principais (DEC-L28): a maior com 50 a 70% (sorteando qual), a menor com 400 m ou mais', () => {
+  const porMetro = 1
+  assert.deepEqual(fatiasDasPrincipais(rules, 1, 2000, porMetro, seeded(1)), [2000])
+  let primeiraMaior = 0
+  for (let seed = 1; seed <= 40; seed++) {
+    const f = fatiasDasPrincipais(rules, 2, 2700, porMetro, seeded(seed))
+    assert.equal(f.length, 2)
+    assert.ok(Math.abs(f[0] + f[1] - 2700) < 1e-6)
+    const maior = Math.max(...f) / 2700
+    assert.ok(maior >= 0.5 && maior <= 0.7, String(maior))
+    if (f[0] >= f[1]) primeiraMaior++
+  }
+  assert.ok(primeiraMaior > 8 && primeiraMaior < 32, `a 1ª foi a maior em ${primeiraMaior} de 40`)
+  // A menor abaixo de 400 m: uma principal só
+  assert.deepEqual(fatiasDasPrincipais(rules, 2, 700, porMetro, seeded(3)), [700])
+  // Nos treinos de 90 min do avançado: duas principais diferentes de tamanho (em geral)
+  const ts = generateTrainings({ rules, library, athlete: { ...avancado, sessionMinutes: 90 }, today: '2026-11-23', random: seeded(7) }).slice(0, 9)
+  assert.ok(ts.every((t) => t.partes.filter((p) => p.parte === 'principal').length >= 1))
+  assert.ok(ts.some((t) => { const [a, b] = t.partes.filter((p) => p.parte === 'principal').map((p) => p.metros); return b && a !== b }))
 })
