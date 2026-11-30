@@ -1269,12 +1269,12 @@ test('cd dos estilos: o tempo de nado do crawl x o fator do estilo; o descanso d
   // 100 A1 = 1'30" de crawl + 20" (tabela do crawl) = 1'50"; de peito (+35%) 2'01" + 25"
   // de descanso (tabela geral) -> 2'25"
   assert.equal(crawl, 110)
-  assert.equal(peito, 145)
+  assert.equal(peito, 140)
   // Série que mistura estilos: vale o mais lento
   const variation = { nado: 'misto', porSerie: [['costas', 'peito'], ['crawl']] }
   // (todos os estilos com +35%)
-  for (const estilo of ['costas', 'peito', 'borboleta', 'medley']) assert.equal(rules.saidas.fatorDoEstilo[estilo], 1.35)
-  assert.equal(strokeFactor(rules, variation, 0), 1.35)
+  for (const estilo of ['costas', 'peito', 'borboleta', 'medley']) assert.equal(rules.saidas.fatorDoEstilo[estilo], 1.3)
+  assert.equal(strokeFactor(rules, variation, 0), 1.3)
   assert.equal(strokeFactor(rules, variation, 1), 1)
   assert.equal(strokeFactor(rules, { nado: 'livre', nadoAbrev: 'CR' }), 1)
   assert.equal(strokeFactor(rules, { nado: 'medley' }), rules.saidas.fatorDoEstilo.medley)
@@ -1934,4 +1934,31 @@ test('uma principal só (regra do usuário): na Acumulação, 1 treino a cada 2 
   for (let i = 1; i < cinco.length; i++) assert.ok(dias(cinco[i - 1].date, cinco[i].date) >= 7)
   // Aula de 60 min (uma principal sempre): nada muda
   assert.equal(umaSo(gerar({ sessionMinutes: 60 })).length, 0)
+})
+
+test('testes nos ritmos (DEC-L32 item 2 + DEC-L25): estimativa entre distâncias, degraus e fator do estilo pelo teste', async () => {
+  const { estimarDistancia, tempoPeloDegrau, fatorDoEstiloPeloTeste, degrauInicial, timeTable: tabelaDe } = await import('./series/regras.js')
+  // Avançado só com 200 m em 2:20 -> 100 = 1:05, 50 = 30", 400 = 5:00
+  assert.equal(estimarDistancia(rules, 'avancado', 200, 140, 100), 65)
+  assert.equal(estimarDistancia(rules, 'avancado', 200, 140, 50), 30)
+  assert.equal(estimarDistancia(rules, 'avancado', 200, 140, 400), 300)
+  // Iniciante só com 50 m em 45" -> 100 = 1:40, 200 = 3:40, 400 = 8:00
+  assert.equal(estimarDistancia(rules, 'iniciante', 50, 45, 100), 100)
+  assert.equal(estimarDistancia(rules, 'iniciante', 50, 45, 200), 220)
+  assert.equal(estimarDistancia(rules, 'iniciante', 50, 45, 400), 480)
+  // Do 400 não se estima para baixo
+  assert.equal(estimarDistancia(rules, 'avancado', 400, 300, 100), null)
+  // Degraus: iniciante começa no 1, os outros no 2; ex. iniciante 100 m em 1:20 -> A1 1:48, A3 1:40
+  assert.equal(degrauInicial(rules, 'iniciante'), 1)
+  assert.equal(degrauInicial(rules, 'avancado'), 2)
+  assert.equal(tempoPeloDegrau(rules, 80, 1, 'A1'), 108)
+  assert.equal(tempoPeloDegrau(rules, 80, 1, 'A3'), 100)
+  // Estilo com teste: costas 100 m em 1:30, crawl 400 em 6:00 (A1 1:30), degrau 2 -> 90 x 1,30 / 90 = 1,3
+  const crawl = tabelaDe(rules, 360)
+  assert.equal(fatorDoEstiloPeloTeste(rules, { level: 'avancado' }, { 100: 90 }, crawl), 1.3)
+  // Costas mais rápida (1:20) -> fator menor; sem teste -> null (fica o padrão de +30%)
+  assert.ok(fatorDoEstiloPeloTeste(rules, { level: 'avancado' }, { 100: 80 }, crawl) < 1.3)
+  assert.equal(fatorDoEstiloPeloTeste(rules, { level: 'avancado' }, null, crawl), null)
+  // O fator vai para as saídas dos estilos
+  assert.equal(strokeFactor(rules, { nado: 'costas' }, 0, { fatoresDosEstilos: { costas: 1.15 } }), 1.15)
 })

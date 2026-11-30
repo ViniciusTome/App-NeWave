@@ -3,7 +3,7 @@
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
 import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
-import { timeTable } from './series/regras.js'
+import { estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProvas } from './especifico/index.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -415,6 +415,21 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     WHERE user_id = ? AND origin = 'anamnese' AND NOT (distance = 400 AND stroke = 'crawl') ORDER BY date, id
   `)
   // O mais recente de cada distância e estilo (ex.: 200 m crawl e 200 m borboleta)
+  // Ritmos (DEC-L32 + DEC-L25): o tempo mais recente de cada distância e estilo (teste ou anamnese),
+  // só 50, 100, 200 e 400 m
+  const latestTimes = db.prepare(`
+    SELECT distance, stroke, time_hundredths, pool_length FROM tests
+    WHERE user_id = ? AND distance IN (50, 100, 200, 400) ORDER BY date, id
+  `)
+  const temposPorEstilo = (userId) => {
+    const por = {}
+    for (const r of latestTimes.all(userId)) {
+      const estilo = r.stroke ?? 'crawl'
+      por[estilo] = { ...(por[estilo] ?? {}), [r.distance]: { hundredths: r.time_hundredths, poolLength: r.pool_length ?? null } }
+    }
+    return por
+  }
+
   const informedTimesOf = (userId) => {
     const porProva = new Map()
     for (const r of latestInformed.all(userId)) porProva.set(`${r.distance}|${r.stroke}`, { distance: r.distance, stroke: r.stroke, hundredths: r.time_hundredths })
@@ -560,6 +575,17 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return null
   }
 
+  // Sem o 400 m de crawl: estimado pelo teste de crawl mais próximo (200, 100 ou 50 m; DEC-L32 item 2)
+  function estimated400Of(userId, nivel) {
+    const crawl = temposPorEstilo(userId).crawl ?? {}
+    for (const d of [200, 100, 50]) {
+      if (!crawl[d]) continue
+      const segundos = estimarDistancia(rules, nivel, d, crawl[d].hundredths / 100, 400)
+      if (segundos) return { hundredths: Math.round(segundos * 100), source: 'estimado', de: d, date: null, poolLength: crawl[d].poolLength }
+    }
+    return null
+  }
+
   const profileOf = (userId) => {
     const row = findProfile.get(userId)
     return row ? publicProfile(row) : null
@@ -596,13 +622,16 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const row = findProfile.get(userId)
     const profile = row ? publicProfile(row) : null
     const time400 = time400Of(userId, profile)
-    // O tempo para treinar: na piscina em que o atleta treina (DEC-L04 item 9)
-    const trainingTime400 = time400 && profile ? forTrainingPool(time400, profile.poolLength) : time400
-    // Tabela de tempos (A1, A2, A3 de cada distância), pelo teste de 400 m
-    const tempos = trainingTime400 && rules ? timeTable(rules, trainingTime400.hundredths / 100) : null
     const calculado = profile ? computeLevel(profile, time400, { tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
     // Em readaptação: pela anamnese ou pelas faltas, até o app ver que terminou (DEC-L21). O
     // subnível perdido na parada não volta sozinho (volta por teste).
+    // Sem o 400 m: o estimado pelo 200, 100 ou 50 m de crawl (DEC-L32 item 2) para os ritmos (o nível
+    // já conta os testes curtos)
+    const paraTreinar = time400 ?? (profile && rules ? estimated400Of(userId, calculado?.level) : null)
+    // O tempo para treinar: na piscina em que o atleta treina (DEC-L04 item 9)
+    const trainingTime400 = paraTreinar && profile ? forTrainingPool(paraTreinar, profile.poolLength) : paraTreinar
+    // Tabela de tempos (A1, A2, A3 de cada distância), pelo teste de 400 m
+    const tempos = trainingTime400 && rules ? timeTable(rules, trainingTime400.hundredths / 100) : null
     const readaptacao = profile ? readaptationState(userId) : null
     const level = calculado && { ...calculado, returning: readaptacao.ativa, readaptacao }
     const parq = profile ? parqState(profile.parq, new Date().toISOString().slice(0, 10)) : null
@@ -777,6 +806,22 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       }
     }
     return metros > 0 ? segundos / metros : null
+  }
+
+  function fatoresDosEstilosDe(userId, profile, level, time400) {
+    if (!time400 || !rules) return {}
+    const tabela = timeTable(rules, time400.hundredths / 100)
+    const por = temposPorEstilo(userId)
+    const fatores = {}
+    for (const estilo of ['costas', 'peito', 'borboleta', 'medley']) {
+      if (!por[estilo]) continue
+      // (na piscina do treino, como o 400: DEC-L04 item 9)
+      const tempos = Object.fromEntries(Object.entries(por[estilo]).map(([d, t]) =>
+        [d, forTrainingPool({ hundredths: t.hundredths, poolLength: t.poolLength }, profile.poolLength).hundredths / 100]))
+      const f = fatorDoEstiloPeloTeste(rules, { level: level?.level }, tempos, tabela)
+      if (f) fatores[estilo] = f
+    }
+    return fatores
   }
 
   function bagagemDe(userId, today) {
@@ -1081,6 +1126,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
         subnivel: level.subnivel ?? null,
         bagagem: bagagemDe(userId, today),
+        // Estilos com teste próprio (DEC-L25 + L32): o ritmo do estilo pela tabela de degraus, como
+        // fator sobre o crawl; sem teste do estilo, o fator padrão (crawl +30%)
+        fatoresDosEstilos: fatoresDosEstilosDe(userId, profile, level, time400),
         // Ritmo médio com descansos (segundos por metro) para dividir o treino em metros (DEC-C83)
         ritmoMedio: ritmoMedioDe(userId, rules),
         // Avançado começando agora (1ª periodização no app) com algum "sim" no PAR-Q: velocidade

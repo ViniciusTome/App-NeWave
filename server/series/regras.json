@@ -296,6 +296,13 @@
     "parteDaAula": 0.4,
     "ritmo": 1.15
   },
+  "ritmos": {
+    "_comentario": "DEC-L32 + DEC-L25. Estimativa entre distâncias pelo teste mais próximo (avançado/elite × iniciante e intermediário): subir = tempo × 2 + a diferença da distância de destino; descer = (tempo − a diferença da distância de origem) ÷ 2; do 400 não se estima para baixo. Degraus (A1/A2/A3 em % do melhor tempo): 0 piso, 1 início do iniciante, 2 início do intermediário e do avançado, 3 teto. Estilos com teste próprio: o A1 do estilo pela tabela de degraus (o 400 de medley pelo 400 ÷ 4) sobre o A1 do crawl na mesma distância vira o fator do estilo (limitado a 'limitesDoFator'); sem teste do estilo, 'saidas.fatorDoEstilo' (crawl +30%).",
+    "estimativa": { "avancado": { "100": 5, "200": 10, "400": 20 }, "outros": { "100": 10, "200": 20, "400": 40 } },
+    "degraus": [[60, 65, 70], [65, 70, 75], [70, 75, 80], [75, 80, 85]],
+    "degrauInicial": { "iniciante": 1, "padrao": 2 },
+    "limitesDoFator": [1, 2]
+  },
   "divisao": {
     "_comentario": "DEC-L01 + DEC-C83: os pesos dividem os METROS do treino (tempo de nado ÷ ritmo médio do aluno com descansos). Ritmo médio: os últimos treinos concluídos (metros ÷ tempo); sem histórico, o ritmo do teste de 400 m + 55% (medido nos treinos que o app monta: descansos, perna, solto e outros estilos). Múltiplos de 50 m; a sobra ou a falta (e a parte que o treino não tem) fica com a principal.",
     "pesos": { "aquecimento": 10, "velocidade": 10, "solto": 5, "principal": 60, "perna": 10, "soltura": 5 },
@@ -369,8 +376,8 @@
     "saidaPorIntensidade": { "niveis": ["avancado"], "fases": ["transicao", "realizacao"], "chance": 0.4 },
     "maximoAcimaDoA1": 20,
     "_comentarioRitmos": "NEG, POS e final forte: tempo do A2 + 20\" a 30\" de descanso nos 50 e 100 m (nas outras distâncias, a tabela de descanso).",
-    "_comentarioEstilos": "Os tempos (tabela) são do crawl (teste de 400 m). Nos estilos o descanso é o mesmo e só o tempo de nado é maior: tempo do crawl x 'fatorDoEstilo'. Calibrado com a experiência do treinador (avançado): 100 de estilo misturado a cada 2'00\" contra 1'30\" no crawl, 200 a cada 4'00\" contra 3'10\" a 3'20\" = nado uns 35% maior. O treinador usa +35% para todos os estilos.",
-    "fatorDoEstilo": { "crawl": 1, "costas": 1.35, "borboleta": 1.35, "medley": 1.35, "peito": 1.35 },
+    "_comentarioEstilos": "Os tempos (tabela) são do crawl (teste de 400 m). Nos estilos o descanso é o mesmo e só o tempo de nado é maior: tempo do crawl x 'fatorDoEstilo'. Calibrado com a experiência do treinador (avançado): 100 de estilo misturado a cada 2'00\" contra 1'30\" no crawl, 200 a cada 4'00\" contra 3'10\" a 3'20\" = nado uns 35% maior. O treinador usava +35%; desde 2026-11-30, +30% para os estilos sem teste próprio (com teste do estilo: ritmos.fatorDoEstiloPeloTeste).",
+    "fatorDoEstilo": { "crawl": 1, "costas": 1.3, "borboleta": 1.3, "medley": 1.3, "peito": 1.3 },
     "negPosFinalForte": { "ateMetros": 100, "descanso": [20, 30] },
     "_comentarioVelocidade": "Velocidade: avançado nos 25 m sai a cada 30\" (25\" na Realização); nos outros casos o tempo forte (melhor estimado pela tabela de percentuais) + 20\" a 30\" de descanso. Sem tempo: 'c/20\" a 30\" de descanso'. Nunca 1/1. O estilo da velocidade é sorteado entre os que o atleta nada (crawl com o dobro de chance).",
     "velocidade": { "avancado": { "25": 30 }, "descanso": [20, 30], "pesoDoCrawl": 2 }
