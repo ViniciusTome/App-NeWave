@@ -151,3 +151,57 @@
 .readaptacao {
     margin: -4px 0 14px;
 }
+
+/* Trocar a meta da prova alvo */
+.goalLink {
+    align-self: flex-start;
+    margin: -6px 0 14px;
+    background: none;
+    border: none;
+    padding: 0;
+    color: #7fd1ff;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.goalEditor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.goalRow {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.goalField {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #ffffff;
+    font-size: 14px;
+}
+
+.goalField input {
+    width: 72px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #7fd1ff;
+    background: rgba(255, 255, 255, 0.95);
+    color: #0b2f57;
+    font-size: 15px;
+}
+
+.goalSave {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #7fd1ff;
+    background: #7fd1ff;
+    color: #0b2f57;
+    font-weight: 700;
+    cursor: pointer;
+}

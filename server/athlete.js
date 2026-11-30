@@ -4,7 +4,7 @@
 import { HttpError, readJson, sendJson } from './http.js'
 import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
 import { degrauInicial, estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
-import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProvas } from './especifico/index.js'
+import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProva, validarProvas } from './especifico/index.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -555,6 +555,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const setPriority = db.prepare('UPDATE competitions SET priority = ? WHERE id = ? AND user_id = ?')
+  const setCompetitionGoal = db.prepare('UPDATE competitions SET goal_hundredths = ?, events = ? WHERE id = ? AND user_id = ?')
   // Só uma prova é a principal (A): a prova alvo. As outras que eram A viram importantes (B).
   const demoteOtherTargets = db.prepare(`UPDATE competitions SET priority = 'B' WHERE user_id = ? AND priority = 'A' AND id IS NOT ?`)
   const deleteCompetition = db.prepare('DELETE FROM competitions WHERE id = ? AND user_id = ?')
@@ -945,6 +946,35 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (f) fatores[estilo] = f
     }
     return fatores
+  }
+
+  // Viabilidade da meta (DEC-L15 L15.10 item 3): melhora necessária por semana = (tempo atual na prova
+  // − meta) ÷ tempo atual ÷ semanas até a prova. Até 0,25% compatível; até 0,5% desafiadora; acima,
+  // pouco compatível (o app recomenda rever; a decisão é do atleta). Tempo atual: o teste do estilo na
+  // distância (ou estimado pelo mais próximo, DEC-L32); sem teste do estilo, o do crawl x o fator do estilo
+  function viabilidadeDaMeta(userId, competition, today) {
+    const cfg = rules?.viabilidadeDaMeta
+    const prova = competition?.events?.[0] ?? (competition?.distance ? { distance: competition.distance, stroke: competition.stroke, goalHundredths: competition.goalHundredths } : null)
+    if (!cfg || !prova?.goalHundredths || ![50, 100, 200, 400].includes(prova.distance)) return null
+    const nivel = profileResponse(userId).level?.level
+    const por = temposPorEstilo(userId)
+    const atualDe = (estilo) => {
+      const tempos = por[estilo] ?? {}
+      for (const d of [prova.distance, 200, 100, 400, 50]) {
+        if (!tempos[d]) continue
+        const t = estimarDistancia(rules, nivel, d, tempos[d].hundredths / 100, prova.distance)
+        if (t) return t
+      }
+      return null
+    }
+    const estilo = prova.stroke ?? 'crawl'
+    const atual = atualDe(estilo) ?? (estilo !== 'crawl' && atualDe('crawl') ? atualDe('crawl') * (rules.saidas?.fatorDoEstilo?.[estilo] ?? 1.3) : null)
+    if (!atual) return null
+    const meta = prova.goalHundredths / 100
+    const semanas = Math.max(1, diasEntre(today, competition.date) / 7)
+    const porSemana = Math.max(0, (atual - meta) / atual / semanas) * 100
+    const classe = porSemana <= cfg.compativelAte ? 'compativel' : porSemana <= cfg.desafiadoraAte ? 'desafiadora' : 'pouco_compativel'
+    return { classe, melhoraPorSemana: Math.round(porSemana * 100) / 100, tempoAtual: Math.round(atual * 100) }
   }
 
   function acumulacaoJaFeita(preparationId) {
@@ -1403,6 +1433,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       especifico,
       createdAt: row.created_at,
       replanFrom: row.replan_from ?? null,
+      // A meta da prova alvo é compatível, desafiadora ou pouco compatível? (DEC-L15 L15.4 e L15.10)
+      viabilidade: row.goal === 'competir' && competition && competition.date >= today ? viabilidadeDaMeta(userId, competition, today) : null,
       // Condicionamento: o bloco de 8 semanas terminou (DEC-L18 item 3): nada novo até o atleta confirmar
       blocoConcluido: row.goal === 'condicionamento' && countOfPreparation.get(row.id).total > 0 &&
         countUpcomingGenerated.get(userId, today).total === 0,
@@ -1511,6 +1543,32 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (competition.priority === 'A') throw new HttpError(409, IS_TARGET)
       setPriority.run(priority, competition.id, user.id)
       sendJson(res, 200, { competition: publicCompetition(findCompetition.get(competition.id, user.id)) })
+    },
+
+    // PATCH /api/competitions/:id/goal { goalHundredths } -> troca a meta da prova principal da competição.
+    // Na prova alvo do Específico, os treinos que faltam são remontados com o ritmo de prova novo
+    async updateCompetitionGoal(req, res, { id }) {
+      const user = requireUser(req)
+      const body = await readJson(req)
+      const competition = findCompetition.get(parseId(id), user.id)
+      if (!competition) throw new HttpError(404, 'Competição não encontrada.')
+      const [principal, ...outras] = parseEvents(competition)
+      if (!principal) throw new HttpError(409, 'Essa competição não tem prova cadastrada.')
+      const goalHundredths = body.goalHundredths === null ? null : Number(body.goalHundredths)
+      const { erro } = validarProva({ modality: competition.modality, distance: principal.distance, stroke: principal.stroke, goalHundredths })
+      if (erro) throw new HttpError(400, erro)
+      const events = [{ ...principal, goalHundredths }, ...outras]
+      setCompetitionGoal.run(goalHundredths, JSON.stringify(events), competition.id, user.id)
+      const today = readToday(req)
+      let treinosRefeitos = 0
+      const atual = preparationResponse(user.id, today)
+      if (atual?.active && atual.competition?.id === competition.id) {
+        logChange(user.id, today, 'Meta da prova alterada', goalHundredths ? 'o ritmo de prova (RP) segue a meta nova' : 'prova sem meta')
+        if (atual.model === 'especifico' && countUpcomingGenerated.get(user.id, today).total > 0) {
+          treinosRefeitos = buildPeriodization(user.id, today, 'Meta da prova alterada').trainings.length
+        }
+      }
+      sendJson(res, 200, { competition: publicCompetition(findCompetition.get(competition.id, user.id)), treinosRefeitos })
     },
 
     // DELETE /api/competitions/:id (a prova alvo não sai do calendário por aqui)

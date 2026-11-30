@@ -306,6 +306,7 @@
     "parteDaAula": 0.4,
     "ritmo": 1.15
   },
+  "viabilidadeDaMeta": { "_comentario": "DEC-L15 L15.10 item 3 (1ª versão): melhora necessária por semana (%) até a prova. Até 'compativelAte' compatível; até 'desafiadoraAte' desafiadora; acima, pouco compatível (o app recomenda rever a meta; a decisão é do atleta). Números estimados, a revisar.", "compativelAte": 0.25, "desafiadoraAte": 0.5 },
   "ritmos": {
     "_comentario": "DEC-L32 + DEC-L25. Estimativa entre distâncias pelo teste mais próximo (avançado/elite × iniciante e intermediário): subir = tempo × 2 + a diferença da distância de destino; descer = (tempo − a diferença da distância de origem) ÷ 2; do 400 não se estima para baixo. Degraus (A1/A2/A3 em % do melhor tempo): 0 piso, 1 início do iniciante, 2 início do intermediário e do avançado, 3 teto. Estilos com teste próprio: o A1 do estilo pela tabela de degraus (o 400 de medley pelo 400 ÷ 4) sobre o A1 do crawl na mesma distância vira o fator do estilo (limitado a 'limitesDoFator'); sem teste do estilo, 'saidas.fatorDoEstilo' (crawl +30%).",
     "estimativa": { "avancado": { "100": 5, "200": 10, "400": 20 }, "outros": { "100": 10, "200": 20, "400": 40 } },
