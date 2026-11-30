@@ -1073,6 +1073,8 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 > **Atualização 2026-11-30:** tema Específico/RP (`forward/especifico-rp.md`): DV-01 a DV-05 e DV-30 resolvidas; DV-31 em parte; DV-06 em aberto (auditoria das séries, pendência obrigatória).
 >
 > **Atualização 2026-11-30:** tema Conta e segurança: DV-18 a DV-23, DV-26 e DV-28 resolvidas (o que depende da publicação está em `docs/PENDENCIAS.md`).
+>
+> **Atualização 2026-11-30:** tema Admin: DV-27 resolvida (PR #72).
 
 | ID | Decisão | Código atual | Evidência |
 |---|---|---|---|
@@ -1101,7 +1103,7 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 | DV-24 | DEC-L41 (treino com a preparação; situação ativa/encerrada/substituída) | Treinos ligados à preparação só pelas datas; preparação atual = maior `id`; sem coluna de situação | Achados D-03, D-04; ADR-007 · **Resolvida em 2026-11-30** (PR #55, tema Competições) |
 | DV-25 | DEC-L43 (travas no banco) | Nenhum CHECK nem unicidade: aceita duas provas A, `completed_at` e `missed_at` juntos, dois treinos no mesmo dia e valores fora das opções (só `athlete.js → OPTIONS` confere) | `server/db.js`; `server/athlete.js:13-24`; achados D-01, D-02, D-12, D-13 · **Resolvida em 2026-11-30** (PR #56, tema Competições; sem a trava de um treino por dia, para a futura dobra) |
 | DV-26 | DEC-L44 (migração antiga sai; produção limpa) | Migração de `completed_at` marca todo treino antigo como concluído e roda a cada início do servidor | `server/db.js` (migrações); achado D-08 · **Resolvida em 2026-11-30** (PR #70) |
-| DV-27 | DEC-L45 (papel de administrador e painel) | Único papel: atleta; sem campo de papel, rotas nem painel de administrador | `permissions.md`; `server/app.js` |
+| DV-27 | DEC-L45 (papel de administrador e painel) | Único papel: atleta; sem campo de papel, rotas nem painel de administrador | `permissions.md`; `server/app.js` · **Resolvida em 2026-11-30** (PR #72, tema Admin; edição de séries pela tela fica para depois) |
 | DV-28 | DEC-L46 (`seed` travado em produção; `stress` com as regras novas) | `seed` grava em qualquer banco apontado, sem trava; `stress` confere regras antigas (DEC-C23/L02, L-05/L-15, DEC-L26) | `server/seed.js:14-16`; `scripts/stress.mjs:363-410, 463-492`; achado AR-06 · **Resolvida em 2026-11-30** (PR #70; o stress acompanha cada tema) |
 | DV-29 | DEC-L04 (subníveis, tempo 0–8 pelo melhor teste e estilo, requisitos, parada desce um subnível, piscina) | 3 níveis; `time400Points` 0–4 só para 400 m; travas "até 100 m = iniciante" e "até 400 m = no máx. intermediário"; parada desce um nível; recém-intermediário = razão < 0,525; sem conversão de piscina | `server/athlete.js:36-83`; achado A-04 |
 | DV-30 | DEC-L05 (40/50/10; RP na Transição só 50/100 m; fatores 15/10/8/6/4×; folga 25%; prova mais longa) | `especifico/regras.json`: Transição A3 0,5 / A2 0,4 / A1 0,1, com RP em qualquer prova; `limiteDaProva` 15× até 100 m e 10× nas outras; sem folga nem regra de duas provas | `server/especifico/regras.json:9, 51-52`; achado E-09 · **Resolvida em 2026-11-30** (PR #62; folga de 25% com a "bagagem") |
