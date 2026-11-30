@@ -296,9 +296,16 @@
     "parteDaAula": 0.4,
     "ritmo": 1.15
   },
+  "divisao": {
+    "_comentario": "DEC-L01 + DEC-C83: os pesos dividem os METROS do treino (tempo de nado ÷ ritmo médio do aluno com descansos). Ritmo médio: os últimos treinos concluídos (metros ÷ tempo); sem histórico, o ritmo do teste de 400 m + 55% (medido nos treinos que o app monta: descansos, perna, solto e outros estilos). Múltiplos de 50 m; a sobra ou a falta (e a parte que o treino não tem) fica com a principal.",
+    "pesos": { "aquecimento": 10, "velocidade": 10, "solto": 5, "principal": 60, "perna": 10, "soltura": 5 },
+    "multiplo": 50,
+    "descansoSemHistorico": 0.55,
+    "treinosParaORitmo": 5
+  },
   "tempoMorto": {
-    "_comentario": "Regra do treinador: entre uma parte e outra do treino (terminar a velocidade e começar o solto, terminar o solto e começar a série principal...) o atleta leva de 30 segundos a 1'30\". O app conta o meio (1 minuto) a cada troca: sai do tempo das séries e entra no tempo total do treino. A pausa de hidratação já é parada, não conta troca.",
-    "segundosPorTroca": 60
+    "_comentario": "Regra do treinador: entre uma parte e outra do treino (terminar a velocidade e começar o solto, terminar o solto e começar a série principal...) o atleta leva de 30 segundos a 1'30\". O app conta 1'30\" a cada troca (DEC-L01 + DEC-C83): sai do tempo de nado e entra no tempo total do treino. A pausa de hidratação já é parada, não conta troca.",
+    "segundosPorTroca": 90
   },
   "avisoComMaterial": {
     "_comentario": "Iniciante com pé de pato ou palmar: chega bem antes da saída. O aviso diz quanto descansar, pela distância da repetição (A1, A2 e A3; com material eles nadam mais forte que o A3). Chave = até essa distância.",
