@@ -11,7 +11,8 @@ const nomeDa = (p) => (p.competition ? p.competition.name : goalLabel(p.goal))
 
 // Periodizações anteriores: a lista (prova ou objetivo, datas, treinos feitos e nota média) e,
 // tocando numa, a periodização inteira como na página Treinos (fases e os cartões dos treinos)
-export const PastPeriodizations = () => {
+// O bloco todo (wrapper e título vêm de quem chama) só aparece quando já existe uma anterior
+export const PastPeriodizations = ({ className, children }) => {
     const [lista, setLista] = useState(null)
     const [erro, setErro] = useState('')
     const [aberta, setAberta] = useState(null) // { prep, trainings }
@@ -35,16 +36,16 @@ export const PastPeriodizations = () => {
         }
     }
 
-    if (erro) return <p className={styles.message} role='alert'>{erro}</p>
-    if (!lista) return <p className={styles.message}>Carregando...</p>
-    if (lista.length === 0) return <p className={styles.message}>Quando você terminar uma periodização, ela fica guardada aqui.</p>
+    if (erro || !lista || lista.length === 0) return null
 
     const treinos = aberta?.trainings ?? []
     const primeiraFase = treinos.find((t) => t.periodizacao?.fase)?.periodizacao.fase ?? null
     const faseEscolhida = fase ?? primeiraFase
 
     return (
-        <div className={styles.container}>
+        <div className={`${className ?? ''} ${styles.bloco}`}>
+            {children}
+            <div className={styles.container}>
             <ul className={styles.lista}>
                 {lista.map((p) => (
                     <li key={p.id}>
@@ -66,6 +67,7 @@ export const PastPeriodizations = () => {
                     </div>
                 ))}
             </Modal>
+            </div>
         </div>
     )
 }

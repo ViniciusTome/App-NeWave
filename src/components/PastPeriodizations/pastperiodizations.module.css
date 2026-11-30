@@ -3,10 +3,9 @@
     color: #ffffff;
 }
 
-.message {
-    color: #bfe9ff;
-    font-size: 14px;
-    padding: 0 14px 14px;
+/* Só a altura da lista (sem o mínimo dos outros blocos da página) */
+.bloco.bloco {
+    min-height: 0;
 }
 
 .lista {

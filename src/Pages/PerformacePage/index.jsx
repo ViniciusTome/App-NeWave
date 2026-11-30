@@ -137,10 +137,9 @@ export const PerformancePage = () => {
                 <div className={styles.EvolutionTimes}>
                     <EvolutionOfTheTimes/>
                 </div>
-                <div className={styles.TestAndTimes}>
+                <PastPeriodizations className={styles.TestAndTimes}>
                     <h2 className={styles.SectionName}>Periodizações anteriores</h2>
-                    <PastPeriodizations />
-                </div>
+                </PastPeriodizations>
             </div>
             
         </div>
