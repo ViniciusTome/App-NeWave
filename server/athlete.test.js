@@ -1462,3 +1462,27 @@ test('fim do bloco (DEC-L18): condicionamento avisa e espera; saúde gera o pró
   assert.ok(db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND date >= ?').get(user.id, daysFromToday(0)).n > 0)
   db.close()
 })
+
+test('prova adiada ou antecipada (DEC-C02, C03): o feito fica e o resto é remontado de hoje até a nova data', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  await api(`/api/preparations?today=${daysFromToday(-28)}`, { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, name: 'Primeira', date: daysFromToday(70) } } })
+  db.prepare('UPDATE preparations SET created_at = ? WHERE user_id = ?').run(`${daysFromToday(-28)}T10:00:00Z`, user.id)
+  await api(`/api/trainings/generate?today=${daysFromToday(-28)}`, { method: 'POST', cookie })
+  db.prepare("UPDATE trainings SET completed_at = '2026-01-01T00:00:00Z', difficulty = 5 WHERE user_id = ? AND date < ?").run(user.id, daysFromToday(0))
+  const feitos = db.prepare('SELECT id FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL').all(user.id).length
+  // Antecipada: nova prova daqui a 5 semanas, continuando a preparação
+  const r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', continuar: true, competition: { ...sampleCompetition, name: 'Antecipada', date: daysFromToday(35) } } })
+  assert.equal(r.status, 201)
+  assert.equal(db.prepare('SELECT replan_from FROM preparations WHERE user_id = ? ORDER BY id DESC').get(user.id).replan_from, daysFromToday(0))
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  assert.equal(db.prepare('SELECT id FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL').all(user.id).length, feitos, 'o feito fica')
+  const futuros = db.prepare('SELECT date, plan FROM trainings WHERE user_id = ? AND date >= ? ORDER BY date').all(user.id, daysFromToday(0)).map((t) => ({ date: t.date, ...JSON.parse(t.plan) }))
+  assert.ok(futuros.length > 0 && futuros.at(-1).date <= daysFromToday(35))
+  assert.equal(futuros.at(-1).fase, 'realizacao')
+  db.close()
+})

@@ -206,6 +206,8 @@ export function openDatabase(path) {
   // Subnível do atleta quando a preparação começou (histórico do nível: o Intermediário 1
   // recém-promovido, DEC-L20 L20.8 item 3)
   if (!preparationColumns.includes('subnivel')) db.exec('ALTER TABLE preparations ADD COLUMN subnivel TEXT')
+  // Prova adiada ou antecipada (DEC-C02, C03): o dia em que a periodização foi remontada para a nova data
+  if (!preparationColumns.includes('replan_from')) db.exec('ALTER TABLE preparations ADD COLUMN replan_from TEXT')
   // Situação da preparação (DEC-L41 item 2): ativa, encerrada (a prova passou) ou substituída ("Iniciar
   // nova preparação"). Só uma ativa por usuário (DEC-L41 item 3, travado no banco: DEC-L43)
   if (!preparationColumns.includes('status')) {

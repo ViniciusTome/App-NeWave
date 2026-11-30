@@ -45,8 +45,8 @@
 | 1 | Situação da preparação (R1) | não (base de dados) · feita (PR #55) |
 | 2 | Travas no banco (R2), sem a de um treino por dia | não · feita (PR #56) |
 | 3 | Competir sem data (R3) e depois da prova (R4) | treino e tela · feita (PR #57) |
-| 4 | Fim do bloco por objetivo (R5) | treino e tela · feita (PR aguardando teste do usuário; a avaliação por bloco, L18.6, fica para depois) |
-| 5 | Prova adiada ou antecipada (R6) | treino |
+| 4 | Fim do bloco por objetivo (R5) | treino e tela · feita (PR #58; a avaliação por bloco, L18.6, fica para depois) |
+| 5 | Prova adiada ou antecipada (R6) | treino · feita (PR aguardando teste do usuário) |
 | 6 | Fechamento | — |
 
 ## Perguntas ao usuário
