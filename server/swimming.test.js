@@ -145,8 +145,15 @@ test('cada usuário só vê os próprios testes', async () => {
   assert.ok(anaTests.every((t) => t.distance !== 200))
 })
 
+test('só aceita testes de 50, 100, 200 e 400 m (DEC-L32)', async () => {
+  for (const distance of [25, 800, 1500]) {
+    const r = await addTest(ana, { distance, timeHundredths: 70000, date: '2025-10-02' })
+    assert.equal(r.status, 400, String(distance))
+  }
+})
+
 test('apaga o próprio teste', async () => {
-  const created = await addTest(ana, { distance: 800, timeHundredths: 70000, date: '2025-10-02' })
+  const created = await addTest(ana, { distance: 100, timeHundredths: 7000, date: '2025-10-02' })
   const id = created.body.test.id
 
   const del = await api(`/api/tests/${id}`, { method: 'DELETE', cookie: ana })

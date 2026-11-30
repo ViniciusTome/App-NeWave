@@ -40,7 +40,7 @@
 
 | Etapa | Conteúdo | DV |
 |---|---|---|
-| 1 | Registro só com 50/100/200/400 (R1) | DV-59 (parte) |
+| 1 | Registro só com 50/100/200/400 (R1) | DV-59 (parte) · feita (PR aguardando teste do usuário) |
 | 2 | Estimativa entre distâncias (R3) e ritmos pela tabela de percentuais com o degrau inicial (R2) | DV-59, DV-16 |
 | 3 | AC pela distância (R4) | DV-17 |
 | 4 | Mudança de degrau (R5) e discrepância do teste (R6) | DV-16, DV-60 |

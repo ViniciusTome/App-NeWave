@@ -4,7 +4,8 @@ import { todayIso } from '../../../utils/format'
 import { TEST_STROKES } from '../../../utils/athlete'
 import styles from './evolutionofthetimes.module.css'
 
-const DISTANCES = [25, 50, 100, 200, 400, 800, 1500]
+// Só 50, 100, 200 e 400 m (DEC-L32)
+const DISTANCES = [50, 100, 200, 400]
 // (estilo e piscina do teste entram no cálculo do nível; os tempos de treino vêm do 400 m de crawl)
 
 // Formulário de "Registrar teste", mostrado dentro da janela flutuante.

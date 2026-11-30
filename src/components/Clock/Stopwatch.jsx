@@ -7,7 +7,8 @@ import { Numeros } from './Numeros'
 import { createPortal } from 'react-dom'
 import styles from './clock.module.css'
 
-const DISTANCIAS = [50, 100, 200, 400, 800, 1500]
+// Só as distâncias de teste (DEC-L32)
+const DISTANCIAS = [50, 100, 200, 400]
 
 // Cronômetro do teste, em tela cheia: Iniciar/Parar, Parcial, Zerar e "Salvar como teste"
 // (registra o tempo direto no app, como o "+ Teste"). `onSaved(test, testePlanejado)`.
