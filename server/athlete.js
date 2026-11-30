@@ -90,7 +90,8 @@ const SUBNIVEIS_A_DESCER = { '6m_1a': 1, mais_6m: 1, '1_2a': 2, mais_2a: 2 }
 // 400 m informado (`time400`). `provaAlvo` = distância da prova alvo (velocista: 50 ou 100 m).
 export const breakStartsReadaptation = (recentBreak) => READAPTACAO.includes(recentBreak)
 
-export function computeLevel(profile, time400, { tests = [], provaAlvo = null } = {}) {
+export function computeLevel(profile, time400, opcoes = {}) {
+  const { tests = [], provaAlvo = null } = opcoes
   const tempos = [...tests]
   if (time400 && !tempos.some((t) => t.distance === 400 && (t.stroke ?? 'crawl') === 'crawl' && t.hundredths === time400.hundredths)) {
     tempos.push({ distance: 400, stroke: 'crawl', hundredths: time400.hundredths, poolLength: null })
@@ -130,7 +131,8 @@ export function computeLevel(profile, time400, { tests = [], provaAlvo = null } 
   // subnível abaixo; mais de 1 ano, dois abaixo (piso no Iniciante 1; o Elite desce a partir do Avançado 2)
   const returning = READAPTACAO.includes(profile.recentBreak)
   const antesDaParada = SUBLEVELS[i]
-  const desce = SUBNIVEIS_A_DESCER[profile.recentBreak] ?? 0
+  // (o que ele já recuperou pelos treinos, quem já tinha o nível antes da parada: `recuperados`)
+  const desce = Math.max(0, (SUBNIVEIS_A_DESCER[profile.recentBreak] ?? 0) - (opcoes.recuperados ?? 0))
   if (desce) i = Math.max(0, Math.min(i, idx('avancado2')) - desce)
   const subnivel = SUBLEVELS[i]
   const level = levelOfSublevel(subnivel)
@@ -469,6 +471,32 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     }
     return data
   }
+  // Volta ao subnível de antes da parada pelos treinos (pedido do usuário, 2026-11-30; DEC-L21 item 4):
+  // quem caiu por parada já tinha o nível. A cada período bom desde a volta (sem nota pesada e sem
+  // falta) sobe 1 subnível, até o de antes; período com todas as notas fáceis (desempenho muito acima)
+  // sobe 2. Período: 1 semana com 4x ou mais por semana; 2 semanas com 3x; 3 semanas com 1 ou 2x.
+  const doneOrMissedSince = db.prepare(`
+    SELECT date, difficulty, missed_at, completed_at FROM trainings
+    WHERE user_id = ? AND date >= ? AND date < ? AND (completed_at IS NOT NULL OR missed_at IS NOT NULL) ORDER BY date, id
+  `)
+  function recuperadosDe(userId, profile, row, today) {
+    const cfg = rules?.ritmos?.voltaAoNivel
+    if (!cfg || !row?.recent_break_date || !SUBNIVEIS_A_DESCER[profile.recentBreak]) return 0
+    const porSemana = profile.trainingDays?.length ?? 0
+    const dias = porSemana >= 4 ? cfg.diasCom4xOuMais : porSemana === 3 ? cfg.diasCom3x : cfg.diasCom1a2x
+    const nivel = levelOfSublevel(computeLevel(profile, null, {}).subnivel)
+    const pesado = pesadoDo(nivel)
+    let recuperados = 0
+    for (let inicio = row.recent_break_date; maisDias(inicio, dias) <= today; inicio = maisDias(inicio, dias)) {
+      const treinos = doneOrMissedSince.all(userId, inicio, maisDias(inicio, dias))
+      const notas = treinos.filter((t) => t.completed_at && Number.isInteger(t.difficulty)).map((t) => t.difficulty)
+      const bom = notas.length > 0 && !treinos.some((t) => t.missed_at && !t.completed_at) && notas.every((n) => n < pesado)
+      if (!bom) continue
+      recuperados += notas.length >= 2 && notas.every((n) => n <= (rules.feedback?.facilAteNota ?? 3)) ? 2 : 1
+    }
+    return recuperados
+  }
+
   function degrauAtualDe(userId, nivel) {
     const cfg = rules?.ritmos?.mudancaDeDegrau ?? {}
     const readaptacao = readaptationState(userId)
@@ -704,7 +732,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const row = findProfile.get(userId)
     const profile = row ? publicProfile(row) : null
     const time400 = time400Of(userId, profile)
-    const calculado = profile ? computeLevel(profile, time400, { tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
+    const recuperados = profile ? recuperadosDe(userId, profile, readaptationRow.get(userId), new Date().toISOString().slice(0, 10)) : 0
+    const calculado = profile ? computeLevel(profile, time400, { recuperados, tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
     // Em readaptação: pela anamnese ou pelas faltas, até o app ver que terminou (DEC-L21). O
     // subnível perdido na parada não volta sozinho (volta por teste).
     // Sem o 400 m: o estimado pelo 200, 100 ou 50 m de crawl (DEC-L32 item 2) para os ritmos (o nível

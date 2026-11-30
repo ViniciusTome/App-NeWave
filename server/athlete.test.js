@@ -1386,3 +1386,32 @@ test('degrau (DEC-L25) e teste fora do esperado (DEC-L32 item 4)', async () => {
   assert.equal((await api('/api/athlete-profile', { cookie })).body.degrau, inicial)
   db.close()
 })
+
+test('volta ao subnível de antes da parada pelos treinos (1 período bom = +1; todas as notas fáceis = +2)', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['tests', 'trainings', 'preparations']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = NULL, readaptation_end_date = NULL, test_alert = NULL WHERE user_id = ?').run(user.id)
+  // Parado de 1 a 2 anos: desce 2 subníveis; 3x por semana: período de 2 semanas
+  await saveProfile(cookie, { ...sampleProfile, recentBreak: '1_2a', reported400Hundredths: 36000 })
+  db.prepare('UPDATE athlete_profiles SET recent_break_date = ? WHERE user_id = ?').run(daysFromToday(-29), user.id)
+  const sub = async () => (await api('/api/athlete-profile', { cookie })).body.level.subnivel
+  const { SUBLEVELS } = await import('./athlete.js')
+  const caiu = await sub()
+  await api(`/api/preparations?today=${daysFromToday(-29)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
+  await api(`/api/trainings/generate?today=${daysFromToday(-29)}`, { method: 'POST', cookie })
+  const nota = db.prepare("UPDATE trainings SET completed_at = '2026-01-01T00:00:00Z', difficulty = ? WHERE id = ?")
+  const entre = (a, b) => db.prepare('SELECT id FROM trainings WHERE user_id = ? AND date >= ? AND date < ? ORDER BY date').all(user.id, daysFromToday(a), daysFromToday(b))
+  // 1º período (2 semanas) bom, com notas normais: sobe 1
+  for (const { id } of entre(-29, -15)) nota.run(6, id)
+  assert.equal(SUBLEVELS.indexOf(await sub()), SUBLEVELS.indexOf(caiu) + 1)
+  // 2º período com uma nota pesada: não sobe
+  for (const { id } of entre(-15, -1)) nota.run(9, id)
+  assert.equal(SUBLEVELS.indexOf(await sub()), SUBLEVELS.indexOf(caiu) + 1)
+  // Todas fáceis no 2º período (desempenho muito acima): sobe 2, até o de antes (limite)
+  for (const { id } of entre(-15, -1)) nota.run(3, id)
+  assert.equal(SUBLEVELS.indexOf(await sub()), SUBLEVELS.indexOf(caiu) + 2)
+  db.close()
+})

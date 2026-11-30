@@ -310,6 +310,7 @@
     "degrauInicial": { "iniciante": 1, "padrao": 2 },
     "limitesDoFator": [1, 2],
     "mudancaDeDegrau": { "_comentario": "DEC-L25 item 6 (respostas do usuário, 2026-11-30): um degrau por vez; sobe com 4 treinos seguidos com nota até 6; desce com 3 seguidos pesados; volta ao inicial a cada teste novo.", "subirComNotaAte": 6, "subirComTreinos": 4, "descerComTreinos": 3 },
+    "voltaAoNivel": { "_comentario": "Quem caiu de subnível por parada (DEC-L21 item 1) volta pelos treinos (pedido do usuário, 2026-11-30): a cada período bom desde a volta (sem nota pesada e sem falta) sobe 1 subnível, até o de antes; com todas as notas fáceis (até 3, 2 treinos ou mais), sobe 2. O teste continua valendo a qualquer hora.", "diasCom4xOuMais": 7, "diasCom3x": 14, "diasCom1a2x": 21 },
     "discrepancia": { "_comentario": "DEC-L32 item 4 (respostas do usuário, 2026-11-30): teste de crawl mais lento que o esperado (estimado pelo teste anterior) além do limite (competição 3,3%; os outros 5%) só pesa se as notas já vinham pesadas (2 dos últimos 4 treinos): a carga cai 5% e mais 5% a cada treino pesado, até a nota voltar ao normal. Um teste sozinho não muda nada.", "competicao": 0.033, "outros": 0.05, "ultimosTreinos": 4, "pesadosNecessarios": 2, "passo": 0.05 }
   },
   "divisao": {
