@@ -474,14 +474,14 @@ function confereEspecifico(i) {
     const treinos = generateTrainings({ rules, library, athlete, today: HOJE, random, periodizacao: { inicio: HOJE, fim, provas: [], semProva: false, testeNaTransicao: Boolean(athlete.time400) } })
     const quem = `${base.nome} (${level}, ${distancia} m ${estilo}, ${modalidade}, ${athlete.sessionMinutes} min)`
     const limite = limiteDaProva(especifico.regras, distancia)
-    // Transição: 50% dos treinos em A3, 40% em A2 e 10% em A1; nunca dois mais leves seguidos
+    // Transição: 40% dos treinos em A3, 50% em A2 e 10% em A1; nunca dois A3 seguidos (DEC-L05)
     const naTransicao = treinos.filter((t) => t.plano.fase === 'transicao' && t.partes.some((p) => p.especifico)).map((t) => t.partes.find((p) => p.especifico).intensidades.valores[0])
     if (naTransicao.length >= 5) {
         const parte = (i) => naTransicao.filter((x) => x === i).length / naTransicao.length
         const perto = (i, alvo) => Math.abs(parte(i) * naTransicao.length - alvo * naTransicao.length) < 1
-        confere('Específico na Transição: 50% A3, 40% A2 e 10% A1 (diferença de menos de 1 treino), nunca dois mais leves seguidos',
-            perto('A3', 0.5) && perto('A2', 0.4) && perto('A1', 0.1) &&
-            naTransicao.every((x, i) => x === 'A3' || i === 0 || naTransicao[i - 1] === 'A3'), () => `${base.nome}: ${naTransicao.join(' ')}`)
+        confere('Específico na Transição: 40% A3, 50% A2 e 10% A1 (diferença de menos de 1 treino), nunca dois A3 seguidos',
+            perto('A3', 0.4) && perto('A2', 0.5) && perto('A1', 0.1) &&
+            naTransicao.every((x, i) => x !== 'A3' || i === 0 || naTransicao[i - 1] !== 'A3'), () => `${base.nome}: ${naTransicao.join(' ')}`)
     }
     for (const t of treinos) {
         const esp = t.partes.filter((p) => p.especifico)
@@ -491,7 +491,7 @@ function confereEspecifico(i) {
         confere('Específico: uma série principal, a da prova', esp.length === 1 && t.partes.filter((p) => p.parte === 'principal').length === 1, () => `${quem}: ${t.date}`)
         if (esp.length !== 1) continue
         const metrosDaProva = t.partes.filter((p) => !p.foraDoLimite).reduce((m, p) => m + p.metros, 0)
-        confere('Específico: treino inteiro até 15x (50 e 100 m) ou 10x a prova (saídas e técnica do tempo que sobra não contam)', metrosDaProva <= limite, () => `${quem}: ${t.date} ${metrosDaProva} m (limite ${limite}) ${t.partes.map((p) => `${p.parte}:${p.metros}`).join(" ")}`)
+        confere('Específico: treino inteiro até o limite da prova (15x, 10x, 8x, 6x, 4x) (saídas e técnica do tempo que sobra não contam)', metrosDaProva <= limite, () => `${quem}: ${t.date} ${metrosDaProva} m (limite ${limite}) ${t.partes.map((p) => `${p.parte}:${p.metros}`).join(" ")}`)
         const linhas = esp[0].texto.split('\n').filter((l) => / x \d+ m/.test(l))
         confere('Específico: no estilo da prova (medley curto: estilo a estilo)', linhas.every((l) => l.includes(`· ${ABREV_ESP[estilo]} ·`) || (estilo === 'medley' && l.includes('BO|CO|PE|CR'))),
             () => `${quem}: ${esp[0].texto}`)

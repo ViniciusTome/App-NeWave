@@ -61,3 +61,4 @@
   - acima de 400 m continua dobrando (800 → 1.600, 1.500 → 3.000); acima de 1.500 m, 1× a prova;
   - provas acima de 400 m (750, 800, 1.500 e mais): descanso fixo da tabela de 800/1.500, qualquer nível;
   - 50 e 100 m: sorteio entre 2× e 3×. Na Realização, a chance de 3× cai conforme a prova chega; o último treino antes da prova é sempre 2×.
+- **Etapa 2 (2026-11-30):** Transição 40/50/10 sem dois A3 seguidos; limite 15/10/8/6/4×, prova mais longa; revezamento 65/35. A folga de 25% espera o critério de "aguenta mais" (em aberto na DEC-L05).

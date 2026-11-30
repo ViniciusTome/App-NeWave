@@ -74,7 +74,7 @@ test('ritmo de prova: a meta dividida igualmente (200 m em 2\'30" = 37"5 a cada 
   assert.equal(tempoText(ritmoDeProva(prova, 50)), '37"5')
   assert.equal(tempoText(ritmoDeProva(prova, 100)), '1\'15"')
   assert.equal(tempoText(28), '28"')
-  assert.deepEqual([limiteDaProva(esp.regras, 50), limiteDaProva(esp.regras, 100), limiteDaProva(esp.regras, 200), limiteDaProva(esp.regras, 1500)], [750, 1500, 2000, 15000])
+  assert.deepEqual([limiteDaProva(esp.regras, 50), limiteDaProva(esp.regras, 100), limiteDaProva(esp.regras, 200), limiteDaProva(esp.regras, 1500)], [750, 1500, 2000, 6000])
 })
 
 test('Específico: Acumulação igual ao Geral; na Transição e na Realização, a série da prova dentro do limite', () => {
@@ -95,9 +95,9 @@ test('Específico: Acumulação igual ao Geral; na Transição e na Realização
           comEspecifico++
           assert.equal(esp.length, 1, onde)
           assert.equal(t.partes.filter((p) => p.parte === 'principal').length, 1, onde)
-          // Limite da prova no treino inteiro (15x nos 50 e 100 m; 10x nas outras)
+          // Limite da prova no treino inteiro (DEC-L05: 15x, 10x, 8x, 6x, 4x)
           const metros = t.partes.filter((p) => !p.foraDoLimite).reduce((m, p) => m + p.metros, 0)
-          assert.ok(metros <= limiteDaProva({ limiteDaProva: { ate100: 15, outras: 10 } }, prova.distancia), `${onde}: ${metros} m`)
+          assert.ok(metros <= limiteDaProva(loadEspecifico().regras, prova.distancia), `${onde}: ${metros} m`)
           // Estilo da prova; RP pela meta; borboleta até 100 m; piscina de 50 sem 25 e 75
           const texto = esp[0].texto
           assert.equal(esp[0].nado, prova.estilo, onde)
@@ -169,14 +169,14 @@ test('ritmo de prova: pouco volume e descanso proporcional ao tiro (200 m: até 
   assert.ok(textos.some((t) => /\((2|3)x\) 4 x 50 m · RP/.test(t)), 'sem 2 ou 3 x 4 x 50 RP')
 })
 
-test('Específico na Transição: 50% dos treinos em A3, 40% em A2 e 10% em A1 (nunca dois mais leves seguidos)', () => {
+test('Específico na Transição: 40% dos treinos em A3, 50% em A2 e 10% em A1 (nunca dois A3 seguidos; DEC-L05)', () => {
   for (const prova of PROVAS) {
     const naTransicao = gerar(prova).filter((t) => t.plano.fase === 'transicao' && t.partes.some((p) => p.especifico))
       .map((t) => t.partes.find((p) => p.especifico).intensidades.valores[0])
     const n = naTransicao.length
     const conta = (i) => naTransicao.filter((x) => x === i).length
-    for (const [i, alvo] of [['A3', 0.5], ['A2', 0.4], ['A1', 0.1]]) assert.ok(Math.abs(conta(i) - alvo * n) < 1, `${prova.distancia} ${i}: ${naTransicao.join(' ')}`)
-    assert.ok(naTransicao.every((x, k) => x === 'A3' || k === 0 || naTransicao[k - 1] === 'A3'), naTransicao.join(' '))
+    for (const [i, alvo] of [['A3', 0.4], ['A2', 0.5], ['A1', 0.1]]) assert.ok(Math.abs(conta(i) - alvo * n) < 1, `${prova.distancia} ${i}: ${naTransicao.join(' ')}`)
+    assert.ok(naTransicao.every((x, k) => x !== 'A3' || k === 0 || naTransicao[k - 1] !== 'A3'), naTransicao.join(' '))
     // A série A1 é toda em A1, no estilo da prova
     for (const t of gerar(prova).filter((x) => x.plano.fase === 'transicao')) {
       const p = t.partes.find((q) => q.especifico)
@@ -264,4 +264,10 @@ test('50 e 100 m: 2x ou 3x em RP; na Realização, menos 3x perto da prova e o �
     acima += ts.filter((t) => emRP(t) > 200).length
   }
   assert.ok(acima > 0, 'o 3x aparece em algum treino')
+})
+
+test('limite do treino pela prova (DEC-L05 item 3): 15x, 10x, 8x, 6x, 4x; duas provas: a mais longa', () => {
+  const { regras } = loadEspecifico()
+  assert.deepEqual([50, 100, 200, 400, 750, 800, 1500, 3000].map((d) => limiteDaProva(regras, d)), [750, 1500, 2000, 3200, 4500, 4800, 6000, 12000])
+  assert.equal(regras.outrasProvas.parte, 0.35)
 })

@@ -129,8 +129,9 @@ export function loadEspecifico() {
 }
 
 // Metragem máxima do treino inteiro: 15x a prova nos 50 e 100 m; 10x nas outras
-export const limiteDaProva = (regras, distancia) =>
-    distancia * (distancia <= 100 ? regras.limiteDaProva.ate100 : regras.limiteDaProva.outras)
+// Limite do treino inteiro (DEC-L05 item 3): 50/100 m 15x · 200 m 10x · 400 m 8x · 750/800 m 6x ·
+// 1.500 m e mais 4x (chave = até essa distância). Duas ou mais provas: vale a mais longa (item 5)
+export const limiteDaProva = (regras, distancia) => distancia * pelaDistancia(regras.limiteDaProva.fatores, distancia)
 
 export const grupoDaProva = (regras, distancia) => (regras.grupos.find((g) => distancia <= g.ate) ?? regras.grupos.at(-1)).grupo
 
@@ -321,9 +322,9 @@ export function textoDaSerie(s, prova, saida = null) {
 }
 
 const INTENSIDADE = { RP: 'A3', max: 'A3', A3: 'A3', A2: 'A2', A1: 'A1' }
-// Intensidade do próximo treino da Transição, pela proporção (ex.: A3 50%, A2 40%, A1 10%):
-// a que está mais atrás da sua parte até agora, sem depender de sorte. Um treino A2 ou A1
-// sempre vem depois de um A3 (nunca dois mais leves seguidos). Sem `estado`, sorteado.
+// Intensidade do próximo treino da Transição, pela proporção (A3 40%, A2 50%, A1 10%, DEC-L05):
+// a que está mais atrás da sua parte até agora, sem depender de sorte; nunca dois A3 seguidos.
+// Sem `estado`, sorteado.
 const INTENSIDADES = ['A3', 'A2', 'A1']
 function intensidadeDoTreino(proporcao, estado, random) {
     if (!estado) {
@@ -338,7 +339,11 @@ function intensidadeDoTreino(proporcao, estado, random) {
     const feitos = INTENSIDADES.reduce((t, i) => t + estado.contagem[i], 0) + 1
     let escolha = INTENSIDADES.reduce((melhor, i) =>
         ((proporcao[i] ?? 0) * feitos - estado.contagem[i] > (proporcao[melhor] ?? 0) * feitos - estado.contagem[melhor] ? i : melhor), 'A3')
-    if (escolha !== 'A3' && estado.anterior && estado.anterior !== 'A3') escolha = 'A3'
+    // Nunca dois A3 seguidos (DEC-L05 item 1): depois de um A3, o mais atrasado entre A2 e A1
+    if (escolha === 'A3' && estado.anterior === 'A3') {
+        escolha = ['A2', 'A1'].reduce((melhor, i) =>
+            ((proporcao[i] ?? 0) * feitos - estado.contagem[i] > (proporcao[melhor] ?? 0) * feitos - estado.contagem[melhor] ? i : melhor), 'A2')
+    }
     estado.contagem[escolha]++
     estado.anterior = escolha
     return escolha
@@ -358,7 +363,8 @@ export function aplicarEspecifico({ esp, partes, athlete, pace, random = Math.ra
     const posicao = partes.findIndex((p) => p.parte === 'principal')
     if (posicao < 0) return partes
 
-    const limite = limiteDaProva(regras, prova.distancia)
+    const maisLonga = Math.max(prova.distancia, ...(athlete.provas ?? []).map((p) => p.distancia ?? 0))
+    const limite = limiteDaProva(regras, maisLonga)
     const tempo = partes.filter((p) => p.parte === 'principal').reduce((s, p) => s + p.minutos * 60, 0)
     // As outras partes, com a posição no treino (para a principal voltar ao mesmo lugar)
     let resto = partes.map((p, i) => ({ ...p, _i: i })).filter((p) => p.parte !== 'principal')
