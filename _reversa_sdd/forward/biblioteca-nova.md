@@ -8,6 +8,7 @@
 - **Para quem** (usuário, 2026-12-01): treinamento e condicionamento, ou saúde e emagrecimento (séries diferentes; o aviso de série igual compara dentro do mesmo grupo).
 - **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
 - **Fases** (usuário, 2026-12-01): Acumulação, Transição e/ou Realização em que a série é usada **com prioridade** (uma ou mais; nenhuma marcada = qualquer fase).
+- **Para provas de** (usuário, 2026-12-01): 50, 100, 200, 400 ou mais (uma ou mais; nenhuma = qualquer). Ex.: séries de velocidade para 50 e 100.
 - **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
 - **Nº de séries** e **intervalo entre as séries** (opcional).
 - **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
@@ -51,7 +52,7 @@
   - Séries sem A1/A2/A3 o treinador marca como aeróbicas (ritmo base A1).
   - **Realização fica só com as dela** (é uma semana só; não compensa gastar um dia com série de outra fase).
   - ⚠️ **Antes de fazer a Etapa 2, perguntar ao usuário** se as séries só de Acumulação que não são aeróbicas entram na Transição (com chance pequena) ou nunca.
-- **Para provas de** (usuário, 2026-12-01; campo a criar na Etapa 2): 50, 100, 200, 400 ou mais, qualquer. Quem compete recebe só as séries da distância da prova-alvo (ou "qualquer"); no **condicionamento (sem competição), todas valem**. Ex.: séries de velocidade para 50 e 100.
+- **Para provas de** (usuário, 2026-12-01; campo já no cadastro): 50, 100, 200, 400 ou mais, qualquer. Quem compete recebe só as séries da distância da prova-alvo (ou "qualquer"); no **condicionamento (sem competição), todas valem**. Ex.: séries de velocidade para 50 e 100.
 - **Material:** o app só tira por segurança (ex.: lesão no ombro → sem palmar; peito com palmar + boia no máximo 25 m); nunca acrescenta.
 
 ## Etapas
