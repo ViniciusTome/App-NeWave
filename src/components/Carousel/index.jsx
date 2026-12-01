@@ -4,6 +4,7 @@ import { Training } from '../Training'
 import { TrainingGlossary } from '../TrainingGlossary'
 import { CompleteTraining } from '../CompleteTraining'
 import { Modal } from '../Modal'
+import { PedidoDeAjuste } from './PedidoDeAjuste'
 import { RescheduleTest } from '../RescheduleTest'
 import { api, notifyTrainingsChanged, TRAININGS_CHANGED } from '../../services/api'
 import { formatDate, todayIso } from '../../utils/format'
@@ -142,6 +143,7 @@ export const Carousel = () => {
                     <>
                         {aberto.partes && <div className={styles.glossarioAberto}><TrainingGlossary training={aberto} /></div>}
                         <Training training={aberto} tabela />
+                        <PedidoDeAjuste training={aberto} onDone={() => setAberto(null)} />
                     </>
                 )}
             </Modal>

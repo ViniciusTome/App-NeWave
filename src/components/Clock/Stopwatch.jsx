@@ -49,7 +49,7 @@ export const Stopwatch = ({ onClose, onSaved, distanciaInicial = 400 }) => {
         setMensagem('')
         try {
             const { test, testePlanejado } = await api('/tests', {
-                method: 'POST', body: { distance: distancia, timeHundredths: centesimos, date: todayIso() },
+                method: 'POST', body: { distance: distancia, timeHundredths: centesimos, date: todayIso(), confirmar: true }, // (medido no cronômetro do app)
             })
             notifyAthleteChanged()
             notifyTrainingsChanged()

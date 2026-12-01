@@ -12,6 +12,7 @@ import styles from './athletesummary.module.css'
 // com o botão para editar as respostas.
 import { GoalEditor } from './GoalEditor'
 import { Simulacao } from './Simulacao'
+import { EstilosDaPreparacao, Prioridades } from './Preferencias'
 
 const VIABILIDADE = {
     compativel: 'Sua meta é compatível com o seu tempo atual',
@@ -108,6 +109,8 @@ export const AthleteSummary = () => {
                     {preparation?.active && preparation.goal === 'competir' && preparation.competition?.events?.length > 0 && (
                         <GoalEditor competition={preparation.competition} onSaved={load} />
                     )}
+                    {preparation?.active && <EstilosDaPreparacao preparation={preparation} onSaved={load} />}
+                    <Prioridades />
                     {preparation?.active && preparation.goal === 'competir' && preparation.competition?.distance && daysUntil(preparation.competition.date, today) > 3 && (
                         <Simulacao preparation={preparation} onSaved={load} />
                     )}

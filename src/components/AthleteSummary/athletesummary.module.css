@@ -216,3 +216,28 @@
     font-weight: 700;
     cursor: pointer;
 }
+
+.estilos {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.estilos li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* (o ChoiceGroup é feito para fundo claro: aqui, no fundo azul, o texto fica branco) */
+.prioridades p {
+    color: #ffffff;
+}
+
+.blocoDeEstilos {
+    margin-bottom: 12px;
+}

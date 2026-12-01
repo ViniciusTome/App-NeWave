@@ -46,3 +46,14 @@
 - **Tentativas do teste (C54):** ao concluir o teste, "Completou?". Incompleto não vale: a 2ª tentativa vai para o próximo treino em até 7 dias; com as duas incompletas, a 3ª e última numa distância menor (400 → 200 → 100 → 50). Só na competição.
 - Configuração: `series/regras.json → microtestes`. Código: `server/microtestes.js`, `generator.js`, `athlete.js` (microtestesDo, compararBalizadora, tentativaDoTeste).
 - Limite: com tempo novo (refazer os cd), o texto do desafio do microteste pode ser recalculado sem ele; o próximo microteste vem no ciclo seguinte.
+
+## Tema 5 · Pedidos, preferências e revisões (C58 a C60, C62, C68, C72, C75, C85, C95) · feito
+
+- **Tempo incoerente (C59):** ao registrar um teste, se o tempo for 15% mais rápido ou 25% mais lento que o melhor na distância, ou o ritmo de uma distância maior for mais rápido que o de uma menor, o app pede confirmação ("Salvar mesmo assim?"). O cronômetro do app não pergunta.
+- **Treino mais leve ou mais forte (C60):** no treino aberto, "Quer este treino mais leve ou mais forte?" → motivo → o app mostra o que muda → confirma.
+  - Cansado: um degrau mais leve. Pouco tempo: principal 25% menor. Dor: leva ao "Não está bem?".
+  - Mais forte: principal 10% maior, só com recuperação em dia (sem sintoma, readaptação, nota pesada ou semana da prova); volume e intensidade nunca juntos (C81). Um pedido por treino.
+- **Prioridades (C58, C72):** no Perfil, "O que você quer priorizar?" (fôlego, velocidade, técnica, força), guardado separado da dificuldade, com compatível / parcial / incompatível pelo nível e a explicação. Técnica: entra mais vezes onde a fase já tem técnica; fôlego: a principal longa da Acumulação com o dobro da frequência. Nunca tira estímulo importante; só os treinos futuros mudam.
+- **Estilos desta preparação (C95):** no Perfil, cada estilo além do crawl com "é da sua prova" ou "contribui pouco para a sua prova na Transição e na Realização", e Manter/Retirar. O histórico fica; só os futuros mudam.
+- **Revisão da programação (C62, C67, C68, C75):** o app sugere quando as adaptações se repetem (3 em 60 dias), a prova alvo muda 3 vezes ou mais, a readaptação passa de 6 semanas ou 2 blocos seguidos dão sobrecarga. Card com os motivos; aceitar = os próximos treinos um passo mais leves, com o resumo (o que mudou, por quê, efeito); recusar = fica como está e só volta com evidência nova. Nunca reinicia o A-T-R (C69).
+- **Reduções empilhadas (C85):** cada redução de carga vira uma camada com o motivo; a volta (notas fáceis) desfaz a última primeiro, e fica no histórico de alterações. A redução continua em múltiplos de 50 m (DEC-C84).

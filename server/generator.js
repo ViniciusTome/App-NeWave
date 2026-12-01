@@ -2759,7 +2759,8 @@ export function generateTrainings({
             (cfgUma.fases ?? []).includes(fase) &&
             partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => p === 'principal').length >= 2 &&
             (!ultimaUmaPrincipal || daysBetween(ultimaUmaPrincipal, date) >=
-                intervaloDaPrincipalUnica(cfgUma, athlete.trainingDays?.length ?? 0)))
+                // (prioridade "fôlego" do atleta, DEC-C58: a principal longa vem com o dobro da frequência)
+                intervaloDaPrincipalUnica(cfgUma, athlete.trainingDays?.length ?? 0) / ((athlete.prioridades ?? []).includes('folego') ? 2 : 1)))
         if (umaPrincipal) ultimaUmaPrincipal = date
         const doGeral = testeSemTempo || testeNaTransicao
             ? buildTestTraining({ rules, library, athlete: doDia, pace, random, recentes })

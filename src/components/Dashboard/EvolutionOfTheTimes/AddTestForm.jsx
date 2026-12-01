@@ -29,16 +29,22 @@ export const AddTestForm = ({ defaultDistance, defaultStroke = 'crawl', defaultP
         setError('')
         setIsSubmitting(true)
         try {
-            const { test, testePlanejado } = await api('/tests', {
-                method: 'POST',
-                body: {
-                    distance: Number(form.get('distance')),
-                    stroke: form.get('stroke'),
-                    poolLength: Number(form.get('poolLength')),
-                    timeHundredths,
-                    date: form.get('date'),
-                },
-            })
+            const body = {
+                distance: Number(form.get('distance')),
+                stroke: form.get('stroke'),
+                poolLength: Number(form.get('poolLength')),
+                timeHundredths,
+                date: form.get('date'),
+            }
+            let resposta
+            try {
+                resposta = await api('/tests', { method: 'POST', body })
+            } catch (err) {
+                // Tempo fora do coerente (DEC-C59): confirma antes de salvar
+                if (err.code !== 'TEMPO_INCOERENTE' || !window.confirm(`${err.message}\n\nSalvar mesmo assim?`)) throw err
+                resposta = await api('/tests', { method: 'POST', body: { ...body, confirmar: true } })
+            }
+            const { test, testePlanejado } = resposta
             onSaved(test, testePlanejado)
             // Um teste novo (de 400 m) muda a tabela de tempos e o nível, e os treinos
             // que ainda não foram feitos ganham os tempos (a/c)

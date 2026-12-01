@@ -87,7 +87,9 @@ export function parteDaTecnica({ tecnica, athlete, soltoDepoisDaVelocidade, rand
     const { regras } = tecnica
     // Fase da periodização (regra do treinador, por nível): ex.: avançado só na Acumulação;
     // intermediário em metade dos treinos da Transição. Sem fase: como na Acumulação.
-    const chance = chanceNaFase(regras, athlete.level, athlete.fase)
+    // Prioridade "técnica" do atleta (DEC-C58, C72): onde a fase já tem técnica, ela entra mais vezes
+    const base = chanceNaFase(regras, athlete.level, athlete.fase)
+    const chance = base > 0 && (athlete.prioridades ?? []).includes('tecnica') ? Math.max(base, 0.75) : base
     if (chance <= 0 || (chance < 1 && random() >= chance)) return null
     const minutos = athlete.sessionMinutes ?? 0
     const noAquecimento = minutos >= (regras.partes.aquecimento?.apartirDeMinutos ?? Infinity)

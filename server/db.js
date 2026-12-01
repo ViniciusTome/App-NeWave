@@ -419,6 +419,42 @@ export function openDatabase(path) {
     )
   `)
 
+  // Prioridades do atleta (DEC-C58, C72): o que ele quer priorizar (fôlego, velocidade, técnica, força),
+  // guardado separado da dificuldade. Estilos desta preparação (DEC-C95), na preparação.
+  const profileColsC = db.prepare('PRAGMA table_info(athlete_profiles)').all().map((c) => c.name)
+  if (!profileColsC.includes('prioridades')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN prioridades TEXT')
+  if (!profileColsC.includes('prioridades_em')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN prioridades_em TEXT')
+  const prepColsC = db.prepare('PRAGMA table_info(preparations)').all().map((c) => c.name)
+  if (!prepColsC.includes('estilos_treino')) db.exec('ALTER TABLE preparations ADD COLUMN estilos_treino TEXT')
+
+  // Revisão da programação (DEC-C62, C67, C68, C75): sugerida pelo app com os motivos; o atleta aceita ou
+  // recusa (só volta a sugerir com evidência nova: outra 'chave')
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS plan_reviews (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      chave       TEXT    NOT NULL,
+      motivo      TEXT    NOT NULL,
+      indicadores TEXT    NOT NULL DEFAULT '[]',
+      status      TEXT    NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aceita', 'recusada')),
+      resumo      TEXT,
+      created_at  TEXT    NOT NULL,
+      resposta_em TEXT,
+      UNIQUE (user_id, chave)
+    )
+  `)
+  // Reduções de carga empilhadas (DEC-C85): cada redução é uma camada; a recuperação desfaz a última primeiro
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS load_layers (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      motivo     TEXT    NOT NULL,
+      passo      REAL    NOT NULL,
+      created_at TEXT    NOT NULL,
+      removed_at TEXT
+    )
+  `)
+
   // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
   db.exec(`
     CREATE TABLE IF NOT EXISTS rate_limits (

@@ -90,6 +90,26 @@ function readFeedback(body) {
   return { difficulty, reason, nonstop }
 }
 
+// Tempo incoerente com os testes anteriores do mesmo estilo (DEC-C59): mesma distância, mais de 15% mais
+// rápido ou 25% mais lento que o melhor; ou o ritmo de uma distância maior mais rápido que o de uma menor
+// (ou o contrário, com folga de 3%). Devolve o motivo ou null.
+export function tempoIncoerente(anteriores, distance, hundredths) {
+  const porCem = (d, t) => t / (d / 100)
+  const mesma = anteriores.filter((t) => t.distance === distance).map((t) => t.time_hundredths)
+  if (mesma.length) {
+    const melhor = Math.min(...mesma)
+    if (hundredths < melhor * 0.85) return 'Esse tempo é bem mais rápido que o seu melhor nessa distância.'
+    if (hundredths > melhor * 1.25) return 'Esse tempo é bem mais lento que o seu melhor nessa distância.'
+  }
+  const ritmo = porCem(distance, hundredths)
+  for (const t of anteriores.filter((x) => x.distance !== distance)) {
+    const outro = porCem(t.distance, t.time_hundredths)
+    if (distance > t.distance && ritmo < outro * 0.97) return `O ritmo desse ${distance} m está mais rápido que o do seu ${t.distance} m.`
+    if (distance < t.distance && ritmo > outro * 1.03) return `O ritmo desse ${distance} m está mais lento que o do seu ${t.distance} m.`
+  }
+  return null
+}
+
 function parseId(value) {
   const id = Number(value)
   if (!Number.isSafeInteger(id) || id <= 0) throw new HttpError(404, 'Não encontrado.')
@@ -267,7 +287,7 @@ export function createSwimmingRoutes({
     // (sem estilo: crawl; sem piscina: não informada)
     async createTest(req, res) {
       const user = requireUser(req)
-      const { distance, timeHundredths, date, stroke = 'crawl', poolLength = null } = await readJson(req)
+      const { distance, timeHundredths, date, stroke = 'crawl', poolLength = null, confirmar = false } = await readJson(req)
       if (!TEST_STROKES.includes(stroke)) throw new HttpError(400, 'Escolha o estilo do teste.')
       if (poolLength !== null && !TEST_POOLS.includes(poolLength)) throw new HttpError(400, 'Escolha a piscina do teste (25 ou 50 m).')
 
@@ -285,6 +305,11 @@ export function createSwimmingRoutes({
         throw new HttpError(400, 'Informe uma data válida, que não esteja no futuro.')
       }
 
+      // Tempo fora do coerente (DEC-C59): pede confirmação antes de salvar (pode ter sido erro de digitação)
+      if (confirmar !== true) {
+        const problema = tempoIncoerente(db.prepare('SELECT distance, time_hundredths FROM tests WHERE user_id = ? AND stroke = ?').all(user.id, stroke), distance, timeHundredths)
+        if (problema) throw new HttpError(409, `${problema} Confira se o tempo e a distância estão certos (os testes precisam ser cronometrados).`, {}, 'TEMPO_INCOERENTE')
+      }
       const id = insertTest.run(user.id, distance, timeHundredths, date, new Date().toISOString(), stroke, poolLength)
         .lastInsertRowid
       // Teste novo: os treinos que ainda não foram feitos ganham os tempos novos (cd, ritmo; o 400
