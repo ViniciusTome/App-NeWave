@@ -83,3 +83,11 @@
 - **Antecipada:** avançado como antes (DEC-C03); intermediário evoluindo bem, com 3 semanas ou mais de Acumulação feitas, pode ficar com Acumulação igual à Transição (até 42 dias: metade e metade; 45 a 59: A 21 · T 21); sem essa evolução, Acumulação maior que a Transição; iniciante sempre Acumulação maior.
 - **Adiada:** intermediário e avançado evoluindo, como antes (ciclo novo); sem evolução, a sobra vai toda para a Acumulação (como no iniciante); iniciante como antes.
 - O histórico de alterações diz qual evolução foi considerada.
+
+## C12 · Tempo de manutenção individual (progressão autorregulada) · feito (usuário, 2026-12-01)
+
+- O degrau sobe com treinos leves seguidos (nota até 6): iniciante e intermediário 4 na Acumulação, 5 na Transição; avançado 6 e 7, com pelo menos 1 microteste fácil entre eles (menos frequente e mais seletivo).
+- Realização e recuperação: o estímulo se mantém (não sobe; continua descendo com 3 pesados seguidos).
+- Subiu e depois teve de descer: a próxima subida pede 2 treinos leves a mais (fica mais tempo no estímulo).
+- Estagnação continua só com 2 avaliações de bloco seguidas sem evoluir.
+- Configuração: `series/regras.json → ritmos.mudancaDeDegrau`.

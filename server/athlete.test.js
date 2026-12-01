@@ -1849,6 +1849,46 @@ test('feitas em parte (DEC-C40, C46, C48, C77, C80, C86, C109)', async () => {
   db.close()
 })
 
+test('tempo de manutenção individual do degrau (DEC-C12): nível, fase e resposta', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['trainings', 'tests', 'level_state']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  const degrau = async () => (await api('/api/athlete-profile', { cookie })).body.degrau
+  let dia = -60
+  const nota = (difficulty, fase, extra = {}) => db.prepare("INSERT INTO trainings (user_id, date, title, created_at, completed_at, difficulty, parts, plan) VALUES (?, ?, 'T', 'x', ?, ?, '[]', ?)")
+    .run(user.id, daysFromToday(dia++), new Date().toISOString(), difficulty, JSON.stringify({ fase, esforcoEsperado: 6, ...extra }))
+  // Intermediário: 4 leves na Acumulação sobe; na Realização não sobe
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: '2a_5a', continuousDistance: '400_1000', reported400Hundredths: 42000 })
+  db.prepare('UPDATE tests SET date = ? WHERE user_id = ?').run(daysFromToday(-90), user.id)
+  const inicial = await degrau()
+  for (let i = 0; i < 4; i++) nota(5, 'realizacao')
+  assert.equal(await degrau(), inicial, 'Realização: mantém')
+  for (let i = 0; i < 4; i++) nota(5, 'transicao')
+  assert.equal(await degrau(), inicial, 'Transição: 5 treinos')
+  nota(5, 'transicao')
+  assert.equal(await degrau(), inicial + 1)
+  // Desceu depois de subir: a próxima subida pede 2 a mais (4 + 2 na Acumulação)
+  for (let i = 0; i < 3; i++) nota(9, 'acumulacao')
+  assert.equal(await degrau(), inicial)
+  for (let i = 0; i < 5; i++) nota(5, 'acumulacao')
+  assert.equal(await degrau(), inicial)
+  nota(5, 'acumulacao')
+  assert.equal(await degrau(), inicial + 1)
+  // Avançado: 6 leves e pelo menos 1 microteste fácil
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: 'mais_5a', continuousDistance: 'mais_2000', reported400Hundredths: 30000 })
+  db.prepare('UPDATE tests SET date = ? WHERE user_id = ?').run(daysFromToday(-90), user.id)
+  dia = -60
+  const ini = await degrau()
+  for (let i = 0; i < 6; i++) nota(5, 'acumulacao')
+  assert.equal(await degrau(), ini, 'sem microteste fácil não sobe')
+  nota(4, 'acumulacao', { microteste: { tipo: 'saida', segundos: 5 } })
+  assert.equal(await degrau(), Math.min(3, ini + 1))
+  db.close()
+})
+
 test('avaliarBloco: evoluiu, manteve, sobrecarga e sem dados', async () => {
   const { avaliarBloco } = await import('./avaliacaoDoBloco.js')
   const { loadRules } = await import('./series/regras.js')

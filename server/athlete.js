@@ -518,15 +518,38 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     let degrau = degrauInicial(rules, nivel)
     let leves = 0
     let pesados = 0
+    // Tempo de manutenção individual (DEC-C12): pelo nível, pela fase e pela resposta
+    let extra = 0 // a mais depois de uma subida que teve de descer
+    let subiu = false
+    let microFacil = false
     for (const { difficulty, plan } of notesSince.all(userId, desde)) {
       // Microteste (DEC-C11): fácil conta em dobro para subir; difícil mantém (não sobe e não desce sozinho)
       const plano = parsePlan(plan)
       const micro = plano?.microteste ? resultadoDoMicroteste(difficulty, plano.esforcoEsperado) : null
       if (micro === 'dificil') { leves = 0; continue }
-      leves = difficulty <= (cfg.subirComNotaAte ?? 6) ? leves + (micro === 'facil' ? 2 : 1) : 0
+      if (micro === 'facil') microFacil = true
       pesados = difficulty >= pesadoDo(nivel) ? pesados + 1 : 0
-      if (leves >= (cfg.subirComTreinos ?? 4)) { degrau = Math.min(3, degrau + 1); leves = 0 }
-      if (pesados >= (cfg.descerComTreinos ?? 3)) { degrau = Math.max(0, degrau - 1); pesados = 0 }
+      if (pesados >= (cfg.descerComTreinos ?? 3)) {
+        degrau = Math.max(0, degrau - 1)
+        pesados = 0
+        leves = 0
+        if (subiu) extra = cfg.maisDepoisDeDescer ?? 2
+        subiu = false
+        continue
+      }
+      // Realização e recuperação: o estímulo se mantém (não sobe)
+      if ((cfg.fasesSemSubir ?? []).includes(plano?.fase)) { leves = 0; continue }
+      leves = difficulty <= (cfg.subirComNotaAte ?? 6) ? leves + (micro === 'facil' ? 2 : 1) : 0
+      const precisa = (nivel === 'avancado' ? cfg.subirComTreinosAvancado ?? 6 : cfg.subirComTreinos ?? 4) +
+        (plano?.fase === 'transicao' ? cfg.maisNaTransicao ?? 1 : 0) + extra
+      // (avançado: menos frequente e mais seletivo, com pelo menos 1 microteste fácil no caminho)
+      if (leves >= precisa && (nivel !== 'avancado' || microFacil)) {
+        degrau = Math.min(3, degrau + 1)
+        leves = 0
+        microFacil = false
+        subiu = true
+        extra = 0
+      }
     }
     return degrau
   }
