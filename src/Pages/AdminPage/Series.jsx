@@ -7,18 +7,18 @@ import styles from './admin.module.css'
 // disser que terminou, os treinos continuam com a biblioteca atual.
 
 const BLOCO_VAZIO = { repeticoes: '', distancia: '', modo: '', nado: 'crawl', descanso: '' }
-const NOVA = { objetivo: 'treino', partes: [], tipo: '', vezes: 1, intervaloSeries: '', intervaloDegraus: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
+const NOVA = { objetivo: 'treino', partes: [], tipo: '', vezes: 1, intervaloSeries: '', intervaloBlocos: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
 const paraEnvio = (f) => ({
     ...f,
     vezes: Number(f.vezes),
     intervaloSeries: f.intervaloSeries === '' ? null : Number(f.intervaloSeries),
-    intervaloDegraus: f.intervaloDegraus === '' ? null : Number(f.intervaloDegraus),
+    intervaloBlocos: f.intervaloBlocos === '' ? null : Number(f.intervaloBlocos),
     blocos: f.blocos.map((b) => ({ ...b, repeticoes: Number(b.repeticoes), distancia: Number(b.distancia), descanso: b.descanso === '' ? null : Number(b.descanso) })),
 })
 
 const doServidor = (s) => ({
-    id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloDegraus: s.intervaloDegraus ?? '',
+    id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloBlocos: s.intervaloBlocos ?? s.intervaloDegraus ?? '',
     piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b) => ({ ...b, descanso: b.descanso ?? '' })), variacoes: s.variacoes,
 })
@@ -205,12 +205,12 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
 
             <div className={styles.opcoes}>
                 <label className={styles.marca}><input type='checkbox' checked={f.piramide} onChange={(e) => muda('piramide', e.target.checked)} /> Pirâmide</label>
-                <label className={styles.marca}><input type='checkbox' checked={f.fixa} onChange={(e) => muda('fixa', e.target.checked)} /> Série fixa (não reduzir)</label>
+                <label className={styles.marca}><input type='checkbox' checked={f.fixa} onChange={(e) => muda('fixa', e.target.checked)} /> Série fixa (o app nunca diminui: entra inteira ou escolhe outra)</label>
                 <label className={styles.marca}><input type='checkbox' checked={f.parametro} onChange={(e) => muda('parametro', e.target.checked)} /> Parâmetro de evolução</label>
             </div>
-            {f.piramide && (
-                <label className={styles.campo}>Intervalo entre os degraus (seg, opcional)
-                    <input type='number' min='5' value={f.intervaloDegraus} onChange={(e) => muda('intervaloDegraus', e.target.value)} />
+            {f.blocos.length > 1 && (
+                <label className={styles.campo}>Intervalo entre os blocos (seg, opcional)
+                    <input type='number' min='5' value={f.intervaloBlocos} onChange={(e) => muda('intervaloBlocos', e.target.value)} />
                 </label>
             )}
 

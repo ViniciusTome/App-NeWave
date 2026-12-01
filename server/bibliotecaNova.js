@@ -52,8 +52,9 @@ export function validarSerie(entrada) {
   const vezes = Number(e.vezes ?? 1)
   if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
   const intervaloSeries = segundosOuNulo(e.intervaloSeries)
-  const intervaloDegraus = segundosOuNulo(e.intervaloDegraus)
-  for (const [nome, v] of [['entre as séries', intervaloSeries], ['entre os degraus', intervaloDegraus]]) {
+  // Intervalo entre os blocos (os estímulos da série, pirâmide ou não; usuário, 2026-12-01)
+  const intervaloBlocos = segundosOuNulo(e.intervaloBlocos ?? e.intervaloDegraus)
+  for (const [nome, v] of [['entre as séries', intervaloSeries], ['entre os blocos', intervaloBlocos]]) {
     if (v !== null && !inteiro(v, 5, 1800)) erros.push(`Intervalo ${nome}: em segundos, de 5 a 1800 (ou vazio).`)
   }
   const blocos = Array.isArray(e.blocos) ? e.blocos.map((b) => ({
@@ -90,7 +91,7 @@ export function validarSerie(entrada) {
   if (erros.length) return { erros }
   return {
     serie: {
-      objetivo, partes, parte: partes[0], tipo: e.tipo, vezes, intervaloSeries, intervaloDegraus: piramide ? intervaloDegraus : null,
+      objetivo, partes, parte: partes[0], tipo: e.tipo, vezes, intervaloSeries, intervaloBlocos: blocos.length > 1 ? intervaloBlocos : null,
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro), observacao, blocos, variacoes,
     },
   }
@@ -128,7 +129,8 @@ export function textoDaSerie(serie, variacao = 0) {
     eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null, b.descanso ? `D${tempo(b.descanso)}` : null,
   ].filter(Boolean).join(' · '))
   const cabeca = [serie.vezes > 1 ? `(${serie.vezes}x)` : null, serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)} de intervalo` : null].filter(Boolean).join(' ')
-  return [cabeca, ...linhas, ...porSerie, serie.piramide && serie.intervaloDegraus ? `${tempo(serie.intervaloDegraus)} entre os degraus` : null].filter(Boolean).join('\n')
+  const entreBlocos = serie.intervaloBlocos ?? serie.intervaloDegraus
+  return [cabeca, ...linhas, ...porSerie, entreBlocos ? `c/${tempo(entreBlocos)} de intervalo entre os blocos` : null].filter(Boolean).join('\n')
 }
 
 export const metrosDaSerie = (serie) => serie.vezes * serie.blocos.reduce((t, b) => t + b.repeticoes * b.distancia, 0)

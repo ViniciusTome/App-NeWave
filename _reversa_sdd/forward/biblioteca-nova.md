@@ -10,8 +10,9 @@
 - **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
 - **Nº de séries** e **intervalo entre as séries** (opcional).
 - **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
-- **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem); **intervalo entre os degraus** (opcional).
-- **Série fixa (não reduzir)** e **parâmetro de evolução** (pode repetir na periodização).
+- **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem).
+- **Intervalo entre os blocos** (opcional, usuário 2026-12-01): o descanso entre um estímulo e outro (ex.: entre o 1×400 e o 2×200), em qualquer série com 2 blocos ou mais, pirâmide ou não.
+- **Série fixa:** o app nunca diminui; entra inteira ou ele escolhe outra (ex.: 1×200 · 2×100 · 1×200 · 2×100). **Parâmetro de evolução:** pode repetir na periodização.
 - **Variações de equipamento:** na mesma série, cada variação com o material de cada bloco.
 - **Equipamento diferente em cada série** (usuário, 2026-12-01): com 2 séries ou mais, o material de cada bloco em cada série. Ex.: (3x) 1×200 · 2×100 · 4×50 → 1ª: 200 c/PÉ · 100 c/PALM · 50 nadando; 2ª: 200 nadando · 100 c/PÉ · 50 c/PALM; 3ª: 200 c/PALM · 100 nadando · 50 c/PÉ.
 - **Aviso de série igual:** enquanto escreve, o app compara a estrutura (séries, blocos com repetições, metragem, modo, nado e as variações de equipamento) com as já cadastradas e avisa; série igual não é salva.

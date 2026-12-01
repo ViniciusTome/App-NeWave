@@ -198,7 +198,7 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   const atleta = (await entrar('Atleta', 'a@exemplo.com')).cookie
   assert.equal((await chamar('/api/admin/series', { cookie: atleta })).status, 403)
   const piramide = {
-    partes: ['principal'], tipo: 'aerobica', vezes: 1, piramide: true, intervaloDegraus: 60,
+    partes: ['principal'], tipo: 'aerobica', vezes: 1, piramide: true, intervaloBlocos: 60,
     blocos: [
       { repeticoes: 8, distancia: 50, modo: 'A1', nado: 'crawl' }, { repeticoes: 4, distancia: 100, modo: 'A2', nado: 'crawl' },
       { repeticoes: 2, distancia: 200, modo: 'A2', nado: 'crawl', descanso: 30 }, { repeticoes: 4, distancia: 100, modo: 'A2', nado: 'crawl' },
@@ -214,6 +214,7 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.equal(criada.body.serie.metros, 2000)
   assert.match(criada.body.serie.texto, /8 x 50 m · A1 · crawl · c\/PÉ/)
   assert.match(criada.body.serie.texto, /D30"/)
+  assert.match(criada.body.serie.texto, /c\/1' de intervalo entre os blocos/)
   // Enquanto escreve: avisa que é igual (mesmo com as variações em outra ordem)
   const igual = { ...piramide, partes: ['solto', 'soltura'], variacoes: [...piramide.variacoes].reverse() }
   const conf = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: igual })).body
