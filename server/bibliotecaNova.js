@@ -80,6 +80,7 @@ export function validarSerie(entrada) {
   const blocos = Array.isArray(e.blocos) ? e.blocos.map((b, i, todos) => ({
     repeticoes: Number(b?.repeticoes), tempo: segundosOuNulo(b?.tempo), distancia: segundosOuNulo(b?.tempo) !== null ? null : Number(b?.distancia), modo: b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
     troca: trocaDe(b?.troca),
+    alterna: Array.isArray(b?.alterna) && b.alterna.length ? b.alterna.map((x) => ({ modo: x?.modo ?? '', nado: x?.nado })) : null,
     intervaloDepois: i < todos.length - 1 ? segundosOuNulo(b?.intervaloDepois !== undefined ? b.intervaloDepois : intervaloComum) : null,
   })) : []
   if (blocos.length === 0) erros.push('Coloque pelo menos um bloco.')
@@ -93,6 +94,16 @@ export function validarSerie(entrada) {
       b.troca = null // troca de nado só com metragem
     } else if (!inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) erros.push(`${n}: metragem em múltiplos de 25 m (25 a 3000).`)
     if (!MODOS.has(b.modo)) erros.push(`${n}: modo inválido.`)
+    // Alternando a cada repetição (usuário, 2026-12-01): ex.: 6 x 50, 1 de 5 AC e 1 de NEG, alternando até
+    // fechar; ou 1 de borboleta e 1 de crawl 5 AC. A sequência (2 a 6) se repete; o 1º vira modo e nado
+    if (b.alterna) {
+      if (b.alterna.length < 2 || b.alterna.length > 6) erros.push(`${n}: para alternar, de 2 a 6 repetições na sequência.`)
+      if (b.alterna.some((x) => !MODOS.has(x.modo) || !NADOS.has(x.nado))) erros.push(`${n}: escolha o modo e o nado de cada repetição da sequência.`)
+      if (b.repeticoes < b.alterna.length) erros.push(`${n}: repetições a menos que a sequência para alternar.`)
+      b.modo = b.alterna[0].modo
+      b.nado = b.alterna[0].nado
+      b.troca = null
+    }
     if (b.troca && b.tempo === null) {
       const t = b.troca
       if (!TROCAS.includes(t.aCada)) erros.push(`${n}: troca de nado a cada 25, 50 ou 100 m.`)
@@ -149,7 +160,7 @@ export function assinatura(serie) {
   return JSON.stringify({
     objetivo: serie.objetivo ?? 'treino',
     vezes: serie.vezes,
-    blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, b.modo, b.nado, b.troca ?? null]),
+    blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, b.modo, b.nado, b.troca ?? null, b.alterna ?? null]),
     variacoes: serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])).sort(),
   })
 }
@@ -171,6 +182,13 @@ const textoDaTroca = (t) => {
   return t.aCada === 25 && n.length === 2 ? `ida ${n[0]}, volta ${n[1]}` : `${n.join('/')} trocando a cada ${t.aCada} m`
 }
 
+// Alternando: "alternando 5 AC / NEG · crawl" (mesmo nado) ou "alternando borboleta / 5 AC crawl"
+const textoDaAlternancia = (lista) => {
+  const mesmoNado = lista.every((x) => x.nado === lista[0].nado)
+  const um = (x) => [x.modo ? MODO[x.modo] : null, mesmoNado ? null : NADO[x.nado]?.toLowerCase()].filter(Boolean).join(' ') || 'nadando'
+  return `alternando ${lista.map(um).join(' / ')}${mesmoNado ? ` · ${NADO[lista[0].nado]?.toLowerCase()}` : ''}`
+}
+
 export function textoDaSerie(serie, variacao = 0) {
   const v = serie.variacoes[variacao] ?? {}
   const eq = v.porSerie ? [] : v.equipamentos ?? []
@@ -182,7 +200,8 @@ export function textoDaSerie(serie, variacao = 0) {
   const antigo = serie.intervaloBlocos ?? serie.intervaloDegraus ?? null
   const linhas = serie.blocos.flatMap((b, i) => {
     const linha = [
-      `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${b.distancia} m`}`, b.modo ? MODO[b.modo] : null, b.troca ? textoDaTroca(b.troca) : NADO[b.nado]?.toLowerCase(),
+      `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${b.distancia} m`}`,
+      ...(b.alterna ? [textoDaAlternancia(b.alterna)] : [b.modo ? MODO[b.modo] : null, b.troca ? textoDaTroca(b.troca) : NADO[b.nado]?.toLowerCase()]),
       porRep[i] ? porRep[i].map((m, r) => `${r + 1}º ${comMaterial(m)}`).join(', ') : eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null,
       b.descanso ? `D${tempo(b.descanso)}` : null,
     ].filter(Boolean).join(' · ')

@@ -20,6 +20,7 @@
 - **Variações de equipamento:** na mesma série, cada variação com o material de cada bloco.
 - **Nado** (usuário, 2026-12-01): além de crawl, costas, peito, borboleta, medley, livre, melhor estilo e estilo da prova, também **2º estilo** e **pior estilo** (o app troca pelo estilo do atleta).
 - **Troca de nado na repetição** (usuário, 2026-12-01): a cada 25 m (ida e volta), 50 m ou 100 m, com 2 a 4 nados na ordem. Ex.: 4 x 50 ida borboleta, volta crawl; 2 x 200 medley (borboleta/costas/peito/crawl) trocando a cada 50 m. A metragem tem que ser maior e múltipla da troca.
+- **Alternando a cada repetição** (usuário, 2026-12-01): no bloco, uma sequência de 2 a 6 repetições, cada uma com modo e nado; ela se repete até fechar o bloco. Ex.: (3x) 6 x 50 alternando 5 AC / NEG · crawl; 6 x 50 alternando borboleta / 5 AC crawl.
 - **Material diferente em cada repetição** (usuário, 2026-12-01): num bloco com 2 repetições ou mais, o material de cada repetição, sem pirâmide. Ex.: 2 x 800 → 1º c/PÉ, 2º c/PÉ + PALM.
 - **Equipamento diferente em cada série** (usuário, 2026-12-01): com 2 séries ou mais, o material de cada bloco em cada série. Ex.: (3x) 1×200 · 2×100 · 4×50 → 1ª: 200 c/PÉ · 100 c/PALM · 50 nadando; 2ª: 200 nadando · 100 c/PÉ · 50 c/PALM; 3ª: 200 c/PALM · 100 nadando · 50 c/PÉ.
 - **Aviso de série igual:** enquanto escreve, o app compara a estrutura (séries, blocos com repetições, metragem, modo, nado e as variações de equipamento) com as já cadastradas e avisa; série igual não é salva.

@@ -274,6 +274,15 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.match(porTempo.texto, /3 x 5' · A1 · crawl · D30"\n4 x 50 m/)
   assert.equal(porTempo.metros, 200)
   assert.equal(porTempo.minutos, 15)
+  // Alternando a cada repetição: 1 de 5 AC e 1 de NEG; 1 de borboleta e 1 de crawl 5 AC
+  const alterna = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 3, blocos: [
+      { repeticoes: 6, distancia: 50, nado: 'crawl', alterna: [{ modo: '5 AC', nado: 'crawl' }, { modo: 'NEG', nado: 'crawl' }] },
+      { repeticoes: 6, distancia: 50, nado: 'crawl', alterna: [{ modo: '', nado: 'borboleta' }, { modo: '5 AC', nado: 'crawl' }] },
+    ],
+  } })).body
+  assert.equal(alterna.erros.length, 0, JSON.stringify(alterna.erros))
+  assert.match(alterna.texto, /\(3x\)\n6 x 50 m · alternando 5 AC \/ NEG · crawl\n6 x 50 m · alternando borboleta \/ 5 AC crawl/)
   // Troca de nado: ida borboleta e volta crawl; medley a cada 50 m; 2º estilo e pior estilo
   const troca = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
     partes: ['principal'], tipo: 'aerobica', vezes: 1,

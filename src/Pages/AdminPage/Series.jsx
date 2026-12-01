@@ -136,6 +136,9 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
         ...x, blocos: x.blocos.map((b, k) => (k !== i ? b : !aCada ? { ...b, troca: null }
             : { ...b, troca: { aCada: Number(aCada), nados: b.troca?.nados ?? [b.nado === 'medley' ? 'borboleta' : b.nado, 'crawl'] } })),
     }))
+    const mudaAlterna = (i, k, campo, valor) => setF((x) => ({
+        ...x, blocos: x.blocos.map((b, j) => (j !== i ? b : { ...b, alterna: b.alterna.map((y, m) => (m === k ? { ...y, [campo]: valor } : y)) })),
+    }))
     const mudaNadoDaTroca = (i, k, nado) => setF((x) => ({
         ...x, blocos: x.blocos.map((b, j) => {
             if (j !== i) return b
@@ -305,19 +308,19 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                         {b.porTempo
                             ? <label className={styles.campo}>Tempo (min)<input type='number' min='0.5' step='0.5' value={b.minutos} onChange={(e) => mudaBloco(i, 'minutos', e.target.value)} /></label>
                             : <label className={styles.campo}>Metragem (m)<input type='number' min='25' step='25' value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
-                        <label className={styles.campo}>Modo
+                        {!b.alterna && <label className={styles.campo}>Modo
                             <select value={b.modo} onChange={(e) => mudaBloco(i, 'modo', e.target.value)}>
                                 {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                             </select>
-                        </label>
-                        {(!b.troca || b.porTempo) && (
+                        </label>}
+                        {(!b.troca || b.porTempo) && !b.alterna && (
                             <label className={styles.campo}>Nado
                                 <select value={b.nado} onChange={(e) => mudaBloco(i, 'nado', e.target.value)}>
                                     {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                                 </select>
                             </label>
                         )}
-                        {!b.porTempo && (
+                        {!b.porTempo && !b.alterna && (
                         <label className={styles.campo}>Troca de nado a cada
                             <select value={b.troca?.aCada ?? ''} onChange={(e) => mudaTroca(i, e.target.value)}>
                                 <option value=''>Não troca</option>
@@ -327,7 +330,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                             </select>
                         </label>
                         )}
-                        {b.troca && !b.porTempo && (
+                        {b.troca && !b.porTempo && !b.alterna && (
                             <div className={`${styles.campo} ${styles.intervaloDepois}`}>
                                 <span>Nados, na ordem da troca</span>
                                 <div className={styles.trocaNados}>
@@ -342,6 +345,31 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                 </div>
                             </div>
                         )}
+                        <div className={`${styles.campo} ${styles.intervaloDepois}`}>
+                            <label className={styles.marca}>
+                                <input type='checkbox' checked={Boolean(b.alterna)} onChange={(e) => mudaBloco(i, 'alterna', e.target.checked ? [{ modo: b.modo, nado: b.nado === 'medley' ? 'crawl' : b.nado }, { modo: b.modo, nado: b.nado === 'medley' ? 'crawl' : b.nado }] : null)} /> Alternar modo e nado a cada repetição (ex.: 1 de 5 AC, 1 de NEG)
+                            </label>
+                            {b.alterna && (
+                                <>
+                                    {b.alterna.map((x, k) => (
+                                        <div key={k} className={styles.trocaNados}>
+                                            <span className={styles.numero}>{k + 1}ª</span>
+                                            <select aria-label={`Modo da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.modo} onChange={(e) => mudaAlterna(i, k, 'modo', e.target.value)}>
+                                                {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                            </select>
+                                            <select aria-label={`Nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.nado} onChange={(e) => mudaAlterna(i, k, 'nado', e.target.value)}>
+                                                {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                            </select>
+                                        </div>
+                                    ))}
+                                    <div className={styles.trocaNados}>
+                                        {b.alterna.length < 6 && <button type='button' onClick={() => mudaBloco(i, 'alterna', [...b.alterna, { ...b.alterna.at(-1) }])}>+ Repetição</button>}
+                                        {b.alterna.length > 2 && <button type='button' onClick={() => mudaBloco(i, 'alterna', b.alterna.slice(0, -1))}>− Repetição</button>}
+                                    </div>
+                                    <small>A sequência se repete até fechar as repetições do bloco.</small>
+                                </>
+                            )}
+                        </div>
                         <label className={styles.campo}>Descanso entre as repetições (seg, opcional)<input type='number' min='5' value={b.descanso} onChange={(e) => mudaBloco(i, 'descanso', e.target.value)} /></label>
                         {f.blocos.length > 1 && <button type='button' className={styles.excluir} onClick={() => tiraBloco(i)} aria-label={`Tirar o bloco ${i + 1}`}>Tirar</button>}
                         {i < f.blocos.length - 1 && (
