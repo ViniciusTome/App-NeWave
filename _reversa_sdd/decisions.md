@@ -1076,6 +1076,8 @@ Registradas para o ciclo forward. **Nada foi alterado no código.** Conferência
 >
 > **Atualização 2026-11-30:** tema Admin: DV-27 resolvida (PR #72).
 >
+> **Conferência das DEC-C (2026-11-30/12-01):** das 116, 33 não feitas e 20 em parte foram aplicadas no PR #79 (`forward/decisoes-c.md`): semana da prova, saúde, reclassificação, microtestes e testes, pedidos/preferências/revisões e 11 das feitas em parte. Ficam para decidir com o usuário: C06, C12, C16, C28, C50, C63, C67, C70, C105, C110; C103 e C113 seguem na DV-06.
+
 > **Revisão geral 2026-11-30:** DV-13, DV-15, DV-29, DV-33, DV-35, DV-47, DV-48 e DV-49 conferidas e marcadas. Ainda aberta: DV-06 (auditoria das séries). DV-14, DV-32 e DV-34 resolvidas no PR #76; DV-40 no tema Avaliação do bloco.
 
 | ID | Decisão | Código atual | Evidência |
