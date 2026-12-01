@@ -9,6 +9,7 @@
 - **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
 - **Fases** (usuário, 2026-12-01): Acumulação, Transição e/ou Realização em que a série é usada **com prioridade** (uma ou mais; nenhuma marcada = qualquer fase).
 - **Para provas de** (usuário, 2026-12-01): 50, 100, 200, 400 ou mais (uma ou mais; nenhuma = qualquer). Ex.: séries de velocidade para 50 e 100.
+- **Níveis** (usuário, 2026-12-01): Iniciante 1 e 2, Intermediário 1, 2 e 3, Avançado 1 e 2, Elite (um ou mais; nenhum = todos). Na Etapa 2, o atleta só recebe séries do subnível dele (ou sem nível marcado).
 - **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
 - **Nº de séries** e **intervalo entre as séries** (opcional).
 - **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).

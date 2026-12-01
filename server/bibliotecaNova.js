@@ -10,6 +10,11 @@ export const OPCOES = {
   fases: [['acumulacao', 'Acumulação'], ['transicao', 'Transição'], ['realizacao', 'Realização']],
   // Para provas de (usuário, 2026-12-01): quem compete recebe só as da distância da prova-alvo; nenhuma = qualquer.
   // No condicionamento (sem competição), todas valem
+  // Níveis (usuário, 2026-12-01): só para esses subníveis; nenhum = todos
+  niveis: [
+    ['iniciante1', 'Iniciante 1'], ['iniciante2', 'Iniciante 2'], ['intermediario1', 'Intermediário 1'], ['intermediario2', 'Intermediário 2'],
+    ['intermediario3', 'Intermediário 3'], ['avancado1', 'Avançado 1'], ['avancado2', 'Avançado 2'], ['elite', 'Elite'],
+  ],
   provas: [['50', '50 m'], ['100', '100 m'], ['200', '200 m'], ['400+', '400 m ou mais']],
   partes: [
     ['aquecimento', 'Aquecimento'], ['velocidade', 'Velocidade'], ['solto', 'Solto'],
@@ -63,6 +68,7 @@ export function validarSerie(entrada) {
   if (!OBJETIVOS.has(objetivo)) erros.push('Escolha para quem é a série.')
   if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
   const fases = [...new Set((Array.isArray(e.fases) ? e.fases : []).filter((f) => FASES.has(f)))]
+  const niveis = OPCOES.niveis.map(([v]) => v).filter((v) => Array.isArray(e.niveis) && e.niveis.includes(v))
   const provas = [...new Set((Array.isArray(e.provas) ? e.provas : []).filter((p) => PROVAS.has(p)))]
   const vezes = Number(e.vezes ?? 1)
   if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
@@ -131,7 +137,7 @@ export function validarSerie(entrada) {
   if (erros.length) return { erros }
   return {
     serie: {
-      objetivo, partes, parte: partes[0], fases, provas, tipo: e.tipo, vezes, intervaloSeries,
+      objetivo, partes, parte: partes[0], fases, provas, niveis, tipo: e.tipo, vezes, intervaloSeries,
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro), observacao, blocos, variacoes,
     },
   }
