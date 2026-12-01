@@ -171,19 +171,32 @@ export function validarSerie(entrada) {
 }
 
 // Assinatura para achar série igual (DEC do usuário, 2026-12-01): a estrutura (séries, blocos com
-// repetições, metragem, modo e nado) e as variações de equipamento, sem a ordem das variações. Para quem
+// repetições, metragem, modo e nado), sem o equipamento (usuário, 2026-12-01: 10 x 200 é igual a 10 x 200,
+// com qualquer material). Para quem
 // fica fora: a série igual é procurada entre as que têm algum 'para quem' em comum (objetivosDa)
 export const metragemLivre = (e) => (Array.isArray(e?.provas) && e.provas.some((p) => p === '50' || p === '100')) ||
   e?.tipo === 'velocidade' || (Array.isArray(e?.partes) && e.partes.includes('velocidade'))
 
 export const objetivosDa = (serie) => serie.objetivos ?? [serie.objetivo ?? 'treino']
 
+// Parecença em 3 etapas (usuário, 2026-12-01): 1 = mesma série (nº de séries; repetições, metragem/tempo e
+// nado de cada bloco), outro modo; 2 = mesma série e mesmo modo, outro equipamento; 3 = tudo igual (só esta
+// impede salvar)
+const chaveDaSerie = (serie, comModo) => JSON.stringify({
+  vezes: serie.vezes,
+  blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, comModo ? b.modo : null, b.nado,
+    b.troca ?? null, b.alterna ? b.alterna.map((x) => [comModo ? x.modo : null, x.nado, x.troca ?? null]) : null]),
+})
+const chaveDoEquipamento = (serie) => JSON.stringify(serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])).sort())
+export function parecenca(a, b) {
+  if (chaveDaSerie(a, false) !== chaveDaSerie(b, false)) return 0
+  if (chaveDaSerie(a, true) !== chaveDaSerie(b, true)) return 1
+  return chaveDoEquipamento(a) === chaveDoEquipamento(b) ? 3 : 2
+}
+
+// Assinatura guardada no banco (a série sem modo e sem equipamento): acha as candidatas rápido
 export function assinatura(serie) {
-  return JSON.stringify({
-    vezes: serie.vezes,
-    blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, b.modo, b.nado, b.troca ?? null, b.alterna ?? null]),
-    variacoes: serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])).sort(),
-  })
+  return chaveDaSerie(serie, false)
 }
 
 const NOME = (lista) => Object.fromEntries(lista)

@@ -240,9 +240,23 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.equal(g.status, 201, JSON.stringify(g.body))
   assert.deepEqual(g.body.serie.fases, ['acumulacao', 'transicao'])
   assert.match(g.body.serie.texto, /1ª série: 200 c\/PÉ · 100 c\/PALM · 50 nadando\n2ª série: 200 nadando · 100 c\/PÉ · 50 c\/PALM\n3ª série: 200 c\/PALM · 100 nadando · 50 c\/PÉ/)
-  // A mesma estrutura com o material em outra ordem não é igual
+  // Igual = mesma série (repetições, metragem, modo e nado), com qualquer material (usuário, 2026-12-01)
   const outraOrdem = { ...girando, variacoes: [{ porSerie: [girando.variacoes[0].porSerie[1], girando.variacoes[0].porSerie[0], girando.variacoes[0].porSerie[2]] }] }
-  assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outraOrdem })).body.iguais.length, 0)
+  assert.deepEqual((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outraOrdem })).body.iguais.map((x) => x.nivel), [2])
+  // Outro modo não é igual (10 x 200 sem modo ≠ 10 x 200 A2)
+  const outroModo = { ...girando, blocos: girando.blocos.map((b) => ({ ...b, modo: 'A2' })) }
+  assert.deepEqual((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outroModo })).body.iguais.map((x) => x.nivel), [1])
+  // Só a idêntica (tudo igual) impede salvar; as outras só avisam
+  // Igual, só muda o equipamento: junta a variação na série que já existe
+  const juntada = await chamar(`/api/admin/series/${g.body.serie.id}/variacoes`, { method: 'POST', cookie: chefe, body: outraOrdem })
+  assert.equal(juntada.status, 200, JSON.stringify(juntada.body))
+  assert.equal(juntada.body.serie.variacoes.length, 2)
+  assert.equal((await chamar(`/api/admin/series/${g.body.serie.id}/variacoes`, { method: 'POST', cookie: chefe, body: outraOrdem })).body.serie.variacoes.length, 2)
+  assert.equal((await chamar(`/api/admin/series/${g.body.serie.id}/variacoes`, { method: 'POST', cookie: chefe, body: outroModo })).body.code, 'SERIE_DIFERENTE')
+  await chamar(`/api/admin/series/${g.body.serie.id}`, { method: 'PUT', cookie: chefe, body: girando })
+  const parecida = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: outraOrdem })
+  assert.equal(parecida.status, 201)
+  await chamar(`/api/admin/series/${parecida.body.serie.id}`, { method: 'DELETE', cookie: chefe })
   assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: girando })).body.iguais.length, 1)
   // 2 x 800: o 1º c/PÉ e o 2º c/PÉ + PALM, sem pirâmide; intervalo diferente em cada troca de bloco
   const oitocentos = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: {

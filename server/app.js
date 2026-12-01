@@ -497,6 +497,7 @@ export function createApp({
     ['POST', '/api/admin/series/conferir', admin.conferirSerie],
     ['POST', '/api/admin/series', admin.criarSerie],
     ['PUT', '/api/admin/series/:id', admin.editarSerie],
+    ['POST', '/api/admin/series/:id/variacoes', admin.juntarVariacoes],
     ['PATCH', '/api/admin/series/:id', admin.ativarSerie],
     ['DELETE', '/api/admin/series/:id', admin.apagarSerie],
     ['POST', '/api/auth/register', register],
