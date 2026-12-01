@@ -1,0 +1,85 @@
+// Microtestes e séries balizadoras (DEC-C11, C13, C38, C49, C51). Usuário, 2026-11-30: aplicar.
+// - Microteste: um pequeno desafio dentro do treino (a saída de uma série A1/A2 5" mais rápida),
+//   validado pela nota. Dois tipos: evolução física ('saida') e resposta ao pé de pato ('pe', para o
+//   iniciante e o intermediário). Nunca prova máxima. Sempre em múltiplos de 5" (C14).
+// - Ajuste do pé de pato (C13): a saída com pé de pato calibrada por atleta pelos microtestes 'pe'.
+// - Série balizadora (C51): de tempos em tempos, a mesma série (4 x 100 m A2) para comparar.
+
+const RE_SAIDA = /a\/c (?:(\d+)'(\d{2})"|(\d+)")/
+const lerSaida = (m) => (m[1] !== undefined ? Number(m[1]) * 60 + Number(m[2]) : Number(m[3]))
+export const textoDaSaida = (s) => (s >= 60 ? `${Math.floor(s / 60)}'${String(s % 60).padStart(2, '0')}"` : `${s}"`)
+
+// Troca a saída de uma linha (segundos a mais ou a menos), nunca abaixo de 20"
+function mudarSaida(linha, delta) {
+    const m = linha.match(RE_SAIDA)
+    if (!m) return linha
+    const nova = Math.max(20, lerSaida(m) + delta)
+    return linha.replace(RE_SAIDA, `a/c ${textoDaSaida(nova)}`)
+}
+
+// Linhas da principal com A1/A2 e saída (o desafio nunca é em A3, AC ou ritmo de prova)
+const linhaElegivel = (linha, comPe) => RE_SAIDA.test(linha) && /\bA[12]\b/.test(linha) && !/\bA3\b|AC\b|\bRP\b/.test(linha) &&
+    (comPe === null || /c\/PÉ/.test(linha) === comPe)
+
+// Ajuste do pé de pato (C13): todas as linhas A1/A2 com pé de pato saem `ajuste` segundos mais rápido
+export function aplicarAjusteDoPe(partes, ajuste) {
+    if (!ajuste) return partes
+    return partes.map((p) => (p.parte !== 'principal' || p.especifico || !p.texto ? p : {
+        ...p, texto: p.texto.split('\n').map((l) => (linhaElegivel(l, true) ? mudarSaida(l, -ajuste) : l)).join('\n'),
+    }))
+}
+
+// Microteste no treino: a 1ª linha elegível da principal fica `segundos` mais rápida, com o aviso
+export function aplicarMicroteste(partes, tipo, segundos = 5) {
+    let feito = false
+    const novas = partes.map((p) => {
+        if (feito || p.parte !== 'principal' || p.especifico || !p.texto) return p
+        const linhas = p.texto.split('\n')
+        const i = linhas.findIndex((l) => linhaElegivel(l, tipo === 'pe' ? true : null))
+        if (i < 0) return p
+        feito = true
+        linhas[i] = mudarSaida(linhas[i], -segundos)
+        const aviso = tipo === 'pe'
+            ? `Desafio: com pé de pato, a saída dessa série está ${segundos}" mais rápida. Se não der, volte para a saída de sempre.`
+            : `Desafio: a saída dessa série está ${segundos}" mais rápida. Se não der, volte para a saída de sempre.`
+        return { ...p, texto: [...linhas, aviso].join('\n'), microteste: { tipo, segundos } }
+    })
+    return feito ? { partes: novas, microteste: { tipo, segundos } } : { partes, microteste: null }
+}
+
+// Resultado de um microteste pela nota (C11): menor que o esperado = possível evolução; perto =
+// adequado; bem maior = dificuldade
+export function resultadoDoMicroteste(nota, esperado) {
+    if (!Number.isInteger(nota) || !esperado) return null
+    if (nota <= esperado - 1) return 'facil'
+    if (nota >= esperado + 2) return 'dificil'
+    return 'adequado'
+}
+
+// Ajuste do pé de pato pelos microtestes 'pe' (do mais antigo ao mais novo): 2 fáceis seguidos
+// tiram mais 5" (até `maximo`); 2 difíceis seguidos devolvem 5"
+export function ajusteDoPePelosMicrotestes(resultados, maximo = 15) {
+    let ajuste = 0
+    let faceis = 0
+    let dificeis = 0
+    for (const r of resultados) {
+        faceis = r === 'facil' ? faceis + 1 : 0
+        dificeis = r === 'dificil' ? dificeis + 1 : 0
+        if (faceis >= 2) { ajuste = Math.min(maximo, ajuste + 5); faceis = 0 }
+        if (dificeis >= 2) { ajuste = Math.max(0, ajuste - 5); dificeis = 0 }
+    }
+    return ajuste
+}
+
+// Série balizadora (C51): 4 x 100 m A2 de crawl; o atleta anota o tempo médio ao concluir
+export function serieBalizadora({ saida, metrosNormais, minutosNormais }) {
+    const metros = 400
+    return {
+        parte: 'principal', titulo: 'Série balizadora', nado: 'livre', material: [],
+        texto: `4 x 100 m · A2 · CR · a/c ${textoDaSaida(saida)}\nNade forte e constante, sempre no mesmo ritmo, e anote o tempo médio dos 100 m ao concluir: é a sua referência para comparar daqui a algumas semanas.${metrosNormais - metros >= 200 ? `\nDepois, ${Math.floor((metrosNormais - metros) / 50) * 50} m solto (A1).` : ''}`,
+        metros: Math.max(metros, metrosNormais),
+        minutos: Math.max(Math.round((4 * saida) / 60), minutosNormais),
+        intensidades: { tipo: 'intensidades', valores: ['A2'] },
+        balizadora: true,
+    }
+}

@@ -1691,6 +1691,59 @@ test('reclassificação (DEC-C42 a C45, C56, C57): sugere subir, o atleta decide
   db.close()
 })
 
+test('microtestes, balizadora e tentativas do teste (DEC-C11, C13, C38, C49, C51, C54)', async () => {
+  const { aplicarMicroteste, aplicarAjusteDoPe, ajusteDoPePelosMicrotestes, resultadoDoMicroteste } = await import('./microtestes.js')
+  const partes = [{ parte: 'principal', texto: '(2x) 4 x 100 m · c/2\' de intervalo\n1ª série: c/PÉ · A1 · CR · a/c 1\'50"\n2ª série: A2 · CR · a/c 1\'45"\n3ª série: A3 · CR · a/c 1\'40"' }]
+  const r = aplicarMicroteste(partes, 'saida')
+  assert.match(r.partes[0].texto, /1ª série: c\/PÉ · A1 · CR · a\/c 1'45"/)
+  assert.match(r.partes[0].texto, /Desafio/)
+  assert.match(aplicarMicroteste(partes, 'pe').partes[0].texto, /c\/PÉ · A1 · CR · a\/c 1'45"/)
+  assert.equal(aplicarMicroteste([{ parte: 'principal', texto: '8 x 50 m · A3 · CR · a/c 1\'00"' }], 'saida').microteste, null, 'nunca em A3')
+  assert.match(aplicarAjusteDoPe(partes, 10)[0].texto, /c\/PÉ · A1 · CR · a\/c 1'40"\n2ª série: A2 · CR · a\/c 1'45"/)
+  assert.deepEqual(['facil', 'facil', 'facil', 'facil', 'dificil', 'dificil'].reduce((a, x, i, arr) => ajusteDoPePelosMicrotestes(arr.slice(0, i + 1)), 0), 5)
+  assert.equal(resultadoDoMicroteste(4, 6), 'facil')
+  assert.equal(resultadoDoMicroteste(6, 6), 'adequado')
+  assert.equal(resultadoDoMicroteste(8, 6), 'dificil')
+
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions', 'tests', 'block_reviews']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, trainingDays: [1, 3, 5], equipment: ['pe_de_pato'], reported400Hundredths: 36000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(90) } } })
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  const planos = () => db.prepare('SELECT id, date, plan, parts FROM trainings WHERE user_id = ? ORDER BY date').all(user.id).map((t) => ({ ...t, plano: JSON.parse(t.plan), partes: JSON.parse(t.parts) }))
+  let todos = planos()
+  assert.ok(todos.some((t) => t.plano.microteste), 'microtestes nos treinos')
+  const bal = todos.filter((t) => t.plano.balizadora)
+  assert.ok(bal.length >= 2, 'balizadora a cada 4 semanas')
+  assert.ok(bal.every((t) => t.partes.some((p) => p.balizadora && /^4 x 100 m · A2 · CR/.test(p.texto))))
+  // Balizadora feita: a 1ª é a referência; a 2ª bem mais lenta revê a carga
+  const [b1, b2] = bal
+  assert.equal((await api(`/api/trainings/${b1.id}/complete`, { method: 'POST', cookie, body: { difficulty: 6, balizadoraCentesimos: 9000 } })).status, 200)
+  assert.equal((await api(`/api/trainings/${b2.id}/complete`, { method: 'POST', cookie, body: { difficulty: 6, balizadoraCentesimos: 9800 } })).status, 200)
+  const comparacao = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE id = ?').get(b2.id).plan).balizadora.comparacao
+  assert.equal(comparacao.situacao, 'pior')
+  assert.equal((await api(`/api/trainings/${todos[0].id}/complete`, { method: 'POST', cookie, body: { difficulty: 6, balizadoraCentesimos: 10 } })).status, 400)
+  // Teste incompleto (competição): a 2ª tentativa vai para o próximo treino em até 7 dias; depois, distância menor
+  const teste = todos.find((t) => t.plano.diaDeTeste) ?? (() => {
+    const t = todos.find((x) => !x.plano.balizadora && x.date > daysFromToday(10))
+    const partesDoTeste = [{ parte: 'teste', titulo: 'Teste de 400 m', texto: '400 m CR · o mais rápido que conseguir', metros: 400, minutos: 7 }]
+    db.prepare('UPDATE trainings SET plan = ?, parts = ? WHERE id = ?').run(JSON.stringify({ ...t.plano, diaDeTeste: true, tipoDeTeste: 'periodizacao' }), JSON.stringify(partesDoTeste), t.id)
+    return { ...t, partes: partesDoTeste }
+  })()
+  assert.equal((await api(`/api/trainings/${teste.id}/complete`, { method: 'POST', cookie, body: { difficulty: 9, reason: 'respiracao', nonstop: false } })).status, 200)
+  todos = planos()
+  const segunda = todos.find((t) => t.plano.tentativa === 2)
+  assert.ok(segunda && segunda.date > teste.date && segunda.date <= new Date(Date.parse(teste.date) + 7 * 864e5).toISOString().slice(0, 10))
+  assert.equal((await api(`/api/trainings/${segunda.id}/complete`, { method: 'POST', cookie, body: { difficulty: 9, reason: 'respiracao', nonstop: false } })).status, 200)
+  const terceira = planos().find((t) => t.plano.tentativa === 3)
+  assert.ok(terceira)
+  assert.match(terceira.partes.find((p) => p.parte === 'teste').texto, /^200 m/)
+  db.close()
+})
+
 test('avaliarBloco: evoluiu, manteve, sobrecarga e sem dados', async () => {
   const { avaliarBloco } = await import('./avaliacaoDoBloco.js')
   const { loadRules } = await import('./series/regras.js')

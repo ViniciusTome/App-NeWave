@@ -6,6 +6,7 @@ import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrain
 import { degrauInicial, estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
 import { avaliarBloco } from './avaliacaoDoBloco.js'
 import { aquecimentoDaProva } from './semanaDaProva.js'
+import { ajusteDoPePelosMicrotestes, resultadoDoMicroteste } from './microtestes.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProva, validarProvas } from './especifico/index.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -449,7 +450,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     SELECT MAX(date) AS date FROM tests WHERE user_id = ? AND (origin IS NULL OR origin <> 'anamnese')
   `)
   const notesSince = db.prepare(`
-    SELECT difficulty FROM trainings
+    SELECT difficulty, plan FROM trainings
     WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL AND date > ? ORDER BY date, id
   `)
   const lastNotes = db.prepare(`
@@ -517,8 +518,12 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     let degrau = degrauInicial(rules, nivel)
     let leves = 0
     let pesados = 0
-    for (const { difficulty } of notesSince.all(userId, desde)) {
-      leves = difficulty <= (cfg.subirComNotaAte ?? 6) ? leves + 1 : 0
+    for (const { difficulty, plan } of notesSince.all(userId, desde)) {
+      // Microteste (DEC-C11): fácil conta em dobro para subir; difícil mantém (não sobe e não desce sozinho)
+      const plano = parsePlan(plan)
+      const micro = plano?.microteste ? resultadoDoMicroteste(difficulty, plano.esforcoEsperado) : null
+      if (micro === 'dificil') { leves = 0; continue }
+      leves = difficulty <= (cfg.subirComNotaAte ?? 6) ? leves + (micro === 'facil' ? 2 : 1) : 0
       pesados = difficulty >= pesadoDo(nivel) ? pesados + 1 : 0
       if (leves >= (cfg.subirComTreinos ?? 4)) { degrau = Math.min(3, degrau + 1); leves = 0 }
       if (pesados >= (cfg.descerComTreinos ?? 3)) { degrau = Math.max(0, degrau - 1); pesados = 0 }
@@ -761,6 +766,90 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   const parqState = (parq, today) => (parq
     ? { ...parq, venceEm: maisDias(parq.data, parqValidade()), emDia: parqEmDia(parq, today) }
     : { sim: null, data: null, venceEm: null, emDia: false })
+
+  // ---------- Microtestes, balizadora e estagnação (DEC-C11, C13, C38, C47, C51) ----------
+  const microtestsDone = db.prepare(`
+    SELECT difficulty, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL AND plan LIKE '%"microteste"%' ORDER BY date, id
+  `)
+  const lastBenchmark = db.prepare(`SELECT MAX(date) AS date FROM trainings WHERE user_id = ? AND date < ? AND plan LIKE '%"balizadora"%'`)
+  const lastTwoReviews = db.prepare('SELECT situacao FROM block_reviews WHERE user_id = ? ORDER BY fim DESC LIMIT 2')
+  function microtestesDo(userId, today) {
+    const pe = microtestsDone.all(userId).map((r) => ({ nota: r.difficulty, plano: parsePlan(r.plan) }))
+      .filter((r) => r.plano?.microteste?.tipo === 'pe').map((r) => resultadoDoMicroteste(r.nota, r.plano.esforcoEsperado)).filter(Boolean)
+    const estado = findLevelState.get(userId)
+    const manter = estado?.preferencia === 'manter' && diasEntre(estado.preferencia_em, today) < (rules?.reclassificacao?.perguntarDeNovoEmDias ?? 84)
+    const avaliacoes = lastTwoReviews.all(userId)
+    return {
+      ajusteDoPe: ajusteDoPePelosMicrotestes(pe, rules?.microtestes?.ajusteMaximoDoPe ?? 15),
+      ultimaBalizadora: lastBenchmark.get(userId, today)?.date ?? null,
+      preferenciaDeNivel: manter ? 'manter' : null,
+      // Estagnado (C38, C47): 2 blocos seguidos sem evoluir, e quer evoluir -> mais microestímulos
+      estagnado: !manter && avaliacoes.length === 2 && avaliacoes.every((r) => r.situacao === 'manteve'),
+    }
+  }
+
+  // Série balizadora (DEC-C51): compara com a anterior (mesma série, condições parecidas). Dentro do
+  // esperado: só acompanha. Bem mais lenta: revê a carga (um passo abaixo). Bem mais rápida: registra.
+  const benchmarksDone = db.prepare(`
+    SELECT id, date, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND plan LIKE '%"balizadora"%' ORDER BY date DESC, id DESC LIMIT 2
+  `)
+  function compararBalizadora(userId, today) {
+    const cfg = rules?.microtestes?.balizadora
+    const [ultima, anterior] = benchmarksDone.all(userId).map((r) => ({ ...r, plano: parsePlan(r.plan) }))
+    const atual = ultima?.plano?.balizadora
+    if (!cfg || !atual?.resultado || atual.comparacao) return null
+    const antes = anterior?.plano?.balizadora?.resultado
+    const variacao = antes ? Math.round(((antes - atual.resultado) / antes) * 1000) / 10 : null
+    const situacao = variacao === null ? 'primeira' : variacao >= (cfg.melhor ?? 0.03) * 100 ? 'melhor' : variacao <= -(cfg.pior ?? 0.05) * 100 ? 'pior' : 'dentro'
+    setPlan.run(JSON.stringify({ ...ultima.plano, balizadora: { ...atual, comparacao: { anterior: antes ?? null, variacao, situacao } } }), ultima.id, userId)
+    if (situacao === 'pior') {
+      logChange(userId, today, 'Série balizadora bem mais lenta que a anterior', 'a carga dos próximos treinos foi revista (um passo abaixo)')
+      adjustLoad(userId, today, { carga: -1 })
+    }
+    return situacao
+  }
+
+  // Teste incompleto (DEC-C54): inválido; a 2ª tentativa vai para o próximo treino em até 7 dias; com
+  // as duas incompletas, a 3ª e última numa distância menor (400 -> 200 -> 100 -> 50)
+  const lastIncompleteTest = db.prepare(`
+    SELECT id, date, parts, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND nonstop_ok = 0 AND plan LIKE '%"diaDeTeste":true%'
+    ORDER BY date DESC, id DESC LIMIT 1
+  `)
+  function tentativaDoTeste(userId, today) {
+    const t = lastIncompleteTest.get(userId)
+    const plano = parsePlan(t?.plan)
+    if (!t || !plano || plano.tentativaSeguinte || plano.objetivo === 'semLimite') return null
+    // Condicionamento, saúde e emagrecimento: sem esse limite (só a competição)
+    if (findCurrentPreparation.get(userId)?.goal !== 'competir') return null
+    const tentativa = plano.tentativa ?? 1
+    if (tentativa >= 3) return null
+    const alvo = upcomingWithDate.all(userId, maisDias(t.date, 1))
+      .map((r) => ({ ...r, plano: parsePlan(r.plan) }))
+      .find((r) => r.date <= maisDias(t.date, 7) && !r.plano?.diaDeTeste && !r.plano?.diaDaProva && !r.plano?.simulacao)
+    if (!alvo) {
+      setPlan.run(JSON.stringify({ ...plano, tentativaSeguinte: 'sem-dia' }), t.id, userId)
+      return null
+    }
+    let partes = JSON.parse(t.parts)
+    let distancia = plano.testeDe ?? 400
+    if (tentativa === 2) {
+      // 3ª e última: distância menor
+      distancia = { 400: 200, 200: 100, 100: 50 }[distancia] ?? distancia
+      partes = partes.map((p) => (p.parte !== 'teste' ? p : {
+        ...p, titulo: `Teste de ${distancia} m`, texto: p.texto.replace(/^\d+ m/, `${distancia} m`), metros: distancia,
+        minutos: Math.max(1, Math.round((p.minutos * distancia) / (plano.testeDe ?? 400))),
+      }))
+    }
+    partes = partes.map((p) => (p.parte !== 'teste' ? p : {
+      ...p, observacao: `${tentativa === 2 ? 'Última tentativa, numa distância menor' : '2ª tentativa'}: o teste anterior ficou incompleto (não vale). ${p.observacao ?? ''}`.trim(),
+    }))
+    const f = legacyFields(partes)
+    replaceTraining.run(JSON.stringify(partes), JSON.stringify({ ...alvo.plano, diaDeTeste: true, tipoDeTeste: plano.tipoDeTeste, tentativa: tentativa + 1, testeDe: distancia }),
+      f.warmUp, f.speed, f.mainSeries, f.release, alvo.id, userId)
+    setPlan.run(JSON.stringify({ ...plano, tentativaSeguinte: alvo.date }), t.id, userId)
+    logChange(userId, today, 'Teste incompleto', `${tentativa + 1}ª tentativa no treino de ${alvo.date.split('-').reverse().slice(0, 2).join('/')}${tentativa === 2 ? ` (${distancia} m)` : ''}`)
+    return alvo.date
+  }
 
   // ---------- Reclassificação de nível (DEC-C42 a C45, C56, C57) ----------
   const findLevelState = db.prepare('SELECT * FROM level_state WHERE user_id = ?')
@@ -1565,6 +1654,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           .map((c) => c.date),
       },
       athlete: {
+        // Microtestes e balizadora (DEC-C11, C13, C38, C47, C51)
+        ...microtestesDo(userId, today),
         ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, modalidade,
         // Volta de 1 mês ou mais parado (DEC-L21 item 5): borboleta, costas e peito começam curtos,
         // contando do 1º treino depois da volta
@@ -1988,6 +2079,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     reformulateIfNeeded(userId, today = new Date().toISOString().slice(0, 10)) {
       const { profile, level } = profileResponse(userId)
       if (!profile || !level) return 0
+      // Série balizadora feita (DEC-C51) e teste incompleto (DEC-C54)
+      compararBalizadora(userId, today)
+      tentativaDoTeste(userId, today)
       // (concluiu um treino: a adaptação temporária anda um treino e segue nos próximos)
       applyActiveAdaptations(userId, today)
       // Teste fora do esperado com notas pesadas: mais 5% a cada treino pesado; nota normal encerra

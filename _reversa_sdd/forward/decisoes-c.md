@@ -35,3 +35,14 @@
 - **Estabilização (C57):** 14 dias depois do aceite; 3 treinos seguidos pesados nesse período voltam ao subnível anterior, com aviso.
 - **C44:** os critérios principais (sem parar e tempos) e o tempo nadando já estão nos pontos; técnica, frequência e regularidade ficam como complementares (não entram no cálculo).
 - Configuração: `series/regras.json → reclassificacao`. Código: `athlete.js` (level_state, levelSuggestion), `/api/level-suggestion`.
+
+## Tema 4 · Microtestes, progressão e testes (C11, C13, C38, C47, C49, C51, C54) · feito
+
+- **Microteste (C11, C49):** a cada 4 treinos (Acumulação e Transição, com tempos), a saída de uma série A1/A2 fica 5" mais rápida, com o aviso "Desafio… se não der, volte para a saída de sempre". Nunca em A3, AC ou RP.
+  - Resultado pela nota × esperado: fácil (possível evolução) conta em dobro para subir o degrau; difícil mantém; adequado conta normal. Uma resposta sozinha não muda nada (a regra do degrau continua pedindo vários treinos).
+- **Pé de pato (C13):** no iniciante e no intermediário com pé de pato, os microtestes alternam com o do pé. 2 fáceis seguidos tiram mais 5" da saída com pé (até 15"); 2 difíceis devolvem 5".
+- **Estagnação × manutenção (C38, C47):** 2 avaliações de bloco seguidas "manteve" e o atleta quer evoluir: microteste a cada 2 treinos. Quem escolheu "manter o nível": sem microteste (não força progressão).
+- **Série balizadora (C51):** competição, a cada 4 semanas (3 no iniciante): 4 x 100 m A2 de crawl; ao concluir, o atleta anota o tempo médio. Comparada com a anterior: 3% mais rápida = melhor; 5% mais lenta = a carga cai um passo; o resto só acompanha.
+- **Tentativas do teste (C54):** ao concluir o teste, "Completou?". Incompleto não vale: a 2ª tentativa vai para o próximo treino em até 7 dias; com as duas incompletas, a 3ª e última numa distância menor (400 → 200 → 100 → 50). Só na competição.
+- Configuração: `series/regras.json → microtestes`. Código: `server/microtestes.js`, `generator.js`, `athlete.js` (microtestesDo, compararBalizadora, tentativaDoTeste).
+- Limite: com tempo novo (refazer os cd), o texto do desafio do microteste pode ser recalculado sem ele; o próximo microteste vem no ciclo seguinte.

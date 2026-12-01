@@ -394,11 +394,25 @@ export function createSwimmingRoutes({
       const user = requireUser(req)
       const trainingId = parseId(id)
       const comCorpo = (req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')
-      const { difficulty, reason, nonstop } = readFeedback(comCorpo ? await readJson(req) : {})
+      const corpo = comCorpo ? await readJson(req) : {}
+      const { difficulty, reason, nonstop } = readFeedback(corpo)
+      // Série balizadora (DEC-C51): o tempo médio dos 100 m (centésimos), se o atleta anotou
+      const balizadora = corpo.balizadoraCentesimos === undefined || corpo.balizadoraCentesimos === null ? null : Number(corpo.balizadoraCentesimos)
+      if (balizadora !== null && (!Number.isInteger(balizadora) || balizadora < 3000 || balizadora > 60000)) {
+        throw new HttpError(400, 'Informe o tempo médio dos 100 m (entre 30" e 10\').')
+      }
       if (completeTraining.run(new Date().toISOString(), difficulty, reason, nonstop === null ? null : Number(nonstop), trainingId, user.id).changes === 0) {
         // Filtrar pelo usuário impede concluir o treino de outra pessoa
         if (!findTraining.get(trainingId, user.id)) throw new HttpError(404, 'Treino não encontrado.')
         throw new HttpError(409, 'Esse treino já foi concluído.')
+      }
+      if (balizadora !== null) {
+        const row = db.prepare('SELECT plan FROM trainings WHERE id = ? AND user_id = ?').get(trainingId, user.id)
+        const plano = row?.plan ? JSON.parse(row.plan) : null
+        if (plano?.balizadora) {
+          db.prepare('UPDATE trainings SET plan = ? WHERE id = ? AND user_id = ?')
+            .run(JSON.stringify({ ...plano, balizadora: { ...plano.balizadora, resultado: balizadora } }), trainingId, user.id)
+        }
       }
       // "Fiz" num treino sem resposta desfaz a falta (e o alívio, se a regra deixou de valer);
       // um treino mais leve feito conta para o fim do alívio

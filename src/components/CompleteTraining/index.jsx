@@ -14,6 +14,7 @@ const MOTIVOS = [
 
 const SIM_NAO = [{ value: true, label: 'Sim, sem parar' }, { value: false, label: 'Não, precisei parar' }]
 // Nado em partes (iniciante no treino de saúde): conseguiu nadar todas as repetições?
+const SIM_NAO_TESTE = [{ value: true, label: 'Sim, completei' }, { value: false, label: 'Não completei' }]
 const SIM_NAO_PARTES = [{ value: true, label: 'Sim, todas' }, { value: false, label: 'Não, parei antes' }]
 
 // Explicação da nota: aberta sozinha na 1ª vez (o aparelho lembra); depois, pelo link
@@ -87,14 +88,24 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
         setExplicando(false)
     }
     const continuo = training?.partes?.find((p) => p.parte === 'continuo') ?? null
+    // Teste (DEC-C54): completou? Incompleto não vale e o app marca a próxima tentativa
+    const teste = training?.partes?.find((p) => p.parte === 'teste') ?? null
+    // Série balizadora (DEC-C51): o tempo médio dos 100 m (opcional)
+    const balizadora = training?.partes?.find((p) => p.balizadora) ?? null
+    const [minBal, setMinBal] = useState('')
+    const [segBal, setSegBal] = useState('')
+    const perguntaParar = continuo ?? teste
     const motivoAPartirDe = regras?.perguntarMotivoAPartirDe ?? MOTIVO_PADRAO
     const precisaMotivo = difficulty !== null && difficulty >= motivoAPartirDe
-    const pronto = difficulty !== null && (!precisaMotivo || reason !== null) && (!continuo || nonstop !== null)
+    const pronto = difficulty !== null && (!precisaMotivo || reason !== null) && (!perguntaParar || nonstop !== null)
 
     const handleSubmit = (event) => {
         event.preventDefault()
         if (!pronto) return
-        onSubmit({ difficulty, ...(precisaMotivo && { reason }), ...(continuo && { nonstop }) })
+        const seg = Number(String(segBal).replace(',', '.'))
+        const tempoBal = balizadora && (minBal !== '' || segBal !== '') && Number.isFinite(seg)
+            ? Math.round((Number(minBal || 0) * 60 + seg) * 100) : null
+        onSubmit({ difficulty, ...(precisaMotivo && { reason }), ...(perguntaParar && { nonstop }), ...(tempoBal && { balizadoraCentesimos: tempoBal }) })
     }
 
     return (
@@ -130,6 +141,25 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
                     value={nonstop}
                     onChange={setNonstop}
                 />
+            )}
+            {!continuo && teste && (
+                <ChoiceGroup
+                    label='Você completou o teste (a distância toda, no seu máximo)?'
+                    hint='Teste incompleto não vale: o app marca outra tentativa nos próximos dias.'
+                    options={SIM_NAO_TESTE}
+                    value={nonstop}
+                    onChange={setNonstop}
+                />
+            )}
+            {balizadora && (
+                <div className={styles.balizadora}>
+                    <p className={styles.balizadoraTitulo}>Tempo médio dos 100 m da série balizadora (opcional)</p>
+                    <div className={styles.balizadoraCampos}>
+                        <input inputMode='numeric' aria-label='Minutos' placeholder='min' value={minBal} onChange={(e) => setMinBal(e.target.value)} />
+                        <span>:</span>
+                        <input inputMode='decimal' aria-label='Segundos' placeholder='seg' value={segBal} onChange={(e) => setSegBal(e.target.value)} />
+                    </div>
+                </div>
             )}
             {error && <p className={styles.error} role='alert'>{error}</p>}
             <button type='submit' className={styles.submit} disabled={!pronto || submitting}>

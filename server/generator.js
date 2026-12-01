@@ -17,6 +17,7 @@ import {
 } from './series/regras.js'
 import { aplicarEspecifico, loadEspecifico, textoDaSerie } from './especifico/index.js'
 import { diaDaSemanaDaProva, treinoDaVespera, treinoDeAtivacao } from './semanaDaProva.js'
+import { aplicarAjusteDoPe, aplicarMicroteste, serieBalizadora } from './microtestes.js'
 import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
 
@@ -2594,6 +2595,7 @@ export function generateTrainings({
     // Teste de 400 m de quem não tem tempo: o primeiro treino depois de 1 mês de treino
     const testeAPartirDe = addDays(inicioDosTreinos, rules.diaDoTeste?.semTemposAposDias ?? 30)
     let testeMarcado = false
+    let ultimaBalizadora = athlete.ultimaBalizadora ?? null // série balizadora (DEC-C51): a última feita ou montada
     let ultimaUmaPrincipal = null // treino com uma principal só (aulas de duas principais, na Acumulação)
     // Periodização: todos os treinos até o fim, com a fase de cada um
     const faseDe = periodizacao ? periodPhases(rules, periodizacao.inicio, periodizacao.fim, athlete.level, athlete.trainingDays?.length ?? null, Boolean(periodizacao.semProva),
@@ -2801,6 +2803,35 @@ export function generateTrainings({
         } else if (diaEspecial === 'ativacao' && provaAlvo?.distancia) {
             partes = treinoDeAtivacao({ athlete: doDia, prova: provaAlvo, pace, minutosDaAula: doDia.sessionMinutes, ritmoSemTempo: (v) => rhythmLabel(rules, doDia, v) })
         }
+        // Microtestes (DEC-C11, C38, C49), saída com pé de pato calibrada (C13) e série balizadora (C51)
+        const cfgMt = rules.microtestes
+        let microteste = null
+        let balizadora = false
+        if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && doDia.tabela &&
+            ['acumulacao', 'transicao'].includes(fase) && !efeitos.soRitmoLeve) {
+            if (athlete.ajusteDoPe) partes = aplicarAjusteDoPe(partes, athlete.ajusteDoPe)
+            const intervaloBal = athlete.level === 'iniciante' ? cfgMt.balizadora?.diasIniciante ?? 21 : cfgMt.balizadora?.dias ?? 28
+            const principal = partes.findIndex((p) => p.parte === 'principal' && !p.especifico)
+            if (cfgMt.balizadora && athlete.objetivo === 'competir' && periodizacao && !periodizacao.semProva && principal >= 0 &&
+                (!ultimaBalizadora || daysBetween(ultimaBalizadora, date) >= intervaloBal) && daysBetween(inicioDosTreinos, date) >= 7) {
+                const a2 = repSeconds(rules, doDia.tabela, 100, 'A2')
+                const saida = Math.max(60, Math.ceil(((a2 ?? (pace * 0.95)) + 20) / 5) * 5)
+                partes = partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos }) : p))
+                balizadora = true
+                ultimaBalizadora = date
+            } else if (athlete.preferenciaDeNivel !== 'manter') {
+                const cada = athlete.estagnado ? cfgMt.cadaTreinosEstagnado ?? 2 : cfgMt.cadaTreinos ?? 4
+                if (numero % cada === 0) {
+                    const comPe = athlete.level !== 'avancado' && (athlete.equipment ?? []).includes('pe_de_pato') && Math.floor(numero / cada) % 2 === 1
+                    let r = comPe ? aplicarMicroteste(partes, 'pe', cfgMt.segundos ?? 5) : { microteste: null }
+                    if (!r.microteste) r = aplicarMicroteste(partes, 'saida', cfgMt.segundos ?? 5)
+                    if (r.microteste) {
+                        partes = r.partes
+                        microteste = r.microteste
+                    }
+                }
+            }
+        }
         // A montagem de cada parte vai para o plano interno (o atleta não recebe)
         const montagem = partes.map((p) => p._montagem ?? null)
         const tecnicaDoTreino = partes.map((p) => p._tecnica).filter(Boolean)
@@ -2867,6 +2898,8 @@ export function generateTrainings({
                 // Uma principal só, longa (a cada 2 semanas na Acumulação)
                 ...(umaPrincipal && { umaPrincipal: true }),
                 ...(comDiaEspecial && { diaDaProva: diaEspecial }),
+                ...(microteste && { microteste }),
+                ...(balizadora && { balizadora: { serie: '4x100-A2' } }),
                 montagem,
                 tecnica: tecnicaDoTreino,
                 ...(partes.some((p) => p.parte === 'continuo') && { serieDeTeste: doDia.serieDeTeste }),

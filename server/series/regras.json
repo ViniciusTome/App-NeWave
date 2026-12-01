@@ -282,6 +282,14 @@
     "aumentoPorTreino": 0.02,
     "fatorMaximo": 1
   },
+  "microtestes": {
+    "_comentario": "DEC-C11, C13, C38, C47, C49, C51 (usuário, 2026-11-30: aplicar). Microteste: a cada 'cadaTreinos' treinos (Acumulação e Transição, com tempos), a saída de uma série A1/A2 fica 'segundos' mais rápida, com aviso; resultado pela nota (fácil conta em dobro para subir o degrau; difícil mantém). Estagnado (2 avaliações de bloco seguidas 'manteve', quem quer evoluir): a cada 'cadaTreinosEstagnado'. Quem escolheu manter o nível: sem microteste. Iniciante e intermediário com pé de pato: os microtestes alternam com o do pé de pato, que calibra a saída com pé (até 'ajusteMaximoDoPe' segundos). Série balizadora (competição): 4 x 100 m A2 a cada 'balizadora.dias' dias ('diasIniciante' no iniciante); 'balizadora.pior' mais lento que a anterior: a carga é revista.",
+    "cadaTreinos": 4,
+    "cadaTreinosEstagnado": 2,
+    "segundos": 5,
+    "ajusteMaximoDoPe": 15,
+    "balizadora": { "dias": 28, "diasIniciante": 21, "melhor": 0.03, "pior": 0.05 }
+  },
   "reclassificacao": {
     "_comentario": "DEC-C42 a C45, C56, C57 (usuário, 2026-11-30: aplicar). O app sugere subir de subnível e o atleta decide. Evidência = o subnível calculado (pontos da DEC-L04) acima do confirmado por 'acompanhamentoEmDias' (melhora que se repete); teste novo com o nível acima sugere na hora (C56). Competição: na Realização só espera (sugere depois). Recusou: só sugere de novo com evidência nova ou depois de 'sugerirDeNovoEmDias'; com 'recusasParaPerguntar' recusas, pergunta se quer evoluir ou manter ('manter' vale por 'perguntarDeNovoEmDias'). Aceitou: 'estabilizacaoEmDias' dias de estabilização; 3 treinos seguidos pesados nesse período voltam ao subnível anterior.",
     "acompanhamentoEmDias": 28,
