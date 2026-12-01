@@ -181,7 +181,8 @@ test('administrador (DEC-L45): só pelo email na configuração; vê contagens e
 
 test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastra, edita, ativa; aviso de série igual', async () => {
   const d = mkdtempSync(join(tmpdir(), 'newave-series-'))
-  const app2 = createApp({ dbPath: join(d, 'test.db'), mailer: { send: async () => {} }, adminEmails: ['chefe@exemplo.com'] })
+  const arquivo = join(d, 'biblioteca-nova.json')
+  const app2 = createApp({ dbPath: join(d, 'test.db'), mailer: { send: async () => {} }, adminEmails: ['chefe@exemplo.com'], bibliotecaNovaPath: arquivo })
   await new Promise((resolve) => app2.server.listen(0, '127.0.0.1', resolve))
   const url = `http://127.0.0.1:${app2.server.address().port}`
   const chamar = async (path, { method = 'GET', body, cookie } = {}) => {
@@ -241,5 +242,18 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outraOrdem })).body.iguais.length, 0)
   assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: girando })).body.iguais.length, 1)
   await app2.close()
+  // O arquivo do projeto acompanha o banco; outro computador (banco vazio) carrega as séries dele
+  const { readFileSync } = await import('node:fs')
+  const noArquivo = JSON.parse(readFileSync(arquivo, 'utf8'))
+  assert.deepEqual(noArquivo.map((x) => x.id), [criada.body.serie.id, g.body.serie.id])
+  const app3 = createApp({ dbPath: join(d, 'outro.db'), mailer: { send: async () => {} }, adminEmails: ['chefe@exemplo.com'], bibliotecaNovaPath: arquivo })
+  await new Promise((resolve) => app3.server.listen(0, '127.0.0.1', resolve))
+  const url3 = `http://127.0.0.1:${app3.server.address().port}`
+  await fetch(url3 + '/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Chefe', email: 'chefe@exemplo.com', password: 'senha-forte-123', adult: true }) })
+  const login3 = await fetch(url3 + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'chefe@exemplo.com', password: 'senha-forte-123' }) })
+  const lista3 = await (await fetch(url3 + '/api/admin/series', { headers: { Cookie: login3.headers.getSetCookie()[0].split(';')[0] } })).json()
+  assert.equal(lista3.series.length, 2)
+  assert.match(lista3.series.find((x) => x.id === g.body.serie.id).texto, /1ª série: 200 c\/PÉ/)
+  await app3.close()
   rmSync(d, { recursive: true, force: true })
 })

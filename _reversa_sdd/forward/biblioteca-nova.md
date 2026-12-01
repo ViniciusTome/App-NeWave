@@ -16,6 +16,12 @@
 - **Aviso de série igual:** enquanto escreve, o app compara a estrutura (séries, blocos com repetições, metragem, modo, nado e as variações de equipamento) com as já cadastradas e avisa; série igual não é salva.
 - Ativar/desativar sem apagar; editar; apagar.
 
+## Onde as séries ficam
+
+- No banco do computador onde o painel está aberto (`server/data/newave.db`, que não vai para o GitHub) **e** no arquivo do projeto **`server/series/biblioteca-nova.json`**, atualizado a cada mudança.
+- O treinador sobe para o GitHub só esse arquivo. Com o banco vazio (outro computador), o app carrega as séries dele.
+- Administrador: a conta cujo e-mail está em `ADMIN_EMAILS` na configuração do servidor (ex.: `ADMIN_EMAILS=seu-email npm run server`).
+
 ## Regras do gerador (Etapa 2, ainda não feita)
 
 - **Volume:** o que o treinador escreve é o máximo; o app só diminui, nunca aumenta.

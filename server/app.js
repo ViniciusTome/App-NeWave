@@ -82,6 +82,8 @@ export function createApp({
   requireEmailConfirmation = false,
   // Administradores (DEC-L45): os emails definidos na configuração do servidor (ADMIN_EMAILS)
   adminEmails = [],
+  // Biblioteca nova de séries: o arquivo do projeto onde o painel grava as séries (null = só no banco)
+  bibliotecaNovaPath = null,
 }) {
   const db = openDatabase(dbPath)
   configureProxy(trustProxyHops)
@@ -484,7 +486,7 @@ export function createApp({
   })
 
   // Rotas da API. Trechos como ":id" viram parâmetros (ex.: /api/tests/7).
-  const admin = createAdminRoutes({ db, requireUser, adminEmails })
+  const admin = createAdminRoutes({ db, requireUser, adminEmails, bibliotecaNovaPath })
   const avaliacoes = createEvaluationRoutes({ db, requireUser })
   const routes = [
     ['GET', '/api/admin/resumo', admin.resumo],

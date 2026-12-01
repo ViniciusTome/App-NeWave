@@ -1,10 +1,11 @@
 // Administrador (DEC-L45): papel definido só no servidor (ADMIN_EMAILS na configuração), nunca pelo
 // cadastro. Vê as mensagens de suporte e as contagens; exclui a conta a pedido do atleta (DEC-L36).
 // Privacidade (LGPD, item 4): só nome, email, contagens e suporte; nada de anamnese, lesões ou PAR-Q.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { HttpError, readJson, sendJson } from './http.js'
 import { OPCOES, assinatura, metrosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
 
-export function createAdminRoutes({ db, requireUser, adminEmails = [] }) {
+export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotecaNovaPath = null }) {
   const admins = new Set(adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
   const isAdmin = (user) => Boolean(user?.email) && admins.has(user.email.toLowerCase())
   const requireAdmin = (req) => {
@@ -46,6 +47,26 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [] }) {
     return { id: row.id, ativa: row.ativa === 1, ...serie, metros: metrosDaSerie(serie), texto: textoDaSerie(serie), atualizadaEm: row.updated_at }
   }
   const iguais = (serie, id = 0) => sameSignature.all(assinatura(serie), id).map((r) => ({ id: r.id, parte: r.parte, texto: textoDaSerie(JSON.parse(r.dados)) }))
+  // Arquivo do projeto (server/series/biblioteca-nova.json): atualizado a cada mudança; com o banco vazio,
+  // as séries vêm dele (outro computador, ou o banco apagado)
+  const gravarArquivo = () => {
+    if (!bibliotecaNovaPath) return
+    const series = db.prepare('SELECT * FROM series_library ORDER BY id').all().map((r) => ({ id: r.id, ativa: r.ativa === 1, ...JSON.parse(r.dados) }))
+    writeFileSync(bibliotecaNovaPath, `${JSON.stringify(series, null, 2)}\n`)
+  }
+  if (bibliotecaNovaPath && existsSync(bibliotecaNovaPath) && db.prepare('SELECT COUNT(*) AS n FROM series_library').get().n === 0) {
+    try {
+      const agora = new Date().toISOString()
+      const inserir = db.prepare('INSERT INTO series_library (id, parte, tipo, dados, assinatura, ativa, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      for (const item of JSON.parse(readFileSync(bibliotecaNovaPath, 'utf8'))) {
+        const { serie } = validarSerie(item)
+        if (serie) inserir.run(item.id, serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), item.ativa === false ? 0 : 1, agora, agora)
+      }
+    } catch (err) {
+      console.error('Biblioteca nova: não deu para ler', bibliotecaNovaPath, err.message)
+    }
+  }
+
   const lerSerie = async (req) => {
     const { serie, erros } = validarSerie(await readJson(req))
     if (erros) throw new HttpError(400, erros.join(' '))
@@ -77,6 +98,7 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [] }) {
       if (repetidas.length) throw new HttpError(409, `Essa série é igual a outra já cadastrada (nº ${repetidas[0].id}).`, {}, 'SERIE_IGUAL')
       const agora = new Date().toISOString()
       const id = Number(insertSerie.run(serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), agora, agora).lastInsertRowid)
+      gravarArquivo()
       sendJson(res, 201, { serie: publica(findSerie.get(id)) })
     },
 
@@ -89,6 +111,7 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [] }) {
       const repetidas = iguais(serie, row.id)
       if (repetidas.length) throw new HttpError(409, `Essa série é igual a outra já cadastrada (nº ${repetidas[0].id}).`, {}, 'SERIE_IGUAL')
       updateSerie.run(serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), new Date().toISOString(), row.id)
+      gravarArquivo()
       sendJson(res, 200, { serie: publica(findSerie.get(row.id)) })
     },
 
@@ -98,6 +121,7 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [] }) {
       const { ativa } = await readJson(req)
       if (typeof ativa !== 'boolean') throw new HttpError(400, 'Diga se a série fica ativa.')
       if (setAtiva.run(Number(ativa), new Date().toISOString(), Number(id)).changes === 0) throw new HttpError(404, 'Série não encontrada.')
+      gravarArquivo()
       sendJson(res, 200, { serie: publica(findSerie.get(Number(id))) })
     },
 
@@ -105,6 +129,7 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [] }) {
     apagarSerie(req, res, { id }) {
       requireAdmin(req)
       if (deleteSerie.run(Number(id)).changes === 0) throw new HttpError(404, 'Série não encontrada.')
+      gravarArquivo()
       sendJson(res, 200, { ok: true })
     },
 
