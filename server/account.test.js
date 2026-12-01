@@ -279,10 +279,11 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
     partes: ['principal'], tipo: 'aerobica', vezes: 3, blocos: [
       { repeticoes: 6, distancia: 50, nado: 'crawl', alterna: [{ modo: '5 AC', nado: 'crawl' }, { modo: 'NEG', nado: 'crawl' }] },
       { repeticoes: 6, distancia: 50, nado: 'crawl', alterna: [{ modo: '', nado: 'borboleta' }, { modo: '5 AC', nado: 'crawl' }] },
+      { repeticoes: 4, distancia: 50, nado: 'crawl', alterna: [{ modo: 'A1', nado: 'crawl', troca: { aCada: 25, nados: ['borboleta', 'crawl'] } }, { modo: 'NEG', nado: 'crawl' }] },
     ],
   } })).body
   assert.equal(alterna.erros.length, 0, JSON.stringify(alterna.erros))
-  assert.match(alterna.texto, /\(3x\)\n6 x 50 m · alternando 5 AC \/ NEG · crawl\n6 x 50 m · alternando borboleta \/ 5 AC crawl/)
+  assert.match(alterna.texto, /\(3x\)\n6 x 50 m · alternando 5 AC \/ NEG · crawl\n6 x 50 m · alternando borboleta \/ 5 AC crawl\n4 x 50 m · alternando A1 ida borboleta, volta crawl \/ NEG crawl/)
   // Troca de nado: ida borboleta e volta crawl; medley a cada 50 m; 2º estilo e pior estilo
   const troca = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
     partes: ['principal'], tipo: 'aerobica', vezes: 1,

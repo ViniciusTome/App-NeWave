@@ -357,9 +357,28 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                             <select aria-label={`Modo da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.modo} onChange={(e) => mudaAlterna(i, k, 'modo', e.target.value)}>
                                                 {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                                             </select>
-                                            <select aria-label={`Nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.nado} onChange={(e) => mudaAlterna(i, k, 'nado', e.target.value)}>
-                                                {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-                                            </select>
+                                            {!x.troca && (
+                                                <select aria-label={`Nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.nado} onChange={(e) => mudaAlterna(i, k, 'nado', e.target.value)}>
+                                                    {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                                </select>
+                                            )}
+                                            {!b.porTempo && (
+                                                <select aria-label={`Troca de nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.troca?.aCada ?? ''}
+                                                    onChange={(e) => mudaAlterna(i, k, 'troca', e.target.value ? { aCada: Number(e.target.value), nados: x.troca?.nados ?? [x.nado === 'medley' ? 'borboleta' : x.nado, 'crawl'] } : null)}>
+                                                    <option value=''>Sem troca</option>
+                                                    <option value='25'>Ida e volta (25 m)</option>
+                                                    <option value='50'>Troca a cada 50 m</option>
+                                                    <option value='100'>Troca a cada 100 m</option>
+                                                </select>
+                                            )}
+                                            {x.troca && !b.porTempo && x.troca.nados.map((nd, m) => (
+                                                <select key={m} aria-label={`${m + 1}º nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={nd}
+                                                    onChange={(e) => mudaAlterna(i, k, 'troca', { ...x.troca, nados: x.troca.nados.map((y, z) => (z === m ? e.target.value : y)) })}>
+                                                    {opcoes.nados.filter(([v]) => v !== 'medley').map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                                </select>
+                                            ))}
+                                            {x.troca && !b.porTempo && x.troca.nados.length < 4 && <button type='button' onClick={() => mudaAlterna(i, k, 'troca', { ...x.troca, nados: [...x.troca.nados, 'crawl'] })}>+ Nado</button>}
+                                            {x.troca && !b.porTempo && x.troca.nados.length > 2 && <button type='button' onClick={() => mudaAlterna(i, k, 'troca', { ...x.troca, nados: x.troca.nados.slice(0, -1) })}>− Nado</button>}
                                         </div>
                                     ))}
                                     <div className={styles.trocaNados}>

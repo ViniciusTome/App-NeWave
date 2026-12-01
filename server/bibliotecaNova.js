@@ -80,7 +80,7 @@ export function validarSerie(entrada) {
   const blocos = Array.isArray(e.blocos) ? e.blocos.map((b, i, todos) => ({
     repeticoes: Number(b?.repeticoes), tempo: segundosOuNulo(b?.tempo), distancia: segundosOuNulo(b?.tempo) !== null ? null : Number(b?.distancia), modo: b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
     troca: trocaDe(b?.troca),
-    alterna: Array.isArray(b?.alterna) && b.alterna.length ? b.alterna.map((x) => ({ modo: x?.modo ?? '', nado: x?.nado })) : null,
+    alterna: Array.isArray(b?.alterna) && b.alterna.length ? b.alterna.map((x) => ({ modo: x?.modo ?? '', nado: x?.nado, troca: trocaDe(x?.troca) })) : null,
     intervaloDepois: i < todos.length - 1 ? segundosOuNulo(b?.intervaloDepois !== undefined ? b.intervaloDepois : intervaloComum) : null,
   })) : []
   if (blocos.length === 0) erros.push('Coloque pelo menos um bloco.')
@@ -98,6 +98,14 @@ export function validarSerie(entrada) {
     // fechar; ou 1 de borboleta e 1 de crawl 5 AC. A sequência (2 a 6) se repete; o 1º vira modo e nado
     if (b.alterna) {
       if (b.alterna.length < 2 || b.alterna.length > 6) erros.push(`${n}: para alternar, de 2 a 6 repetições na sequência.`)
+      // cada repetição da sequência pode ir num estilo e voltar no outro (troca de nado, como no bloco)
+      b.alterna.forEach((x, k) => {
+        if (!x.troca) return
+        if (b.tempo !== null) { x.troca = null; return }
+        if (!TROCAS.includes(x.troca.aCada) || b.distancia % x.troca.aCada !== 0 || b.distancia <= x.troca.aCada) erros.push(`${n}, ${k + 1}ª da sequência: a troca de nado precisa caber na metragem (maior e múltipla).`)
+        if (x.troca.nados.length < 2 || x.troca.nados.length > 4 || x.troca.nados.some((y) => !NADOS.has(y) || y === 'medley')) erros.push(`${n}, ${k + 1}ª da sequência: na troca de nado, escolha de 2 a 4 nados.`)
+        else x.nado = x.troca.nados[0]
+      })
       if (b.alterna.some((x) => !MODOS.has(x.modo) || !NADOS.has(x.nado))) erros.push(`${n}: escolha o modo e o nado de cada repetição da sequência.`)
       if (b.repeticoes < b.alterna.length) erros.push(`${n}: repetições a menos que a sequência para alternar.`)
       b.modo = b.alterna[0].modo
@@ -184,8 +192,8 @@ const textoDaTroca = (t) => {
 
 // Alternando: "alternando 5 AC / NEG · crawl" (mesmo nado) ou "alternando borboleta / 5 AC crawl"
 const textoDaAlternancia = (lista) => {
-  const mesmoNado = lista.every((x) => x.nado === lista[0].nado)
-  const um = (x) => [x.modo ? MODO[x.modo] : null, mesmoNado ? null : NADO[x.nado]?.toLowerCase()].filter(Boolean).join(' ') || 'nadando'
+  const mesmoNado = lista.every((x) => !x.troca && x.nado === lista[0].nado)
+  const um = (x) => [x.modo ? MODO[x.modo] : null, mesmoNado ? null : x.troca ? textoDaTroca(x.troca) : NADO[x.nado]?.toLowerCase()].filter(Boolean).join(' ') || 'nadando'
   return `alternando ${lista.map(um).join(' / ')}${mesmoNado ? ` · ${NADO[lista[0].nado]?.toLowerCase()}` : ''}`
 }
 
