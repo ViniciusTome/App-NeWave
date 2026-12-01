@@ -1800,6 +1800,55 @@ test('pedidos, preferências e revisões (DEC-C58 a C60, C62, C68, C72, C75, C85
   db.close()
 })
 
+test('feitas em parte (DEC-C40, C46, C48, C77, C80, C86, C109)', async () => {
+  const { avaliarBloco } = await import('./avaliacaoDoBloco.js')
+  const { loadRules } = await import('./series/regras.js')
+  const { generateTrainings } = await import('./generator.js')
+  const { loadLibrary } = await import('./series/index.js')
+  const regras = loadRules()
+  const dia = (n) => `2026-01-${String(n).padStart(2, '0')}`
+  const pesados = Array.from({ length: 10 }, (_, i) => ({ date: dia(i + 1), concluido: true, nota: 9, esforcoEsperado: 6, partes: [{ parte: 'principal', metros: 1000, minutos: 30 }] }))
+  // C48: experiente com bloco pesado -> investigar antes de reduzir
+  assert.equal(avaliarBloco({ regras, nivel: 'avancado', subnivel: 'avancado1', inicio: dia(1), fim: dia(28), treinos: pesados }).ajuste, 0)
+  assert.equal(avaliarBloco({ regras, nivel: 'intermediario', subnivel: 'intermediario1', inicio: dia(1), fim: dia(28), treinos: pesados }).ajuste, -0.1)
+  // C46: treino com material fora do ritmo da evolução
+  const comPe = pesados.map((t, i) => ({ ...t, nota: 6, partes: [{ parte: 'principal', metros: 1000, minutos: i >= 5 ? 20 : 30, material: i >= 5 ? ['pe_de_pato'] : [] }] }))
+  assert.equal(avaliarBloco({ regras, nivel: 'intermediario', inicio: dia(1), fim: dia(28), treinos: comPe }).situacao, 'manteve')
+  // C86: triatleta no máximo 3 A3 por semana
+  const tri = {
+    swimmingSince: 'mais_5a', recentBreak: 'nao', continuousDistance: 'mais_2000', strokes: ['crawl'], trainingDays: [0, 1, 2, 3, 4, 5, 6],
+    sessionMinutes: 60, poolLength: 25, equipment: ['pe_de_pato'], injuries: '', bestStroke: 'crawl', level: 'avancado', subnivel: 'avancado1',
+    time400: { hundredths: 30000 }, modalidade: 'triatlo', prova: { distancia: 1500, estilo: 'crawl' }, provas: [{ distancia: 1500, estilo: 'crawl' }],
+  }
+  const treinos = generateTrainings({ rules: regras, library: loadLibrary(), athlete: tri, today: '2026-11-23', periodizacao: { inicio: '2026-11-23', fim: '2027-02-20', semProva: false, provas: [], numeroInicial: 1 } })
+  const porSemana = {}
+  for (const t of treinos.filter((x) => x.plano.intensidade === 'A3')) {
+    const s = Math.floor((Date.parse(t.date) - Date.parse('2026-11-23')) / (7 * 864e5))
+    porSemana[s] = (porSemana[s] ?? 0) + 1
+  }
+  assert.ok(Object.values(porSemana).every((n) => n <= 3), JSON.stringify(porSemana))
+
+  // C77: depois da prova, descanso completo deixa a semana de recuperação sem treinos
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions', 'tests', 'block_reviews', 'plan_reviews', 'load_layers']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, trainingDays: [0, 1, 2, 3, 4, 5, 6], reported400Hundredths: 36000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(40) } } })
+  db.prepare('UPDATE competitions SET date = ? WHERE user_id = ?').run(daysFromToday(-1), user.id)
+  await api('/api/preparations/current', { cookie })
+  assert.equal((await api('/api/preparations/current/pos-prova', { method: 'POST', cookie, body: { descanso: true } })).status, 200)
+  const naSemana = db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND date >= ? AND date <= ?').get(user.id, daysFromToday(0), daysFromToday(6)).n
+  assert.equal(naSemana, 0)
+  assert.ok(db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND date > ?').get(user.id, daysFromToday(7)).n > 0, 'depois volta a Acumulação')
+  // C80: não nadou por problema externo -> oferece um teste opcional
+  const av = (await api('/api/race-evaluations', { cookie })).body.avaliacoes[0]
+  const r = await api(`/api/race-evaluations/${av.id}`, { method: 'POST', cookie, body: { naoNadei: true, motivo: 'externo' } })
+  assert.match(r.body.mensagem, /teste de 200 m/)
+  db.close()
+})
+
 test('avaliarBloco: evoluiu, manteve, sobrecarga e sem dados', async () => {
   const { avaliarBloco } = await import('./avaliacaoDoBloco.js')
   const { loadRules } = await import('./series/regras.js')

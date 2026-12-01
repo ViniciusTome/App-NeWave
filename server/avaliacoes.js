@@ -102,8 +102,17 @@ export function createEvaluationRoutes({ db, requireUser }) {
       const body = await readJson(req)
       const agora = new Date().toISOString()
       if (body.naoNadei === true) {
-        answerRace.run('descartada', null, '', null, agora, row.id, user.id)
-        return sendJson(res, 200, { ok: true })
+        // Não participou (DEC-C80): desistência ou problema externo -> oferece um teste opcional da distância
+        // (fica separado dos resultados oficiais); doença ou lesão -> segue as regras de saúde. Sem resultado,
+        // sem presumir piora.
+        const motivo = ['desistencia', 'externo', 'saude'].includes(body.motivo) ? body.motivo : 'externo'
+        answerRace.run('descartada', JSON.stringify({ naoNadei: motivo }), '', null, agora, row.id, user.id)
+        return sendJson(res, 200, {
+          ok: true,
+          mensagem: motivo === 'saude'
+            ? 'Cuide-se primeiro. Se ainda estiver com sintomas, conte em "Não está bem?" no Início.'
+            : `Se quiser, faça um teste de ${row.distance} m num treino e registre em Tempos: ele fica separado dos resultados de competição.`,
+        })
       }
       const perguntas = perguntasDaProva(row.distance)
       const respostas = {}
@@ -116,7 +125,26 @@ export function createEvaluationRoutes({ db, requireUser }) {
       if (!Number.isInteger(resultado) || resultado <= 0 || resultado > 36_000_000) throw new HttpError(400, 'Informe o seu tempo na prova.')
       const observacao = typeof body.observacao === 'string' ? body.observacao.trim().slice(0, 1000) : ''
       answerRace.run('respondida', JSON.stringify(respostas), observacao, resultado, agora, row.id, user.id)
-      sendJson(res, 200, { ok: true })
+      // Resultado × meta e × resultados anteriores da mesma prova (DEC-C79): mais uma fonte, não a única.
+      // Abaixo da meta: investigar as causas, sem aumentar a carga sozinho.
+      const competicao = db.prepare('SELECT events, goal_hundredths, distance, stroke FROM competitions WHERE id = ?').get(row.competition_id)
+      let meta = null
+      try {
+        meta = (JSON.parse(competicao?.events ?? '[]').find((e) => e.distance === row.distance && e.stroke === row.stroke)?.goalHundredths) ?? null
+      } catch {
+        meta = null
+      }
+      if (!meta && competicao?.distance === row.distance && competicao?.stroke === row.stroke) meta = competicao.goal_hundredths ?? null
+      const anteriores = db.prepare(`
+        SELECT resultado_centesimos FROM race_evaluations WHERE user_id = ? AND id != ? AND distance = ? AND stroke = ? AND status = 'respondida' AND resultado_centesimos IS NOT NULL
+      `).all(user.id, row.id, row.distance, row.stroke).map((r) => r.resultado_centesimos)
+      const melhorAnterior = anteriores.length ? Math.min(...anteriores) : null
+      const seg = (c) => Math.round(c) / 100
+      const tempo = (c) => `${Math.floor(c / 6000)}'${((c % 6000) / 100).toFixed(2).padStart(5, '0').replace('.', ',')}"`
+      const partes = []
+      if (meta) partes.push(resultado <= meta ? `Meta batida (${seg(meta - resultado).toFixed(2).replace('.', ',')}" abaixo).` : `${seg(resultado - meta).toFixed(2).replace('.', ',')}" acima da meta: na próxima preparação o app olha as causas (as respostas desta avaliação ajudam), sem aumentar a carga sozinho.`)
+      if (melhorAnterior) partes.push(resultado < melhorAnterior ? 'Seu melhor resultado nessa prova!' : `Seu melhor nessa prova continua ${tempo(melhorAnterior)}.`)
+      sendJson(res, 200, { ok: true, comparacao: { meta, melhorAnterior, mensagem: partes.join(' ') || null } })
     },
 
     // GET /api/block-reviews/:id/evaluation -> perguntas do bloco e as respostas (se já respondeu)

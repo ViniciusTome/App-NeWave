@@ -57,3 +57,22 @@
 - **Estilos desta preparação (C95):** no Perfil, cada estilo além do crawl com "é da sua prova" ou "contribui pouco para a sua prova na Transição e na Realização", e Manter/Retirar. O histórico fica; só os futuros mudam.
 - **Revisão da programação (C62, C67, C68, C75):** o app sugere quando as adaptações se repetem (3 em 60 dias), a prova alvo muda 3 vezes ou mais, a readaptação passa de 6 semanas ou 2 blocos seguidos dão sobrecarga. Card com os motivos; aceitar = os próximos treinos um passo mais leves, com o resumo (o que mudou, por quê, efeito); recusar = fica como está e só volta com evidência nova. Nunca reinicia o A-T-R (C69).
 - **Reduções empilhadas (C85):** cada redução de carga vira uma camada com o motivo; a volta (notas fáceis) desfaz a última primeiro, e fica no histórico de alterações. A redução continua em múltiplos de 50 m (DEC-C84).
+
+## Tema 6 · As feitas em parte e as 3 a conferir
+
+**Conferidas:** C97 (técnica no Específico pela mesma chance por nível × fase) e C99 (o maior entre o descanso escrito e o calculado, no Geral) já estavam no código.
+
+**Feitas agora:**
+- **C101:** educativos com acesso hierárquico: nível atual peso 3, anterior 2, mais básico 1; universais peso 1; "Int/Avan" não vai mais para o iniciante (nunca de um nível acima).
+- **C46:** treinos com material ficam fora do ritmo usado na avaliação da evolução.
+- **C48:** Intermediário 3 e avançado com bloco pesado: o app não reduz sozinho; sugere uma revisão para investigar as causas (sono, rotina, recuperação).
+- **C77:** depois da prova alvo, o atleta escolhe a semana de recuperação: treinos leves (recomendado) ou descanso completo (sem perder nível).
+- **C79:** ao avaliar a prova, o resultado é comparado com a meta e com o melhor anterior da mesma prova; abaixo da meta, investiga, sem aumentar a carga.
+- **C80:** "Não nadei esta prova" pergunta o motivo: desistência ou problema externo → sugere um teste opcional da distância (separado dos resultados oficiais); doença ou lesão → regras de saúde.
+- **C86:** triatleta (não Elite): no máximo 3 A3 por semana.
+- **C61:** a adaptação temporária é prorrogada quando o motivo continua (até 3 vezes); as prorrogações contam para a revisão (C62).
+- **C74:** prova muito diferente (4 vezes a distância) com menos de 6 semanas: aviso dos limites, sem prometer.
+- **C40:** quem treina 4x ou mais por semana: o ajuste vem com 2 treinos pesados (os outros, 3).
+- **C109:** 50 e 100 m na Realização do Específico: sem o bloco automático de velocidade (o RP já trabalha a velocidade).
+
+**Ficam para decidir com o usuário:** C06 (evolução individual na antecipação/adiamento), C12 (tempo de manutenção individual), C16 (velocidade do intermediário experiente: números), C28 (conteúdo da Realização por tipo de prova), C50 (alternância de treinos exigentes e leves por nível), C63 (volta gradual depois de adaptação), C67 (histórico e nova parada na readaptação), C70 (desfazer uma alteração), C105 (os outros 6 parâmetros da viabilidade), C110 (séries de resistência de velocidade de 100 a 1.500 m).

@@ -426,6 +426,8 @@ export function openDatabase(path) {
   if (!profileColsC.includes('prioridades_em')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN prioridades_em TEXT')
   const prepColsC = db.prepare('PRAGMA table_info(preparations)').all().map((c) => c.name)
   if (!prepColsC.includes('estilos_treino')) db.exec('ALTER TABLE preparations ADD COLUMN estilos_treino TEXT')
+  // Depois da prova alvo (DEC-C77): descanso completo na semana de recuperação (1) ou treinos leves (padrão)
+  if (!prepColsC.includes('descanso_pos_prova')) db.exec('ALTER TABLE preparations ADD COLUMN descanso_pos_prova INTEGER')
 
   // Revisão da programação (DEC-C62, C67, C68, C75): sugerida pelo app com os motivos; o atleta aceita ou
   // recusa (só volta a sugerir com evidência nova: outra 'chave')

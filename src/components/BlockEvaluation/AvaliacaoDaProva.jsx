@@ -13,6 +13,7 @@ export const AVALIACAO_DA_PROVA_SALVA = 'newave:avaliacao-da-prova'
 export const AvaliacaoDaProva = ({ onDone }) => {
     const [pendentes, setPendentes] = useState(null)
     const [erro, setErro] = useState('')
+    const [aviso, setAviso] = useState('')
 
     const load = () => api('/race-evaluations')
         .then(({ avaliacoes }) => {
@@ -28,11 +29,13 @@ export const AvaliacaoDaProva = ({ onDone }) => {
 
     if (erro) return <p className={styles.erro} role='alert'>{erro}</p>
     if (!pendentes) return <p>Carregando…</p>
-    if (pendentes.length === 0) return <p>Tudo avaliado. Obrigado!</p>
+    if (pendentes.length === 0) return <>{aviso && <p className={styles.dica}>{aviso}</p>}<p>Tudo avaliado. Obrigado!</p></>
     return (
         <div className={styles.form}>
             <p className={styles.dica}>Leva uns 2 minutos e ajuda a montar a próxima preparação. Cada prova tem a sua avaliação.</p>
-            <FormDaProva key={pendentes[0].id} avaliacao={pendentes[0]} onSaved={() => {
+            {aviso && <p className={styles.dica}>{aviso}</p>}
+            <FormDaProva key={pendentes[0].id} avaliacao={pendentes[0]} onSaved={(msg) => {
+                setAviso(msg ?? '')
                 window.dispatchEvent(new Event(AVALIACAO_DA_PROVA_SALVA))
                 load()
             }} />
@@ -49,12 +52,13 @@ const FormDaProva = ({ avaliacao, onSaved }) => {
     const [erro, setErro] = useState('')
     const [salvando, setSalvando] = useState(false)
 
+    const [naoNadei, setNaoNadei] = useState(false)
     const enviar = async (corpo) => {
         setSalvando(true)
         setErro('')
         try {
-            await api(`/race-evaluations/${avaliacao.id}`, { method: 'POST', body: corpo })
-            onSaved()
+            const r = await api(`/race-evaluations/${avaliacao.id}`, { method: 'POST', body: corpo })
+            onSaved(r.mensagem ?? r.comparacao?.mensagem ?? '')
         } catch (err) {
             setErro(err.message)
         } finally {
@@ -99,8 +103,20 @@ const FormDaProva = ({ avaliacao, onSaved }) => {
             {erro && <p className={styles.erro} role='alert'>{erro}</p>}
             <div className={styles.botoes}>
                 <button type='button' className={styles.botao} onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar avaliação'}</button>
-                <button type='button' className={styles.link} onClick={() => enviar({ naoNadei: true })} disabled={salvando}>Não nadei esta prova</button>
+                <button type='button' className={styles.link} onClick={() => setNaoNadei(true)} disabled={salvando}>Não nadei esta prova</button>
             </div>
+            {naoNadei && (
+                <ChoiceGroup
+                    label='Por que não nadou?'
+                    options={[
+                        { value: 'desistencia', label: 'Decidi não nadar' },
+                        { value: 'externo', label: 'Problema externo (transporte, organização...)' },
+                        { value: 'saude', label: 'Doença ou lesão' },
+                    ]}
+                    value={null}
+                    onChange={(motivo) => enviar({ naoNadei: true, motivo })}
+                />
+            )}
         </>
     )
 }

@@ -156,7 +156,7 @@ test('Específico: sobra de tempo (provas curtas) vira "Saídas e técnica", for
 
 test('ritmo de prova: pouco volume e descanso proporcional ao tiro (200 m: até 600 m em RP, nunca 10 x 100 RP)', () => {
   const prova = { distancia: 200, estilo: 'costas', metaCentesimos: 15000, modalidade: 'piscina_25' }
-  const textos = [1, 2, 3, 4].flatMap((seed) => gerar(prova, { seed })).flatMap((t) => t.partes.filter((p) => p.especifico)).map((p) => p.texto)
+  const textos = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => gerar(prova, { seed })).flatMap((t) => t.partes.filter((p) => p.especifico)).map((p) => p.texto)
   assert.ok(textos.length > 10)
   for (const texto of textos) {
     assert.doesNotMatch(texto, /10 x 100 m · RP/, texto)

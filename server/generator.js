@@ -2167,7 +2167,9 @@ export function feedbackAdjustment(rules, athlete, historico = [], fatorDoProxim
     const ultimoPlano = [...historico].reverse().find((t) => cargaDe(t.plan))?.plan
     let fator = cargaDe(ultimoPlano) ?? (cond ? cond.fatorInicial : 1)
     if (!cfg) return { carga: 0, foco: null, fatorPrincipal: fator }
-    const n = cfg.treinosEmSequencia ?? 3
+    // Velocidade de reação pela frequência (DEC-C40): 1-2x e 3x por semana, 3 treinos (1 a 2 semanas);
+    // 4x ou mais, já com 2 treinos (nos próximos treinos)
+    const n = (athlete.trainingDays?.length ?? 0) >= 4 ? cfg.treinosEmSequenciaCom4xOuMais ?? cfg.treinosEmSequencia ?? 3 : cfg.treinosEmSequencia ?? 3
     // Os 3 últimos treinos COM nota (os sem nota ficam de fora, não travam: DEC-L29), dos
     // últimos 21 dias; com menos de 3, a carga não muda
     const desde = today ? addDays(today, -(rules.faltas?.perguntarDosUltimosDias ?? 21)) : null
@@ -2613,10 +2615,14 @@ export function generateTrainings({
     let anterior = null // { date, intensidade }
     let antesDoAnterior = null // a intensidade do treino antes do anterior (nunca 3 A3 seguidos)
     const semanasComA3Seguido = new Set()
+    const a3NaSemana = new Map() // A3 por semana (triatlo: no máximo 3, DEC-C86)
     let a3SeguidoPermitido = null
 
     // (no dia da prova alvo o app não monta treino: mostra o aquecimento da prova, DEC-C30)
-    const datas = trainingDates(today, athlete.trainingDays, totalDeDias).filter((d) => diaDaSemanaDaProva(periodizacao, d, daysBetween) !== 'prova')
+    // (depois da prova com descanso completo escolhido: a semana de recuperação fica sem treinos, DEC-C77)
+    const diasDeDescanso = periodizacao?.posProva && periodizacao.descansoCompleto ? rules.periodizacao?.posProva?.diasDeRecuperacao ?? 7 : -1
+    const datas = trainingDates(today, athlete.trainingDays, totalDeDias).filter((d) => diaDaSemanaDaProva(periodizacao, d, daysBetween) !== 'prova' &&
+        !(diasDeDescanso >= 0 && daysBetween(periodizacao.posProva, d) <= diasDeDescanso))
     // Foco de estilo de cada treino (pelo número do treino: continua igual ao gerar de novo)
     const focoDe = styleFocusSchedule(rules, athlete, (periodizacao?.numeroInicial ?? 1) - 1 + datas.length)
     // Específico: as outras provas (da competição alvo e as importantes) também têm séries nas
@@ -2701,6 +2707,8 @@ export function generateTrainings({
         const proibidas = []
         // Acumulação: só A1/A2
         if (efeitos.semA3) proibidas.push('A3')
+        // Triatleta (não Elite): no máximo 3 A3 por semana, pela carga da bike e da corrida (DEC-C86)
+        if (athlete.modalidade === 'triatlo' && athlete.subnivel !== 'elite' && (a3NaSemana.get(semanaDe(date)) ?? 0) >= (rules.recuperacao?.maximoDeA3NoTriatlo ?? 3)) proibidas.push('A3')
         // Pesado demais nos últimos treinos: os 2 primeiros sem A3
         if (ajuste.carga < 0 && i < 2) proibidas.push('A3')
         // A3 seguido (regra do treinador): 2 treinos seguidos com A3 só na mesma semana, uma
@@ -2795,6 +2803,12 @@ export function generateTrainings({
                 p.titulo = p.especifico ? `Série principal da prova · ${qual}` : `Série principal · ${qual}`
             })
         }
+        // Velocidade complementar (DEC-C109): provas de 50 e 100 m na Realização do Específico, a principal em
+        // RP já trabalha a velocidade: sem o bloco automático de velocidade
+        if (especifico && !semMeta && fase === 'realizacao' && (doDia.prova?.distancia ?? 0) > 0 && doDia.prova.distancia <= 100 &&
+            partes.some((p) => p.especifico)) {
+            partes = partes.filter((p) => p.parte !== 'velocidade')
+        }
         // Semana da prova (DEC-C25, C26): véspera só soltura; 2 dias antes, ativação curta em ritmo de prova
         const diaEspecial = deSaude ? null : diaDaSemanaDaProva(periodizacao, date, daysBetween)
         const provaAlvo = doDia.prova ?? doDia.provas?.[0] ?? null
@@ -2855,6 +2869,7 @@ export function generateTrainings({
         if (diaDeTeste) intensidades.push('A3') // o teste é forte
         antesDoAnterior = anterior?.intensidade ?? null
         anterior = { date, intensidade: intensidades.includes('A3') ? 'A3' : intensidades.includes('A2') ? 'A2' : 'A1' }
+        if (anterior.intensidade === 'A3') a3NaSemana.set(semanaDe(date), (a3NaSemana.get(semanaDe(date)) ?? 0) + 1)
         if (a3SeguidoPermitido && anterior.intensidade === 'A3') semanasComA3Seguido.add(a3SeguidoPermitido)
         const principais = partes.filter((p) => p.parte === 'principal')
         return {

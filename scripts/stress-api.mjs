@@ -91,8 +91,10 @@ async function atleta(base, i) {
         respostas.push(await api(`/api/trainings/${t.id}/complete`, { method: 'POST', cookie, body: { difficulty: 9, reason: 'respiracao' } }))
     }
     confere('Concluir com nota e motivo', respostas.every((r) => r.status === 200 && r.body.training.difficulty === 9), quem)
-    confere('1º e 2º treino pesado não refazem nada', respostas.slice(0, 2).every((r) => r.body.reformulados === 0), quem)
-    confere('3º treino pesado seguido refaz os próximos', respostas[2]?.body.reformulados > 0, `${quem}: ${respostas[2]?.body.reformulados}`)
+    // (DEC-C40: quem treina 4x ou mais por semana reage já no 2º treino pesado; os outros, no 3º)
+    const n = trainingDays.length >= 4 ? 2 : 3
+    confere('Treinos pesados antes do limite não refazem nada', respostas.slice(0, n - 1).every((r) => r.body.reformulados === 0), quem)
+    confere('O treino pesado do limite (3º; 2º com 4x ou mais) refaz os próximos', respostas[n - 1]?.body.reformulados > 0, `${quem}: ${respostas[n - 1]?.body.reformulados}`)
     const semMotivo = await api(`/api/trainings/${proximos[3].id}/complete`, { method: 'POST', cookie, body: { difficulty: 8 } })
     confere('Nota 8 sem motivo é recusada', semMotivo.status === 400, `${quem}: ${semMotivo.status}`)
 

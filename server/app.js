@@ -542,6 +542,7 @@ export function createApp({
     ['PATCH', '/api/preparations/current', athlete.changeModel],
     ['POST', '/api/preparations/current/simulation', athlete.requestSimulation],
     ['GET', '/api/health', athlete.getHealth],
+    ['POST', '/api/preparations/current/pos-prova', athlete.choosePostRaceRest],
     ['GET', '/api/plan-review', athlete.getPlanReview],
     ['POST', '/api/plan-review/:id', athlete.answerPlanReview],
     ['GET', '/api/athlete-profile/priorities', athlete.getPriorities],

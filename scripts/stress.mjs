@@ -10,7 +10,7 @@ import { computeLevel } from '../server/athlete.js'
 import { feedbackAdjustment, generateTrainings, planStages, prepareAthlete, refreshTimes, testSeriesDistance, trainingDates } from '../server/generator.js'
 import { loadLibrary } from '../server/series/index.js'
 import { loadRules } from '../server/series/regras.js'
-import { chanceNaFase, loadTecnica } from '../server/tecnica/index.js'
+import { chanceNaFase, loadTecnica, pesoDoNivel } from '../server/tecnica/index.js'
 import { loadSaude } from '../server/saude/index.js'
 import { DISTANCIAS_NA_PISCINA, limiteDaProva, volumeMaximoEmRP, loadEspecifico, podeUsarEspecifico, ritmoDeProva, tempoText } from '../server/especifico/index.js'
 
@@ -191,7 +191,8 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
         }
         for (const r of t.plano.tecnica) {
             const item = tecnicaPorId.get(r.id)
-            confere('Técnica do nível do atleta (um nível só: só para ele; mais de um ou nenhum: todos)', (item.soPara ? item.soPara.includes(a.level) : !item.niveis || item.niveis.length > 1 || item.niveis[0] === a.level),
+            // DEC-C101: o nível do atleta e os anteriores (hierarquia); nunca de um nível acima
+            confere('Técnica do nível do atleta ou de um anterior (DEC-C101)', pesoDoNivel(item, a.level) > 0,
                 () => `${quem}: ${item.id}`)
             confere('Técnica só com o material que o atleta tem', (item.material ?? []).every((m) => a.equipment.includes(m)), () => `${quem}: ${item.id}`)
             confere('Técnica num estilo que o atleta nada', r.estilo === 'medley' ? ['crawl', 'costas', 'peito', 'borboleta'].every((e) => a.strokes.includes(e)) : a.strokes.includes(r.estilo),
