@@ -265,6 +265,7 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   } })).body
   assert.deepEqual(deVelocidade.serie?.provas, ['50', '100'])
   assert.deepEqual(deVelocidade.serie.niveis, ['avancado1', 'elite'])
+  assert.equal(deVelocidade.serie.travada, false)
   await chamar(`/api/admin/series/${deVelocidade.serie.id}`, { method: 'DELETE', cookie: chefe })
   // Estímulo por tempo: 3 x 5' (minutos no lugar dos metros)
   const porTempo = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {

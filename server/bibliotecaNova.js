@@ -159,7 +159,9 @@ export function validarSerie(entrada) {
   return {
     serie: {
       objetivos, partes, parte: partes[0], fases, provas, niveis, tipo: e.tipo, vezes, intervaloSeries,
-      piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro), observacao, blocos, variacoes,
+      piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro),
+      // Cadeado (usuário, 2026-12-01): repetições e metragem travadas; o gerador só muda o nº de séries
+      travada: Boolean(e.travada), observacao, blocos, variacoes,
     },
   }
 }

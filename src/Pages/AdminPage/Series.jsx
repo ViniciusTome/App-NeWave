@@ -25,7 +25,7 @@ const paraEnvio = (f) => ({
 
 const doServidor = (s) => ({
     id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', 
-    piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
+    piramide: s.piramide, fixa: s.fixa, travada: Boolean(s.travada), parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
         ...b, descanso: b.descanso ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
         intervaloDepois: b.intervaloDepois ?? (i < s.blocos.length - 1 ? s.intervaloBlocos ?? s.intervaloDegraus ?? '' : ''),
@@ -95,7 +95,7 @@ export const SeriesAdmin = () => {
                             {s.fases?.length ? ` · ${s.fases.map((x) => faseDa[x]).join(' + ')}` : ''}
                             {s.niveis?.length ? ` · ${s.niveis.map((x) => nivelDa[x]).join(', ')}` : ''}
                             {s.provas?.length ? ` · provas de ${s.provas.map((x) => provaDa[x]).join(' + ')}` : ''}
-                            {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
+                            {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.travada ? ' · 🔒' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
                         </p>
                         <pre className={styles.texto}>{s.texto}</pre>
                         {s.variacoes.length > 1 && <p className={styles.vazio}>{s.variacoes.length} variações de equipamento</p>}
@@ -290,6 +290,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
             <div className={styles.opcoes}>
                 <label className={styles.marca}><input type='checkbox' checked={f.piramide} onChange={(e) => muda('piramide', e.target.checked)} /> Pirâmide</label>
                 <label className={styles.marca}><input type='checkbox' checked={f.fixa} onChange={(e) => muda('fixa', e.target.checked)} /> Série fixa (o app nunca diminui: entra inteira ou escolhe outra)</label>
+                <label className={styles.marca}><input type='checkbox' checked={Boolean(f.travada)} onChange={(e) => muda('travada', e.target.checked)} /> 🔒 Travar repetições e metragem (o app só muda o nº de séries)</label>
                 <label className={styles.marca}><input type='checkbox' checked={f.parametro} onChange={(e) => muda('parametro', e.target.checked)} /> Parâmetro de evolução (série de referência: o atleta repete para comparar)</label>
             </div>
 
