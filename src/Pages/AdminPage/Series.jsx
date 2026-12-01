@@ -209,7 +209,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                 <label className={styles.marca}><input type='checkbox' checked={f.parametro} onChange={(e) => muda('parametro', e.target.checked)} /> Parâmetro de evolução</label>
             </div>
             {f.blocos.length > 1 && (
-                <label className={styles.campo}>Intervalo entre os blocos (seg, opcional)
+                <label className={styles.campo}>Intervalo entre os blocos de repetições (seg, opcional)
                     <input type='number' min='5' value={f.intervaloBlocos} onChange={(e) => muda('intervaloBlocos', e.target.value)} />
                 </label>
             )}

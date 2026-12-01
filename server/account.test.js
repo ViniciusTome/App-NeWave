@@ -214,7 +214,7 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.equal(criada.body.serie.metros, 2000)
   assert.match(criada.body.serie.texto, /8 x 50 m · A1 · crawl · c\/PÉ/)
   assert.match(criada.body.serie.texto, /D30"/)
-  assert.match(criada.body.serie.texto, /c\/1' de intervalo entre os blocos/)
+  assert.match(criada.body.serie.texto, /c\/1' de intervalo entre os blocos de repetições/)
   // Enquanto escreve: avisa que é igual (mesmo com as variações em outra ordem)
   const igual = { ...piramide, partes: ['solto', 'soltura'], variacoes: [...piramide.variacoes].reverse() }
   const conf = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: igual })).body
