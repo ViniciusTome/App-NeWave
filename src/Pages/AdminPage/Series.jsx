@@ -206,7 +206,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
             <div className={styles.opcoes}>
                 <label className={styles.marca}><input type='checkbox' checked={f.piramide} onChange={(e) => muda('piramide', e.target.checked)} /> Pirâmide</label>
                 <label className={styles.marca}><input type='checkbox' checked={f.fixa} onChange={(e) => muda('fixa', e.target.checked)} /> Série fixa (o app nunca diminui: entra inteira ou escolhe outra)</label>
-                <label className={styles.marca}><input type='checkbox' checked={f.parametro} onChange={(e) => muda('parametro', e.target.checked)} /> Parâmetro de evolução</label>
+                <label className={styles.marca}><input type='checkbox' checked={f.parametro} onChange={(e) => muda('parametro', e.target.checked)} /> Parâmetro de evolução (série de referência: o atleta repete para comparar)</label>
             </div>
             {f.blocos.length > 1 && (
                 <label className={styles.campo}>Intervalo entre os blocos de repetições (seg, opcional)

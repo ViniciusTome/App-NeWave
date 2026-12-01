@@ -32,6 +32,7 @@
 - **Pirâmide:** tira degraus inteiros do fim, até o meio (ou até 2 degraus); último recurso: volta à original e corta pela metade (repetições, se todas pares; senão, a metragem, nunca abaixo de 25 m); depois, tira do fim de novo até o meio.
 - **Série fixa:** inteira ou nenhuma. Nada cabe: outra série; caso raro, o treino fica um pouco mais curto (as séries têm pelo menos 1.600 m).
 - **Variações:** sorteia entre as que o atleta pode fazer (material que ele tem); série + variação não se repete na mesma periodização até acabarem as outras (a de parâmetro de evolução pode repetir).
+- **Parâmetro de evolução** (usuário, 2026-12-01): o treinador marca quantas séries quiser. Na 1ª vez da periodização, o gerador escolhe uma das marcadas que sirva ao atleta (material e volume; se precisar, diminui); nas vezes seguintes (a cada 4 semanas; 3 no iniciante), o atleta repete exatamente a mesma série, do mesmo tamanho, para a comparação valer (DEC-C51). Na próxima periodização, pode ser outra.
 - **Material:** o app só tira por segurança (ex.: lesão no ombro → sem palmar; peito com palmar + boia no máximo 25 m); nunca acrescenta.
 
 ## Etapas
