@@ -2736,7 +2736,8 @@ export function generateTrainings({
                 semanasComA3Seguido.size < Math.floor(regraSeguido.maximoDasSemanas * totalDeSemanas)
             if (!pode) {
                 recuperacao = true
-                proibidas.push('A3')
+                // Avançado e intermediário experiente: até 25% da série em A3 (DEC-L26 item 6); os outros, nenhum
+                proibidas.push(athlete.level === 'avancado' || athlete.velocidadeDoIntermediario === 'experiente' ? 'A3parcial' : 'A3')
             } else a3SeguidoPermitido = semana
         } else a3SeguidoPermitido = null
         // Tempo da principal: o do feedback; no condicionamento, aumenta um pouco a cada treino
@@ -2808,7 +2809,7 @@ export function generateTrainings({
             saude, partes: doGeral, athlete: doDia, pace, random, recentes, segundosPorTroca: tempoMorto(rules), fator: fatorDaSaude,
             // Sem A3 (DEC-L12 item 4): a etapa de verdade não deixa, o treino anterior pede recuperação ou
             // amanhã tem treino (o A3 de amanhã não pode ficar comprometido)
-            semA3: Boolean(rules.periodizacao?.etapas?.[daData.etapa]?.semA3) || proibidas.includes('A3') || datas[i + 1] === addDays(date, 1),
+            semA3: Boolean(rules.periodizacao?.etapas?.[daData.etapa]?.semA3) || proibidas.includes('A3') || proibidas.includes('A3parcial') || datas[i + 1] === addDays(date, 1),
         }) : doGeral
         // Outra prova (não a principal): o título diz qual
         if (provaDoDia) {
@@ -2889,6 +2890,8 @@ export function generateTrainings({
         if (diaDeTeste) intensidades.push('A3') // o teste é forte
         antesDoAnterior = anterior?.intensidade ?? null
         anterior = { date, intensidade: intensidades.includes('A3') ? 'A3' : intensidades.includes('A2') ? 'A2' : 'A1' }
+        // (o pouco de A3 do dia de recuperação não pede outra recuperação: conta como A2)
+        if (proibidas.includes('A3parcial') && anterior.intensidade === 'A3') anterior.intensidade = 'A2'
         if (anterior.intensidade === 'A3') a3NaSemana.set(semanaDe(date), (a3NaSemana.get(semanaDe(date)) ?? 0) + 1)
         if (a3SeguidoPermitido && anterior.intensidade === 'A3') semanasComA3Seguido.add(a3SeguidoPermitido)
         const principais = partes.filter((p) => p.parte === 'principal')
