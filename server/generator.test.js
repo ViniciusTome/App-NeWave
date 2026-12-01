@@ -1958,7 +1958,14 @@ test('testes nos ritmos (DEC-L32 item 2 + DEC-L25): estimativa entre distâncias
   const { estimarDistancia, tempoPeloDegrau, fatorDoEstiloPeloTeste, degrauInicial, timeTable: tabelaDe } = await import('./series/regras.js')
   // Avançado só com 200 m em 2:20 -> 100 = 1:05, 50 = 30", 400 = 5:00
   assert.equal(estimarDistancia(rules, 'avancado', 200, 140, 100), 65)
-  assert.equal(estimarDistancia(rules, 'avancado', 200, 140, 50), 30)
+  // (usuário, 2026-12-01: avançado +10 no 100; o Elite fica com o +5)
+  assert.equal(estimarDistancia(rules, 'avancado', 200, 140, 50), 27.5)
+  assert.equal(estimarDistancia(rules, 'elite', 200, 140, 50), 30)
+  assert.deepEqual([100, 200, 400].map((d) => estimarDistancia(rules, 'elite', 50, 28, d)), [61, 132, 284])
+  assert.deepEqual([100, 200, 400].map((d) => estimarDistancia(rules, 'avancado', 50, 28, d)), [66, 142, 304])
+  // Intermediário 3: +30 do 200 para o 400 (usuário, 2026-12-01)
+  assert.equal(estimarDistancia(rules, 'intermediario3', 200, 150, 400), 330)
+  assert.equal(estimarDistancia(rules, 'intermediario', 200, 150, 400), 340)
   assert.equal(estimarDistancia(rules, 'avancado', 200, 140, 400), 300)
   // Iniciante só com 50 m em 45" -> 100 = 1:40, 200 = 3:40, 400 = 8:00
   assert.equal(estimarDistancia(rules, 'iniciante', 50, 45, 100), 100)

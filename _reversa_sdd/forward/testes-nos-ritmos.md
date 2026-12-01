@@ -94,3 +94,11 @@ Para aplicar isso, cada série da biblioteca precisa ter o seu **tipo** marcado 
   - Período com todas as notas fáceis (até 3): +2 subníveis.
   - Período: 1 semana para quem treina 4x ou mais; 2 semanas com 3x; 3 semanas com 1 a 2x.
   - O limite é o subnível de antes da parada.
+
+- **Estimativa entre distâncias por nível (usuário, 2026-12-01):** subir = tempo × 2 + acréscimo.
+  - Elite: +5 (100), +10 (200), +20 (400) (a tabela que era do avançado).
+  - Avançado: +10, +10, +20.
+  - Intermediário 3: +10, +20, +30.
+  - Os outros: +10, +20, +40.
+  - Ex.: 50 em 28" → Elite 1'01", 2'12", 4'44"; avançado 1'06", 2'22", 5'04".
+  - Achado do teste: a tabela de tempos só tem o AC para os 400 m (400 + 30"); A1, A2 e A3 de 400 saem iguais. A decidir com o usuário.

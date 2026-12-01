@@ -558,13 +558,16 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // objetivo (competição 3,3%; os outros 5%), E as notas já vinham pesadas (2 dos últimos 4): a carga
   // cai 5% e continua caindo 5% a cada treino pesado, até a nota voltar ao normal. Um teste sozinho
   // (um dia ruim) não muda nada. Devolve quantos treinos mudaram.
+  // Nível para a estimativa entre distâncias: o Elite tem a tabela dele (usuário, 2026-12-01)
+  const nivelDosRitmos = (level) => (['elite', 'intermediario3'].includes(level?.subnivel) ? level.subnivel : level?.level ?? null)
+
   function avaliarTeste(userId, today, nivel) {
     const cfg = rules?.ritmos?.discrepancia
     if (!cfg) return 0
     const [novo, anterior] = lastTwoCrawlTests.all(userId)
     const alerta = parseAlert(findTestAlert.get(userId)?.test_alert)
     if (!novo || !anterior || alerta?.testId === novo.id) return 0
-    const esperado = estimarDistancia(rules, nivel, anterior.distance, anterior.time_hundredths / 100, novo.distance)
+    const esperado = estimarDistancia(rules, nivelDosRitmos(profileResponse(userId).level) ?? nivel, anterior.distance, anterior.time_hundredths / 100, novo.distance)
     const limite = latestGoal.get(userId)?.goal === 'competir' ? cfg.competicao : cfg.outros
     const maisLento = esperado && novo.time_hundredths / 100 > esperado * (1 + limite)
     const notas = lastNotes.all(userId, cfg.ultimosTreinos ?? 4).filter((t) => t.difficulty >= pesadoDo(nivel)).length
@@ -1055,7 +1058,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     // subnível perdido na parada não volta sozinho (volta por teste).
     // Sem o 400 m: o estimado pelo 200, 100 ou 50 m de crawl (DEC-L32 item 2) para os ritmos (o nível
     // já conta os testes curtos)
-    const paraTreinar = time400 ?? (profile && rules ? estimated400Of(userId, calculado?.level) : null)
+    const paraTreinar = time400 ?? (profile && rules ? estimated400Of(userId, nivelDosRitmos(calculado)) : null)
     // O tempo para treinar: na piscina em que o atleta treina (DEC-L04 item 9)
     const trainingTime400 = paraTreinar && profile ? forTrainingPool(paraTreinar, profile.poolLength) : paraTreinar
     // Tabela de tempos (A1, A2, A3 de cada distância), pelo teste de 400 m
@@ -1432,7 +1435,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const cfg = rules?.viabilidadeDaMeta
     const prova = competition?.events?.[0] ?? (competition?.distance ? { distance: competition.distance, stroke: competition.stroke, goalHundredths: competition.goalHundredths } : null)
     if (!cfg || !prova?.goalHundredths || ![50, 100, 200, 400].includes(prova.distance)) return null
-    const nivel = profileResponse(userId).level?.level
+    const nivel = nivelDosRitmos(profileResponse(userId).level)
     const por = temposPorEstilo(userId)
     const atualDe = (estilo) => {
       const tempos = por[estilo] ?? {}

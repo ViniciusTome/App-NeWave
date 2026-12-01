@@ -7,6 +7,7 @@
 
 - **Para quem** (usuário, 2026-12-01): treinamento e condicionamento, ou saúde e emagrecimento (séries diferentes; o aviso de série igual compara dentro do mesmo grupo).
 - **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
+- **Fases** (usuário, 2026-12-01): Acumulação, Transição e/ou Realização em que a série é usada **com prioridade** (uma ou mais; nenhuma marcada = qualquer fase).
 - **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
 - **Nº de séries** e **intervalo entre as séries** (opcional).
 - **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).

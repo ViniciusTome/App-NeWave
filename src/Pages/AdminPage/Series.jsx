@@ -7,7 +7,7 @@ import styles from './admin.module.css'
 // disser que terminou, os treinos continuam com a biblioteca atual.
 
 const BLOCO_VAZIO = { repeticoes: '', distancia: '', modo: '', nado: 'crawl', descanso: '' }
-const NOVA = { objetivo: 'treino', partes: [], tipo: '', vezes: 1, intervaloSeries: '', intervaloBlocos: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
+const NOVA = { objetivo: 'treino', partes: [], fases: [], tipo: '', vezes: 1, intervaloSeries: '', intervaloBlocos: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
 const paraEnvio = (f) => ({
     ...f,
@@ -18,7 +18,7 @@ const paraEnvio = (f) => ({
 })
 
 const doServidor = (s) => ({
-    id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloBlocos: s.intervaloBlocos ?? s.intervaloDegraus ?? '',
+    id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], fases: s.fases ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloBlocos: s.intervaloBlocos ?? s.intervaloDegraus ?? '',
     piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b) => ({ ...b, descanso: b.descanso ?? '' })), variacoes: s.variacoes,
 })
@@ -38,6 +38,7 @@ export const SeriesAdmin = () => {
     if (!dados) return erro ? <p className={styles.erro} role='alert'>{erro}</p> : <p>Carregando…</p>
     const nomeDa = Object.fromEntries(dados.opcoes.partes)
     const tipoDa = Object.fromEntries(dados.opcoes.tipos)
+    const faseDa = Object.fromEntries(dados.opcoes.fases ?? [])
     const lista = dados.series.filter((s) => (s.objetivo ?? 'treino') === objetivo && (!filtro || (s.partes ?? [s.parte]).includes(filtro)))
 
     const ativar = async (s) => {
@@ -79,6 +80,7 @@ export const SeriesAdmin = () => {
                     <li key={s.id} className={s.ativa ? '' : styles.inativa}>
                         <p className={styles.quem}>
                             nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]} · {s.metros} m
+                            {s.fases?.length ? ` · ${s.fases.map((x) => faseDa[x]).join(' + ')}` : ''}
                             {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
                         </p>
                         <pre className={styles.texto}>{s.texto}</pre>
@@ -151,6 +153,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     }))
     const tiraVariacao = (vi) => setF((x) => ({ ...x, variacoes: x.variacoes.filter((_, k) => k !== vi) }))
     const trocaParte = (p) => muda('partes', f.partes.includes(p) ? f.partes.filter((x) => x !== p) : [...f.partes, p])
+    const trocaFase = (p) => muda('fases', f.fases.includes(p) ? f.fases.filter((x) => x !== p) : [...f.fases, p])
 
     const salvar = async () => {
         setSalvando(true)
@@ -184,6 +187,15 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                 <div className={styles.opcoes}>
                     {opcoes.partes.map(([v, n]) => (
                         <label key={v} className={styles.marca}><input type='checkbox' checked={f.partes.includes(v)} onChange={() => trocaParte(v)} /> {n}</label>
+                    ))}
+                </div>
+            </fieldset>
+
+            <fieldset className={styles.grupo}>
+                <legend>Fases em que é usada com prioridade (uma ou mais; nenhuma = qualquer fase)</legend>
+                <div className={styles.opcoes}>
+                    {opcoes.fases.map(([v, n]) => (
+                        <label key={v} className={styles.marca}><input type='checkbox' checked={f.fases.includes(v)} onChange={() => trocaFase(v)} /> {n}</label>
                     ))}
                 </div>
             </fieldset>

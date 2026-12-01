@@ -353,7 +353,8 @@
   "viabilidadeDaMeta": { "_comentario": "DEC-L15 L15.10 item 3 (1ª versão): melhora necessária por semana (%) até a prova. Até 'compativelAte' compatível; até 'desafiadoraAte' desafiadora; acima, pouco compatível (o app recomenda rever a meta; a decisão é do atleta). Números estimados, a revisar.", "compativelAte": 0.25, "desafiadoraAte": 0.5 },
   "ritmos": {
     "_comentario": "DEC-L32 + DEC-L25. Estimativa entre distâncias pelo teste mais próximo (avançado/elite × iniciante e intermediário): subir = tempo × 2 + a diferença da distância de destino; descer = (tempo − a diferença da distância de origem) ÷ 2; do 400 não se estima para baixo. Degraus (A1/A2/A3 em % do melhor tempo): 0 piso, 1 início do iniciante, 2 início do intermediário e do avançado, 3 teto. Estilos com teste próprio: o A1 do estilo pela tabela de degraus (o 400 de medley pelo 400 ÷ 4) sobre o A1 do crawl na mesma distância vira o fator do estilo (limitado a 'limitesDoFator'); sem teste do estilo, 'saidas.fatorDoEstilo' (crawl +30%).",
-    "estimativa": { "avancado": { "100": 5, "200": 10, "400": 20 }, "outros": { "100": 10, "200": 20, "400": 40 } },
+    "_comentarioEstimativa": "Usuário, 2026-12-01: o Elite fica com +5/+10/+20 (a antiga do avançado); o avançado passa a +10 no 100 (+10/+10/+20); o Intermediário 3 tem +30 do 200 para o 400 (+10/+20/+30); os outros níveis continuam +10/+20/+40.",
+    "estimativa": { "elite": { "100": 5, "200": 10, "400": 20 }, "avancado": { "100": 10, "200": 10, "400": 20 }, "intermediario3": { "100": 10, "200": 20, "400": 30 }, "outros": { "100": 10, "200": 20, "400": 40 } },
     "degraus": [[60, 65, 70], [65, 70, 75], [70, 75, 80], [75, 80, 85]],
     "degrauInicial": { "iniciante": 1, "padrao": 2 },
     "limitesDoFator": [1, 2],

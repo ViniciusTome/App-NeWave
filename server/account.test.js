@@ -212,6 +212,7 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   const criada = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: piramide })
   assert.equal(criada.status, 201)
   assert.equal(criada.body.serie.metros, 2000)
+  assert.deepEqual(criada.body.serie.fases, [])
   assert.match(criada.body.serie.texto, /8 x 50 m · A1 · crawl · c\/PÉ/)
   assert.match(criada.body.serie.texto, /D30"/)
   assert.match(criada.body.serie.texto, /c\/1' de intervalo entre os blocos de repetições/)
@@ -231,12 +232,13 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.equal((await chamar('/api/admin/series', { cookie: chefe })).body.series.length, 1)
   // Equipamento diferente em cada série (usuário, 2026-12-01): (3x) 1×200 · 2×100 · 4×50, o material girando
   const girando = {
-    partes: ['principal'], tipo: 'muscular', vezes: 3,
+    partes: ['principal'], fases: ['acumulacao', 'transicao', 'inventada'], tipo: 'muscular', vezes: 3,
     blocos: [{ repeticoes: 1, distancia: 200, modo: 'A1', nado: 'crawl' }, { repeticoes: 2, distancia: 100, modo: 'A1', nado: 'crawl' }, { repeticoes: 4, distancia: 50, modo: 'A1', nado: 'crawl' }],
     variacoes: [{ porSerie: [[['pe_de_pato'], ['palmar'], []], [[], ['pe_de_pato'], ['palmar']], [['palmar'], [], ['pe_de_pato']]] }],
   }
   const g = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: girando })
   assert.equal(g.status, 201, JSON.stringify(g.body))
+  assert.deepEqual(g.body.serie.fases, ['acumulacao', 'transicao'])
   assert.match(g.body.serie.texto, /1ª série: 200 c\/PÉ · 100 c\/PALM · 50 nadando\n2ª série: 200 nadando · 100 c\/PÉ · 50 c\/PALM\n3ª série: 200 c\/PALM · 100 nadando · 50 c\/PÉ/)
   // A mesma estrutura com o material em outra ordem não é igual
   const outraOrdem = { ...girando, variacoes: [{ porSerie: [girando.variacoes[0].porSerie[1], girando.variacoes[0].porSerie[0], girando.variacoes[0].porSerie[2]] }] }

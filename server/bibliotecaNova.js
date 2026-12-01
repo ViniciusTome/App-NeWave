@@ -6,6 +6,8 @@
 export const OPCOES = {
   // Para quem (usuário, 2026-12-01): séries de treinamento/condicionamento e de saúde/emagrecimento são outras
   objetivos: [['treino', 'Treinamento e condicionamento'], ['saude', 'Saúde e emagrecimento']],
+  // Fases onde a série é usada com prioridade (usuário, 2026-12-01); nenhuma marcada = qualquer fase
+  fases: [['acumulacao', 'Acumulação'], ['transicao', 'Transição'], ['realizacao', 'Realização']],
   partes: [
     ['aquecimento', 'Aquecimento'], ['velocidade', 'Velocidade'], ['solto', 'Solto'],
     ['principal', 'Série principal'], ['perna', 'Perna'], ['soltura', 'Soltura'],
@@ -31,6 +33,7 @@ export const OPCOES = {
 const valores = (lista) => new Set(lista.map(([v]) => v))
 const OBJETIVOS = valores(OPCOES.objetivos)
 const PARTES = valores(OPCOES.partes)
+const FASES = valores(OPCOES.fases)
 const TIPOS = valores(OPCOES.tipos)
 const MODOS = valores(OPCOES.modos)
 const NADOS = valores(OPCOES.nados)
@@ -49,6 +52,7 @@ export function validarSerie(entrada) {
   const objetivo = e.objetivo ?? 'treino'
   if (!OBJETIVOS.has(objetivo)) erros.push('Escolha para quem é a série.')
   if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
+  const fases = [...new Set((Array.isArray(e.fases) ? e.fases : []).filter((f) => FASES.has(f)))]
   const vezes = Number(e.vezes ?? 1)
   if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
   const intervaloSeries = segundosOuNulo(e.intervaloSeries)
@@ -91,7 +95,7 @@ export function validarSerie(entrada) {
   if (erros.length) return { erros }
   return {
     serie: {
-      objetivo, partes, parte: partes[0], tipo: e.tipo, vezes, intervaloSeries, intervaloBlocos: blocos.length > 1 ? intervaloBlocos : null,
+      objetivo, partes, parte: partes[0], fases, tipo: e.tipo, vezes, intervaloSeries, intervaloBlocos: blocos.length > 1 ? intervaloBlocos : null,
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro), observacao, blocos, variacoes,
     },
   }
