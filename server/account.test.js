@@ -215,7 +215,7 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.deepEqual(criada.body.serie.fases, [])
   assert.match(criada.body.serie.texto, /8 x 50 m · A1 · crawl · c\/PÉ/)
   assert.match(criada.body.serie.texto, /D30"/)
-  assert.match(criada.body.serie.texto, /c\/1' de intervalo entre os blocos de repetições/)
+  assert.match(criada.body.serie.texto, /8 x 50 m · A1 · crawl · c\/PÉ\n {2}c\/1' de intervalo\n4 x 100 m/)
   // Enquanto escreve: avisa que é igual (mesmo com as variações em outra ordem)
   const igual = { ...piramide, partes: ['solto', 'soltura'], variacoes: [...piramide.variacoes].reverse() }
   const conf = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: igual })).body
@@ -244,6 +244,36 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   const outraOrdem = { ...girando, variacoes: [{ porSerie: [girando.variacoes[0].porSerie[1], girando.variacoes[0].porSerie[0], girando.variacoes[0].porSerie[2]] }] }
   assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outraOrdem })).body.iguais.length, 0)
   assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: girando })).body.iguais.length, 1)
+  // 2 x 800: o 1º c/PÉ e o 2º c/PÉ + PALM, sem pirâmide; intervalo diferente em cada troca de bloco
+  const oitocentos = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1,
+    blocos: [{ repeticoes: 2, distancia: 800, modo: 'A1', nado: 'crawl' }],
+    variacoes: [{ equipamentos: [['pe_de_pato']] }, { equipamentos: [[]], porRepeticao: { 0: [['pe_de_pato'], ['palmar', 'pe_de_pato']] } }],
+  } })
+  assert.equal(oitocentos.status, 201, JSON.stringify(oitocentos.body))
+  const conf800 = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: { ...oitocentos.body.serie, variacoes: [oitocentos.body.serie.variacoes[1]] } })).body
+  assert.match(conf800.texto, /2 x 800 m · A1 · crawl · 1º c\/PÉ, 2º c\/PALM \+ PÉ|2 x 800 m · A1 · crawl · 1º c\/PÉ, 2º c\/PÉ \+ PALM/)
+  const intervalos = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1, piramide: true,
+    blocos: [{ repeticoes: 1, distancia: 400, modo: 'A1', nado: 'crawl', intervaloDepois: null }, { repeticoes: 2, distancia: 200, modo: 'A1', nado: 'crawl', intervaloDepois: 60 }, { repeticoes: 4, distancia: 100, modo: 'A1', nado: 'crawl' }],
+  } })).body
+  assert.equal(intervalos.erros.length, 0)
+  assert.match(intervalos.texto, /1 x 400 m · A1 · crawl\n2 x 200 m · A1 · crawl\n {2}c\/1' de intervalo\n4 x 100 m/)
+  // Troca de nado: ida borboleta e volta crawl; medley a cada 50 m; 2º estilo e pior estilo
+  const troca = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1,
+    blocos: [
+      { repeticoes: 4, distancia: 50, modo: 'A1', nado: 'crawl', troca: { aCada: 25, nados: ['borboleta', 'crawl'] } },
+      { repeticoes: 2, distancia: 200, modo: '', nado: 'crawl', troca: { aCada: 50, nados: ['borboleta', 'costas', 'peito', 'crawl'] } },
+      { repeticoes: 2, distancia: 100, modo: '', nado: 'segundo_estilo' }, { repeticoes: 2, distancia: 100, modo: '', nado: 'pior_estilo' },
+    ],
+  } })).body
+  assert.equal(troca.erros.length, 0, JSON.stringify(troca.erros))
+  assert.match(troca.texto, /4 x 50 m · A1 · ida borboleta, volta crawl\n2 x 200 m · borboleta\/costas\/peito\/crawl trocando a cada 50 m\n2 x 100 m · 2º estilo\n2 x 100 m · pior estilo/)
+  const trocaRuim = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1, blocos: [{ repeticoes: 4, distancia: 50, modo: '', nado: 'crawl', troca: { aCada: 50, nados: ['borboleta', 'crawl'] } }],
+  } })).body
+  assert.match(trocaRuim.erros.join(' '), /maior e múltipla de 50/)
   // Saúde e emagrecimento é outra biblioteca: a mesma estrutura para saúde não é "igual"
   const daSaude = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: { ...girando, objetivo: 'saude' } })
   assert.equal(daSaude.status, 201)
@@ -254,14 +284,14 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   // O arquivo do projeto acompanha o banco; outro computador (banco vazio) carrega as séries dele
   const { readFileSync } = await import('node:fs')
   const noArquivo = JSON.parse(readFileSync(arquivo, 'utf8'))
-  assert.deepEqual(noArquivo.map((x) => x.id), [criada.body.serie.id, g.body.serie.id])
+  assert.deepEqual(noArquivo.map((x) => x.id), [criada.body.serie.id, g.body.serie.id, oitocentos.body.serie.id])
   const app3 = createApp({ dbPath: join(d, 'outro.db'), mailer: { send: async () => {} }, adminEmails: ['chefe@exemplo.com'], bibliotecaNovaPath: arquivo })
   await new Promise((resolve) => app3.server.listen(0, '127.0.0.1', resolve))
   const url3 = `http://127.0.0.1:${app3.server.address().port}`
   await fetch(url3 + '/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Chefe', email: 'chefe@exemplo.com', password: 'senha-forte-123', adult: true }) })
   const login3 = await fetch(url3 + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'chefe@exemplo.com', password: 'senha-forte-123' }) })
   const lista3 = await (await fetch(url3 + '/api/admin/series', { headers: { Cookie: login3.headers.getSetCookie()[0].split(';')[0] } })).json()
-  assert.equal(lista3.series.length, 2)
+  assert.equal(lista3.series.length, 3)
   assert.match(lista3.series.find((x) => x.id === g.body.serie.id).texto, /1ª série: 200 c\/PÉ/)
   await app3.close()
   rmSync(d, { recursive: true, force: true })
