@@ -126,6 +126,12 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - **Sem competição:** o treinador pensa primeiro no objetivo e no estímulo, depois nos
       modos, estilos e tempos.
     - **Com competição:** pensa primeiro nos estilos e nas provas que o atleta vai nadar.
+18. **Distribuição do aeróbico (A1/A2/A3).** O esboço do início do projeto dizia "aeróbico 50%
+    (A1 60%, A2 30%, A3 20%; não são usados todos no mesmo dia)" e nunca entrou numa decisão.
+    - Hoje: Acumulação só A1/A2 sorteados por padrões (sem proporção alvo); Transição metade
+      "por intensidade" (padrões A1-A2-A3) e metade AC/final forte/NEG/POS/sai-che; Realização
+      30/35/35; só o Específico tem proporção (Transição A3 40 · A2 50 · A1 10, DEC-L05).
+    - O usuário vai pensar em outro jeito de distribuir (2026-12-01). Até lá, fica como está.
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
 
