@@ -141,6 +141,13 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     distância da prova-alvo (ou "qualquer"). **Condicionamento (sem competição): todas as séries valem.**
     Até lá, cadastrar com fase, tipo velocidade e rótulo principal.
 
+21. **Velocidade para quem nada 50 e 100** (usuário, 2026-12-01; **ainda não feito**, conferido no gerador).
+    - Atleta que compete **só** em provas de 50 e/ou 100 m: **sem a parte de velocidade**, só a principal (as
+      provas já são velocidade). O tempo da velocidade vai para a principal.
+    - Atleta que nada 50 ou 100 **e** uma prova mais longa: a velocidade continua e é usada para treinar as
+      provas de 50 e 100 (estilo e distância dessas provas).
+    - Hoje o gerador só tira a velocidade no treino leve e no intermediário recém-promovido na Acumulação.
+
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
 
