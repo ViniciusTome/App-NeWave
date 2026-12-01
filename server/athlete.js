@@ -1435,6 +1435,23 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return de && ate ? diasEntre(de, ate) + 1 : 0
   }
 
+  // Evolução individual (DEC-C06), pelo que o app já mede: 'evoluindo' (sem nota pesada nas últimas 4
+  // semanas e: a última avaliação de bloco "evoluiu", o degrau acima do inicial ou o Intermediário 3);
+  // 'semEvolucao' (a última avaliação "manteve" ou pesada); null (sem dados: a regra do nível)
+  const notesSinceDay = db.prepare('SELECT difficulty FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL AND date >= ?')
+  const lastBlockReview = db.prepare('SELECT situacao FROM block_reviews WHERE user_id = ? ORDER BY fim DESC LIMIT 1')
+  function evolucaoDe(userId, level, today, preparationId = null) {
+    if (!level) return null
+    const pesada = notesSinceDay.all(userId, maisDias(today, -28)).some((t) => t.difficulty >= pesadoDo(level.level))
+    const ultima = lastBlockReview.get(userId)?.situacao ?? null
+    const degrauSubiu = degrauAtualDe(userId, level.level) > degrauInicial(rules, level.level)
+    // (intermediário: só equilibra A = T se já fez 3 semanas de Acumulação nesta preparação)
+    const fezA = !preparationId || acumulacaoJaFeita(preparationId) >= (rules.periodizacao?.montagem?.primeiraAcumulacaoMinima ?? 21)
+    if (!pesada && fezA && (ultima === 'evoluiu' || degrauSubiu || level.subnivel === 'intermediario3')) return 'evoluindo'
+    if (ultima === 'manteve' || ultima === 'sobrecarga') return 'semEvolucao'
+    return null
+  }
+
   function bagagemDe(userId, today) {
     const completas = pastCompetitivePreparations.all(userId, today).filter((p) => {
       const fases = new Set(donePlansOf.all(userId, p.id).map((t) => parsePlan(t.plan)?.fase).filter(Boolean))
@@ -1783,6 +1800,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         },
         // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
         subnivel: level.subnivel ?? null,
+        // Prova antecipada ou adiada (DEC-C06): a evolução de cada atleta conta na remontagem
+        evolucaoNaRemontada: remontada ? evolucaoDe(userId, level, today, ativa.id) : null,
         // (prova antecipada: o avançado que já fez a 1ª Acumulação pode ir direto à Transição; o
         // iniciante e o intermediário mantêm a Acumulação, DEC-C03)
         bagagem: bagagemDe(userId, today) || (remontada && level.level === 'avancado' && acumulacaoJaFeita(ativa.id) >= (rules.periodizacao?.montagem?.primeiraAcumulacaoMinima ?? 21)),
@@ -2803,7 +2822,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
             // Prova adiada ou antecipada (DEC-C02, C03): o que já foi feito fica; o resto é remontado de
             // hoje até a nova data, contando a Acumulação já feita
             setReplanFrom.run(readToday(req), atual.id)
-            logChange(user.id, readToday(req), 'Prova alvo trocada', 'a preparação continua: o que já foi feito fica e o resto é remontado até a nova data')
+            // (DEC-C06: a evolução do atleta entra na remontagem; o histórico diz qual foi considerada)
+            const evol = evolucaoDe(user.id, profileResponse(user.id).level, readToday(req), atual.id)
+            const comEvolucao = evol === 'evoluindo' ? ' Considerada a sua evolução: a Transição pode vir mais cedo.'
+              : evol === 'semEvolucao' ? ' Considerada a sua evolução: o tempo a mais reforça a base (Acumulação).' : ''
+            logChange(user.id, readToday(req), 'Prova alvo trocada', `a preparação continua: o que já foi feito fica e o resto é remontado até a nova data.${comEvolucao}`)
           }
         } else {
           // Nova preparação: recomeça o A-T-R. O teste: a resposta (o "Gerar treinos" pergunta e o

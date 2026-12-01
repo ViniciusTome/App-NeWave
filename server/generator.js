@@ -2336,12 +2336,16 @@ export function planStages(rules, total, level = null, treinosPorSemana = null, 
 // - a 1ª Acumulação com pelo menos 21 dias: pega dias das seguintes, da mais próxima (L20.2.3);
 // - preparações curtas pelos padrões da L20.6 (21 a 59 dias, com a "bagagem" da L20.7).
 // `extra` = { subnivel, bagagem }. Devolve [{ etapa, dias }] na ordem do treino.
-function planStagesL20(rules, total, level, treinosPorSemana, { subnivel = null, bagagem = false } = {}) {
+// `evolucao` (prova antecipada ou adiada, DEC-C06): 'evoluindo' (intermediário pode equilibrar A = T) ou
+// 'semEvolucao' (intermediário e avançado: a sobra vai toda para a Acumulação, como no iniciante)
+function planStagesL20(rules, total, level, treinosPorSemana, { subnivel = null, bagagem = false, evolucao = null } = {}) {
     const m = rules.periodizacao.montagem
     const R = m.realizacao
     const REC = m.recuperacao
     const comRecAntesDaR = treinosPorSemana === null || treinosPorSemana > (rules.periodizacao.recuperacaoAntesDaRealizacaoAcimaDe ?? 3)
-    const alto = ['intermediario3', 'avancado1', 'avancado2', 'elite'].includes(subnivel) || (!subnivel && level === 'avancado')
+    // (intermediário evoluindo bem numa prova antecipada: A = T, como o Intermediário 3, DEC-C06)
+    const equilibrar = evolucao === 'evoluindo' && level === 'intermediario'
+    const alto = ['intermediario3', 'avancado1', 'avancado2', 'elite'].includes(subnivel) || (!subnivel && level === 'avancado') || equilibrar
     const avancado = level === 'avancado'
     // [{ fase, dias }] na ordem do treino -> nomes das etapas
     const nomear = (blocos) => {
@@ -2362,6 +2366,11 @@ function planStagesL20(rules, total, level, treinosPorSemana, { subnivel = null,
 
     // Preparações curtas (L20.6)
     if (total <= m.curtas.ate42) {
+        // Intermediário evoluindo bem (DEC-C06): metade Acumulação, metade Transição
+        if (equilibrar && !bagagem && total - R >= 14) {
+            const A = Math.ceil((total - R) / 2)
+            return nomear([{ fase: 'acumulacao', dias: A }, { fase: 'transicao', dias: total - R - A }, { fase: 'realizacao', dias: R }])
+        }
         return nomear([{ fase: bagagem ? 'transicao' : 'acumulacao', dias: total - R }, { fase: 'realizacao', dias: R }])
     }
     if (total <= m.curtas.ate44) return nomear([{ fase: 'acumulacao', dias: total - 14 - R }, { fase: 'transicao', dias: 14 }, { fase: 'realizacao', dias: R }])
@@ -2416,8 +2425,8 @@ function planStagesL20(rules, total, level, treinosPorSemana, { subnivel = null,
             resta = 0
             break
         }
-        if (level === 'iniciante') {
-            ciclos.at(-1).A += resta // iniciante: a sobra vai toda para a Acumulação
+        if (level === 'iniciante' || evolucao === 'semEvolucao') {
+            ciclos.at(-1).A += resta // iniciante (ou sem evolução na prova adiada, DEC-C06): a sobra vai toda para a Acumulação
             break
         }
         // Ciclo novo: a Transição encolhe (21 -> 14 -> 7) até a Acumulação ter pelo menos 14 dias
@@ -2601,7 +2610,7 @@ export function generateTrainings({
     let ultimaUmaPrincipal = null // treino com uma principal só (aulas de duas principais, na Acumulação)
     // Periodização: todos os treinos até o fim, com a fase de cada um
     const faseDe = periodizacao ? periodPhases(rules, periodizacao.inicio, periodizacao.fim, athlete.level, athlete.trainingDays?.length ?? null, Boolean(periodizacao.semProva),
-        { subnivel: athlete.subnivel ?? null, bagagem: Boolean(athlete.bagagem) })
+        { subnivel: athlete.subnivel ?? null, bagagem: Boolean(athlete.bagagem), evolucao: athlete.evolucaoNaRemontada ?? null })
         : null
     const totalDeDias = periodizacao
         ? Math.min(rules.periodizacao?.maximoDeDias ?? 366, Math.max(1, daysBetween(today, periodizacao.fim) + 1))

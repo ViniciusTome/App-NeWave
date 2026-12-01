@@ -76,3 +76,10 @@
 - **C109:** 50 e 100 m na Realização do Específico: sem o bloco automático de velocidade (o RP já trabalha a velocidade).
 
 **Ficam para decidir com o usuário:** C06 (evolução individual na antecipação/adiamento), C12 (tempo de manutenção individual), C16 (velocidade do intermediário experiente: números), C28 (conteúdo da Realização por tipo de prova), C50 (alternância de treinos exigentes e leves por nível), C63 (volta gradual depois de adaptação), C67 (histórico e nova parada na readaptação), C70 (desfazer uma alteração), C105 (os outros 6 parâmetros da viabilidade), C110 (séries de resistência de velocidade de 100 a 1.500 m).
+
+## C06 · Evolução individual na prova antecipada ou adiada · feito (usuário, 2026-12-01)
+
+- **Evoluindo bem:** sem nota pesada nas últimas 4 semanas e (última avaliação do bloco "evoluiu", degrau acima do inicial ou Intermediário 3). **Sem evolução:** a última avaliação "manteve" ou pesada. Sem dados: a regra do nível de sempre.
+- **Antecipada:** avançado como antes (DEC-C03); intermediário evoluindo bem, com 3 semanas ou mais de Acumulação feitas, pode ficar com Acumulação igual à Transição (até 42 dias: metade e metade; 45 a 59: A 21 · T 21); sem essa evolução, Acumulação maior que a Transição; iniciante sempre Acumulação maior.
+- **Adiada:** intermediário e avançado evoluindo, como antes (ciclo novo); sem evolução, a sobra vai toda para a Acumulação (como no iniciante); iniciante como antes.
+- O histórico de alterações diz qual evolução foi considerada.
