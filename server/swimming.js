@@ -90,6 +90,26 @@ function readFeedback(body) {
   return { difficulty, reason, nonstop }
 }
 
+// Tempo incoerente com os testes anteriores do mesmo estilo (DEC-C59): mesma distância, mais de 15% mais
+// rápido ou 25% mais lento que o melhor; ou o ritmo de uma distância maior mais rápido que o de uma menor
+// (ou o contrário, com folga de 3%). Devolve o motivo ou null.
+export function tempoIncoerente(anteriores, distance, hundredths) {
+  const porCem = (d, t) => t / (d / 100)
+  const mesma = anteriores.filter((t) => t.distance === distance).map((t) => t.time_hundredths)
+  if (mesma.length) {
+    const melhor = Math.min(...mesma)
+    if (hundredths < melhor * 0.85) return 'Esse tempo é bem mais rápido que o seu melhor nessa distância.'
+    if (hundredths > melhor * 1.25) return 'Esse tempo é bem mais lento que o seu melhor nessa distância.'
+  }
+  const ritmo = porCem(distance, hundredths)
+  for (const t of anteriores.filter((x) => x.distance !== distance)) {
+    const outro = porCem(t.distance, t.time_hundredths)
+    if (distance > t.distance && ritmo < outro * 0.97) return `O ritmo desse ${distance} m está mais rápido que o do seu ${t.distance} m.`
+    if (distance < t.distance && ritmo > outro * 1.03) return `O ritmo desse ${distance} m está mais lento que o do seu ${t.distance} m.`
+  }
+  return null
+}
+
 function parseId(value) {
   const id = Number(value)
   if (!Number.isSafeInteger(id) || id <= 0) throw new HttpError(404, 'Não encontrado.')
@@ -267,7 +287,7 @@ export function createSwimmingRoutes({
     // (sem estilo: crawl; sem piscina: não informada)
     async createTest(req, res) {
       const user = requireUser(req)
-      const { distance, timeHundredths, date, stroke = 'crawl', poolLength = null } = await readJson(req)
+      const { distance, timeHundredths, date, stroke = 'crawl', poolLength = null, confirmar = false } = await readJson(req)
       if (!TEST_STROKES.includes(stroke)) throw new HttpError(400, 'Escolha o estilo do teste.')
       if (poolLength !== null && !TEST_POOLS.includes(poolLength)) throw new HttpError(400, 'Escolha a piscina do teste (25 ou 50 m).')
 
@@ -285,6 +305,11 @@ export function createSwimmingRoutes({
         throw new HttpError(400, 'Informe uma data válida, que não esteja no futuro.')
       }
 
+      // Tempo fora do coerente (DEC-C59): pede confirmação antes de salvar (pode ter sido erro de digitação)
+      if (confirmar !== true) {
+        const problema = tempoIncoerente(db.prepare('SELECT distance, time_hundredths FROM tests WHERE user_id = ? AND stroke = ?').all(user.id, stroke), distance, timeHundredths)
+        if (problema) throw new HttpError(409, `${problema} Confira se o tempo e a distância estão certos (os testes precisam ser cronometrados).`, {}, 'TEMPO_INCOERENTE')
+      }
       const id = insertTest.run(user.id, distance, timeHundredths, date, new Date().toISOString(), stroke, poolLength)
         .lastInsertRowid
       // Teste novo: os treinos que ainda não foram feitos ganham os tempos novos (cd, ritmo; o 400
@@ -394,11 +419,25 @@ export function createSwimmingRoutes({
       const user = requireUser(req)
       const trainingId = parseId(id)
       const comCorpo = (req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')
-      const { difficulty, reason, nonstop } = readFeedback(comCorpo ? await readJson(req) : {})
+      const corpo = comCorpo ? await readJson(req) : {}
+      const { difficulty, reason, nonstop } = readFeedback(corpo)
+      // Série balizadora (DEC-C51): o tempo médio dos 100 m (centésimos), se o atleta anotou
+      const balizadora = corpo.balizadoraCentesimos === undefined || corpo.balizadoraCentesimos === null ? null : Number(corpo.balizadoraCentesimos)
+      if (balizadora !== null && (!Number.isInteger(balizadora) || balizadora < 3000 || balizadora > 60000)) {
+        throw new HttpError(400, 'Informe o tempo médio dos 100 m (entre 30" e 10\').')
+      }
       if (completeTraining.run(new Date().toISOString(), difficulty, reason, nonstop === null ? null : Number(nonstop), trainingId, user.id).changes === 0) {
         // Filtrar pelo usuário impede concluir o treino de outra pessoa
         if (!findTraining.get(trainingId, user.id)) throw new HttpError(404, 'Treino não encontrado.')
         throw new HttpError(409, 'Esse treino já foi concluído.')
+      }
+      if (balizadora !== null) {
+        const row = db.prepare('SELECT plan FROM trainings WHERE id = ? AND user_id = ?').get(trainingId, user.id)
+        const plano = row?.plan ? JSON.parse(row.plan) : null
+        if (plano?.balizadora) {
+          db.prepare('UPDATE trainings SET plan = ? WHERE id = ? AND user_id = ?')
+            .run(JSON.stringify({ ...plano, balizadora: { ...plano.balizadora, resultado: balizadora } }), trainingId, user.id)
+        }
       }
       // "Fiz" num treino sem resposta desfaz a falta (e o alívio, se a regra deixou de valer);
       // um treino mais leve feito conta para o fim do alívio

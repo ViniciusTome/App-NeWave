@@ -5,12 +5,18 @@ import { Dashboard } from '../../components/Dashboard'
 import { Aside } from '../../components/Aside'
 import { PendingTrainings } from '../../components/PendingTrainings'
 import { ProvaPassou } from '../../components/ProvaPassou'
+import { SaudeDoAtleta } from '../../components/SaudeDoAtleta'
+import { NivelSugerido } from '../../components/NivelSugerido'
+import { RevisaoDaProgramacao } from '../../components/RevisaoDaProgramacao'
 
 export const HomePage = () => {
     return (
         <div className={styles.scrollArea}>
                 <Aside/>
             <Main>
+                <SaudeDoAtleta />
+                <NivelSugerido />
+                <RevisaoDaProgramacao />
                 <ProvaPassou />
                 <Carousel />
                 <Dashboard />

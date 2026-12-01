@@ -5,6 +5,8 @@ import { HttpError, readJson, sendJson } from './http.js'
 import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
 import { degrauInicial, estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
 import { avaliarBloco } from './avaliacaoDoBloco.js'
+import { aquecimentoDaProva } from './semanaDaProva.js'
+import { ajusteDoPePelosMicrotestes, resultadoDoMicroteste } from './microtestes.js'
 import { MODELOS, nomeDaProva, podeUsarEspecifico, validarProva, validarProvas } from './especifico/index.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -128,6 +130,11 @@ export function computeLevel(profile, time400, opcoes = {}) {
   // Elite: Avançado 2 + tempo de elite em alguma distância
   if (i === idx('avancado2') && pontuados.some((p) => p.elite)) i = idx('elite')
 
+  // Reclassificação (DEC-C42, C57): subir de subnível só quando o atleta aceita a sugestão. `teto` = o
+  // subnível confirmado; o calculado acima dele é a evidência (fica em `semTeto`)
+  const semTeto = SUBLEVELS[i]
+  if (opcoes.teto && idx(opcoes.teto) >= 0 && i > idx(opcoes.teto)) i = idx(opcoes.teto)
+
   // Parada (DEC-L21 item 1): de 1 a 6 meses, readaptação; 6 meses a 1 ano, readaptação e um
   // subnível abaixo; mais de 1 ano, dois abaixo (piso no Iniciante 1; o Elite desce a partir do Avançado 2)
   const returning = READAPTACAO.includes(profile.recentBreak)
@@ -144,6 +151,11 @@ export function computeLevel(profile, time400, opcoes = {}) {
     // Intermediário 1 substitui o "recém-intermediário" (descanso por intensidade, como o iniciante)
     recemIntermediario: subnivel === 'intermediario1',
     nivelAntesDaParada: levelOfSublevel(antesDaParada),
+    // (para a reclassificação: o subnível antes da parada, o calculado sem o teto e os pontos)
+    subnivelAntesDaParada: antesDaParada,
+    semTeto,
+    pontos: points,
+    pontosMaximos: max,
   }
 }
 
@@ -438,7 +450,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     SELECT MAX(date) AS date FROM tests WHERE user_id = ? AND (origin IS NULL OR origin <> 'anamnese')
   `)
   const notesSince = db.prepare(`
-    SELECT difficulty FROM trainings
+    SELECT difficulty, plan FROM trainings
     WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL AND date > ? ORDER BY date, id
   `)
   const lastNotes = db.prepare(`
@@ -506,8 +518,12 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     let degrau = degrauInicial(rules, nivel)
     let leves = 0
     let pesados = 0
-    for (const { difficulty } of notesSince.all(userId, desde)) {
-      leves = difficulty <= (cfg.subirComNotaAte ?? 6) ? leves + 1 : 0
+    for (const { difficulty, plan } of notesSince.all(userId, desde)) {
+      // Microteste (DEC-C11): fácil conta em dobro para subir; difícil mantém (não sobe e não desce sozinho)
+      const plano = parsePlan(plan)
+      const micro = plano?.microteste ? resultadoDoMicroteste(difficulty, plano.esforcoEsperado) : null
+      if (micro === 'dificil') { leves = 0; continue }
+      leves = difficulty <= (cfg.subirComNotaAte ?? 6) ? leves + (micro === 'facil' ? 2 : 1) : 0
       pesados = difficulty >= pesadoDo(nivel) ? pesados + 1 : 0
       if (leves >= (cfg.subirComTreinos ?? 4)) { degrau = Math.min(3, degrau + 1); leves = 0 }
       if (pesados >= (cfg.descerComTreinos ?? 3)) { degrau = Math.max(0, degrau - 1); pesados = 0 }
@@ -531,7 +547,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const notas = lastNotes.all(userId, cfg.ultimosTreinos ?? 4).filter((t) => t.difficulty >= pesadoDo(nivel)).length
     const ativo = Boolean(maisLento && notas >= (cfg.pesadosNecessarios ?? 2))
     setTestAlert.run(JSON.stringify({ testId: novo.id, ativo, esperado, data: today }), userId)
-    return ativo ? adjustLoad(userId, today, { carga: -1, passo: cfg.passo ?? 0.05 }) : 0
+    return ativo ? adjustLoad(userId, today, { carga: -1, passo: cfg.passo ?? 0.05, motivo: 'teste mais lento com notas pesadas' }) : 0
   }
   const parseAlert = (txt) => {
     try {
@@ -751,12 +767,267 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     ? { ...parq, venceEm: maisDias(parq.data, parqValidade()), emDia: parqEmDia(parq, today) }
     : { sim: null, data: null, venceEm: null, emDia: false })
 
+  // ---------- Microtestes, balizadora e estagnação (DEC-C11, C13, C38, C47, C51) ----------
+  const microtestsDone = db.prepare(`
+    SELECT difficulty, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL AND plan LIKE '%"microteste"%' ORDER BY date, id
+  `)
+  const lastBenchmark = db.prepare(`SELECT MAX(date) AS date FROM trainings WHERE user_id = ? AND date < ? AND plan LIKE '%"balizadora"%'`)
+  const lastTwoReviews = db.prepare('SELECT situacao FROM block_reviews WHERE user_id = ? ORDER BY fim DESC LIMIT 2')
+  function microtestesDo(userId, today) {
+    const pe = microtestsDone.all(userId).map((r) => ({ nota: r.difficulty, plano: parsePlan(r.plan) }))
+      .filter((r) => r.plano?.microteste?.tipo === 'pe').map((r) => resultadoDoMicroteste(r.nota, r.plano.esforcoEsperado)).filter(Boolean)
+    const estado = findLevelState.get(userId)
+    const manter = estado?.preferencia === 'manter' && diasEntre(estado.preferencia_em, today) < (rules?.reclassificacao?.perguntarDeNovoEmDias ?? 84)
+    const avaliacoes = lastTwoReviews.all(userId)
+    return {
+      ajusteDoPe: ajusteDoPePelosMicrotestes(pe, rules?.microtestes?.ajusteMaximoDoPe ?? 15),
+      ultimaBalizadora: lastBenchmark.get(userId, today)?.date ?? null,
+      preferenciaDeNivel: manter ? 'manter' : null,
+      // Estagnado (C38, C47): 2 blocos seguidos sem evoluir, e quer evoluir -> mais microestímulos
+      estagnado: !manter && avaliacoes.length === 2 && avaliacoes.every((r) => r.situacao === 'manteve'),
+    }
+  }
+
+  // Série balizadora (DEC-C51): compara com a anterior (mesma série, condições parecidas). Dentro do
+  // esperado: só acompanha. Bem mais lenta: revê a carga (um passo abaixo). Bem mais rápida: registra.
+  const benchmarksDone = db.prepare(`
+    SELECT id, date, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND plan LIKE '%"balizadora"%' ORDER BY date DESC, id DESC LIMIT 2
+  `)
+  function compararBalizadora(userId, today) {
+    const cfg = rules?.microtestes?.balizadora
+    const [ultima, anterior] = benchmarksDone.all(userId).map((r) => ({ ...r, plano: parsePlan(r.plan) }))
+    const atual = ultima?.plano?.balizadora
+    if (!cfg || !atual?.resultado || atual.comparacao) return null
+    const antes = anterior?.plano?.balizadora?.resultado
+    const variacao = antes ? Math.round(((antes - atual.resultado) / antes) * 1000) / 10 : null
+    const situacao = variacao === null ? 'primeira' : variacao >= (cfg.melhor ?? 0.03) * 100 ? 'melhor' : variacao <= -(cfg.pior ?? 0.05) * 100 ? 'pior' : 'dentro'
+    setPlan.run(JSON.stringify({ ...ultima.plano, balizadora: { ...atual, comparacao: { anterior: antes ?? null, variacao, situacao } } }), ultima.id, userId)
+    if (situacao === 'pior') {
+      logChange(userId, today, 'Série balizadora bem mais lenta que a anterior', 'a carga dos próximos treinos foi revista (um passo abaixo)')
+      adjustLoad(userId, today, { carga: -1, motivo: 'série balizadora mais lenta' })
+    }
+    return situacao
+  }
+
+  // Teste incompleto (DEC-C54): inválido; a 2ª tentativa vai para o próximo treino em até 7 dias; com
+  // as duas incompletas, a 3ª e última numa distância menor (400 -> 200 -> 100 -> 50)
+  const lastIncompleteTest = db.prepare(`
+    SELECT id, date, parts, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND nonstop_ok = 0 AND plan LIKE '%"diaDeTeste":true%'
+    ORDER BY date DESC, id DESC LIMIT 1
+  `)
+  function tentativaDoTeste(userId, today) {
+    const t = lastIncompleteTest.get(userId)
+    const plano = parsePlan(t?.plan)
+    if (!t || !plano || plano.tentativaSeguinte || plano.objetivo === 'semLimite') return null
+    // Condicionamento, saúde e emagrecimento: sem esse limite (só a competição)
+    if (findCurrentPreparation.get(userId)?.goal !== 'competir') return null
+    const tentativa = plano.tentativa ?? 1
+    if (tentativa >= 3) return null
+    const alvo = upcomingWithDate.all(userId, maisDias(t.date, 1))
+      .map((r) => ({ ...r, plano: parsePlan(r.plan) }))
+      .find((r) => r.date <= maisDias(t.date, 7) && !r.plano?.diaDeTeste && !r.plano?.diaDaProva && !r.plano?.simulacao)
+    if (!alvo) {
+      setPlan.run(JSON.stringify({ ...plano, tentativaSeguinte: 'sem-dia' }), t.id, userId)
+      return null
+    }
+    let partes = JSON.parse(t.parts)
+    let distancia = plano.testeDe ?? 400
+    if (tentativa === 2) {
+      // 3ª e última: distância menor
+      distancia = { 400: 200, 200: 100, 100: 50 }[distancia] ?? distancia
+      partes = partes.map((p) => (p.parte !== 'teste' ? p : {
+        ...p, titulo: `Teste de ${distancia} m`, texto: p.texto.replace(/^\d+ m/, `${distancia} m`), metros: distancia,
+        minutos: Math.max(1, Math.round((p.minutos * distancia) / (plano.testeDe ?? 400))),
+      }))
+    }
+    partes = partes.map((p) => (p.parte !== 'teste' ? p : {
+      ...p, observacao: `${tentativa === 2 ? 'Última tentativa, numa distância menor' : '2ª tentativa'}: o teste anterior ficou incompleto (não vale). ${p.observacao ?? ''}`.trim(),
+    }))
+    const f = legacyFields(partes)
+    replaceTraining.run(JSON.stringify(partes), JSON.stringify({ ...alvo.plano, diaDeTeste: true, tipoDeTeste: plano.tipoDeTeste, tentativa: tentativa + 1, testeDe: distancia }),
+      f.warmUp, f.speed, f.mainSeries, f.release, alvo.id, userId)
+    setPlan.run(JSON.stringify({ ...plano, tentativaSeguinte: alvo.date }), t.id, userId)
+    logChange(userId, today, 'Teste incompleto', `${tentativa + 1}ª tentativa no treino de ${alvo.date.split('-').reverse().slice(0, 2).join('/')}${tentativa === 2 ? ` (${distancia} m)` : ''}`)
+    return alvo.date
+  }
+
+  // ---------- Revisão da programação (DEC-C62, C67, C68, C75) ----------
+  const insertReviewSuggestion = db.prepare(`
+    INSERT OR IGNORE INTO plan_reviews (user_id, chave, motivo, indicadores, created_at) VALUES (?, ?, ?, ?, ?)
+  `)
+  const pendingPlanReview = db.prepare("SELECT * FROM plan_reviews WHERE user_id = ? AND status = 'pendente' ORDER BY id DESC LIMIT 1")
+  const lastAnsweredPlanReview = db.prepare("SELECT * FROM plan_reviews WHERE user_id = ? AND status = 'aceita' AND resposta_em >= ? ORDER BY id DESC LIMIT 1")
+  const findPlanReview = db.prepare('SELECT * FROM plan_reviews WHERE id = ? AND user_id = ?')
+  const answerPlanReview = db.prepare('UPDATE plan_reviews SET status = ?, resumo = ?, resposta_em = ? WHERE id = ? AND user_id = ?')
+  const adaptationsSince = db.prepare("SELECT COUNT(*) AS total FROM temporary_adaptations WHERE user_id = ? AND tipo LIKE 'foco_%' AND created_at >= ?")
+  const prorrogacoesSince = db.prepare("SELECT COALESCE(SUM(json_extract(dados, '$.prorrogacoes')), 0) AS total FROM temporary_adaptations WHERE user_id = ? AND tipo LIKE 'foco_%' AND created_at >= ?")
+  const targetChanges = db.prepare("SELECT COUNT(*) AS total FROM plan_changes WHERE user_id = ? AND preparation_id = ? AND motivo = 'Prova alvo trocada'")
+  const lastTwoBlockReviews = db.prepare('SELECT situacao, fim FROM block_reviews WHERE user_id = ? ORDER BY fim DESC LIMIT 2')
+
+  // O app procura motivos para uma revisão mais ampla; cada evidência tem a sua chave (recusada, só
+  // volta com evidência nova)
+  function detectarRevisao(userId, today) {
+    const sugestoes = []
+    const adaptacoes = adaptationsSince.get(userId, `${maisDias(today, -60)}T00:00:00`).total + prorrogacoesSince.get(userId, `${maisDias(today, -60)}T00:00:00`).total
+    if (adaptacoes >= 3) sugestoes.push([`adaptacoes:${adaptacoes}`, 'As adaptações temporárias se repetiram', [`${adaptacoes} adaptações (falta de ar ou de força) nos últimos 60 dias`]])
+    const prep = findCurrentPreparation.get(userId)
+    const trocas = prep ? targetChanges.get(userId, prep.id).total : 0
+    if (trocas >= 3) sugestoes.push([`datas:${prep.id}:${trocas}`, 'A data (ou a prova) mudou várias vezes', [`${trocas} mudanças da prova alvo nesta preparação`]])
+    const readapt = readaptationState(userId)
+    if (readapt.ativa && readapt.desde && diasEntre(readapt.desde, today) >= 42) {
+      sugestoes.push([`readaptacao:${readapt.desde}`, 'A readaptação está demorando', [`readaptação desde ${readapt.desde.split('-').reverse().join('/')} (mais de 6 semanas)`]])
+    }
+    const [b1, b2] = lastTwoBlockReviews.all(userId)
+    if (b1?.situacao === 'sobrecarga' && b2?.situacao === 'sobrecarga') sugestoes.push([`sobrecarga:${b1.fim}`, 'Dois blocos seguidos pesados demais', ['as 2 últimas avaliações de bloco deram sobrecarga']])
+    for (const [chave, motivo, indicadores] of sugestoes) insertReviewSuggestion.run(userId, chave, motivo, JSON.stringify(indicadores), new Date().toISOString())
+  }
+
+  // ---------- Prioridades (DEC-C58, C72) e estilos da preparação (DEC-C95) ----------
+  const CAPACIDADES = ['folego', 'velocidade', 'tecnica', 'forca']
+  const prioridadesDe = (userId) => {
+    try {
+      return JSON.parse(db.prepare('SELECT prioridades FROM athlete_profiles WHERE user_id = ?').get(userId)?.prioridades ?? '[]')
+    } catch {
+      return []
+    }
+  }
+  // Compatível, parcialmente compatível ou incompatível com o nível (explica e oferece alternativa)
+  function compatibilidade(cap, level) {
+    const nivel = level?.level
+    if (cap === 'velocidade' && nivel === 'iniciante') {
+      return { classe: 'incompativel', texto: 'Velocidade vem depois da base: por enquanto o app prioriza fôlego e técnica, que preparam você para ela.' }
+    }
+    if (cap === 'velocidade' && level?.subnivel === 'intermediario1') {
+      return { classe: 'parcial', texto: 'No Intermediário 1 a velocidade entra aos poucos; ela cresce quando você evoluir de nível.' }
+    }
+    if (cap === 'forca' && nivel === 'iniciante') {
+      return { classe: 'parcial', texto: 'A força entra com pé de pato e séries curtas; o palmar vem mais para frente.' }
+    }
+    return { classe: 'compativel', texto: null }
+  }
+  // (crawl sempre; medley só se nada os quatro; sem escolha = todos os que ele nada)
+  function estilosDaPreparacao(profile, prep) {
+    const nada = profile?.strokes ?? []
+    let escolhidos = null
+    try {
+      escolhidos = prep?.estilosTreino ?? (prep?.estilos_treino ? JSON.parse(prep.estilos_treino) : null)
+    } catch {
+      escolhidos = null
+    }
+    if (!Array.isArray(escolhidos)) return nada
+    return nada.filter((e) => e === 'crawl' || escolhidos.includes(e))
+  }
+
+  // ---------- Reclassificação de nível (DEC-C42 a C45, C56, C57) ----------
+  const findLevelState = db.prepare('SELECT * FROM level_state WHERE user_id = ?')
+  const upsertLevelState = db.prepare(`
+    INSERT INTO level_state (user_id, confirmado, evidencia_desde, updated_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET confirmado = excluded.confirmado, evidencia_desde = excluded.evidencia_desde, updated_at = excluded.updated_at
+  `)
+
+  // O subnível confirmado é o teto do calculado: a 1ª classificação (anamnese) já vale; subir depois só
+  // com o aceite do atleta. Descer pela anamnese (o que ele mesmo informou) vale na hora; pela parada,
+  // a DEC-L21 continua (o confirmado é o de antes da parada, e a volta até ele não precisa de aceite).
+  function confirmedLevel(userId, semTeto, hoje) {
+    const estado = findLevelState.get(userId)
+    const agora = new Date().toISOString()
+    if (!estado?.confirmado) {
+      upsertLevelState.run(userId, semTeto, null, agora)
+      return semTeto
+    }
+    const acima = SUBLEVELS.indexOf(semTeto) > SUBLEVELS.indexOf(estado.confirmado)
+    if (acima && !estado.evidencia_desde) upsertLevelState.run(userId, estado.confirmado, hoje, agora)
+    else if (!acima && SUBLEVELS.indexOf(semTeto) < SUBLEVELS.indexOf(estado.confirmado)) upsertLevelState.run(userId, semTeto, null, agora)
+    else if (!acima && estado.evidencia_desde) upsertLevelState.run(userId, estado.confirmado, null, agora)
+    return SUBLEVELS.indexOf(semTeto) < SUBLEVELS.indexOf(estado.confirmado) ? semTeto : estado.confirmado
+  }
+
+  const SUBNIVEL_NOME = {
+    iniciante1: 'Iniciante 1', iniciante2: 'Iniciante 2', intermediario1: 'Intermediário 1', intermediario2: 'Intermediário 2',
+    intermediario3: 'Intermediário 3', avancado1: 'Avançado 1', avancado2: 'Avançado 2', elite: 'Elite',
+  }
+  const setLevelState = (userId, campos) => {
+    const atual = findLevelState.get(userId) ?? {}
+    const novo = { ...atual, ...campos }
+    db.prepare(`
+      INSERT INTO level_state (user_id, confirmado, evidencia_desde, recusas, recusado, recusado_em, preferencia, preferencia_em, anterior, aceito_em, estabiliza_ate, revertido_em, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET confirmado = excluded.confirmado, evidencia_desde = excluded.evidencia_desde, recusas = excluded.recusas,
+        recusado = excluded.recusado, recusado_em = excluded.recusado_em, preferencia = excluded.preferencia, preferencia_em = excluded.preferencia_em,
+        anterior = excluded.anterior, aceito_em = excluded.aceito_em, estabiliza_ate = excluded.estabiliza_ate, revertido_em = excluded.revertido_em,
+        updated_at = excluded.updated_at
+    `).run(userId, novo.confirmado ?? null, novo.evidencia_desde ?? null, novo.recusas ?? 0, novo.recusado ?? null, novo.recusado_em ?? null,
+      novo.preferencia ?? null, novo.preferencia_em ?? null, novo.anterior ?? null, novo.aceito_em ?? null, novo.estabiliza_ate ?? null,
+      novo.revertido_em ?? null, new Date().toISOString())
+  }
+  const latestTestDate = db.prepare('SELECT MAX(date) AS date FROM tests WHERE user_id = ?')
+  const ratedSince = db.prepare(`
+    SELECT difficulty, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND completed_at >= ? AND difficulty IS NOT NULL
+    ORDER BY completed_at DESC LIMIT 3
+  `)
+
+  // Sugestão de subnível (DEC-C42 a C45, C56, C57): o que mostrar agora ao atleta
+  function levelSuggestion(userId, today) {
+    const cfg = rules?.reclassificacao ?? {}
+    let { profile, level } = profileResponse(userId)
+    if (!profile || !level) return null
+    let estado = findLevelState.get(userId)
+    if (!estado) return null
+    // Estabilização depois do aceite (C57): 3 treinos seguidos pesados voltam ao subnível anterior
+    if (estado.estabiliza_ate) {
+      const pesadoAPartirDe = rules?.feedback?.pesadoAPartirDe?.[level.level] ?? rules?.feedback?.pesadoAPartirDe?.padrao ?? 8
+      const ultimos = ratedSince.all(userId, estado.aceito_em)
+      if (ultimos.length === 3 && ultimos.every((t) => t.difficulty >= pesadoAPartirDe) && estado.anterior) {
+        setLevelState(userId, { confirmado: estado.anterior, estabiliza_ate: null, revertido_em: today, evidencia_desde: null, recusado: estado.confirmado, recusado_em: today })
+        try {
+          buildPeriodization(userId, today, 'Nível novo pesado demais: volta ao subnível anterior')
+        } catch {
+          // (sem preparação: fica para o próximo "Gerar treinos")
+        }
+        ;({ level } = profileResponse(userId))
+        estado = findLevelState.get(userId)
+      } else if (today > estado.estabiliza_ate) {
+        setLevelState(userId, { estabiliza_ate: null, anterior: null })
+        estado = findLevelState.get(userId)
+      }
+    }
+    if (estado.revertido_em && diasEntre(estado.revertido_em, today) <= 7) {
+      return { modo: 'revertido', atual: { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] } }
+    }
+    if (estado.estabiliza_ate) return { modo: 'estabilizando', atual: { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] }, ate: estado.estabiliza_ate }
+    const semTeto = level.semTeto
+    if (!semTeto || SUBLEVELS.indexOf(semTeto) <= SUBLEVELS.indexOf(estado.confirmado)) return null
+    const de = { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] }
+    const para = { id: semTeto, nome: SUBNIVEL_NOME[semTeto] }
+    // Preferência "manter" (C43, C47): não sugere até perguntar de novo
+    if (estado.preferencia === 'manter' && diasEntre(estado.preferencia_em, today) < (cfg.perguntarDeNovoEmDias ?? 84)) return null
+    if ((estado.recusas ?? 0) >= (cfg.recusasParaPerguntar ?? 2)) return { modo: 'perguntar', de, para }
+    // Recusou: só com evidência nova (subnível acima do recusado) ou depois de um tempo
+    if (estado.recusado && SUBLEVELS.indexOf(semTeto) <= SUBLEVELS.indexOf(estado.recusado) &&
+      diasEntre(estado.recusado_em, today) < (cfg.sugerirDeNovoEmDias ?? 56)) return null
+    // Melhora que se repete (C45, C57) ou teste novo (C56)
+    const teste = latestTestDate.get(userId)?.date
+    const testeNovo = Boolean(teste && estado.evidencia_desde && teste >= estado.evidencia_desde)
+    if (!testeNovo && diasEntre(estado.evidencia_desde ?? today, today) < (cfg.acompanhamentoEmDias ?? 28)) return null
+    // Competição: na Realização só registra e sugere depois (C42)
+    const prep = findCurrentPreparation.get(userId)
+    if (prep?.goal === 'competir' && prep.status === 'ativa' && parsePlan(nextPlan.get(userId, today)?.plan)?.fase === 'realizacao') return null
+    const motivos = [
+      `Pontos de nível: ${level.pontos ?? '?'} de ${level.pontosMaximos ?? '?'}`,
+      ...(testeNovo ? ['Seu teste mais recente mostrou um tempo de outro nível'] : [`A evolução se manteve por ${cfg.acompanhamentoEmDias ?? 28} dias ou mais`]),
+    ]
+    return { modo: 'sugerir', de, para, motivos }
+  }
+
   function profileResponse(userId) {
     const row = findProfile.get(userId)
     const profile = row ? publicProfile(row) : null
     const time400 = time400Of(userId, profile)
     const recuperados = profile ? recuperadosDe(userId, profile, readaptationRow.get(userId), new Date().toISOString().slice(0, 10)) : 0
-    const calculado = profile ? computeLevel(profile, time400, { recuperados, tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
+    const opcoesDoNivel = profile ? { recuperados, tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) } : null
+    const livre = profile ? computeLevel(profile, time400, opcoesDoNivel) : null
+    const teto = livre ? confirmedLevel(userId, livre.subnivelAntesDaParada, new Date().toISOString().slice(0, 10)) : null
+    const calculado = livre ? { ...computeLevel(profile, time400, { ...opcoesDoNivel, teto }), semTeto: livre.subnivelAntesDaParada } : null
     // Em readaptação: pela anamnese ou pelas faltas, até o app ver que terminou (DEC-L21). O
     // subnível perdido na parada não volta sozinho (volta por teste).
     // Sem o 400 m: o estimado pelo 200, 100 ou 50 m de crawl (DEC-L32 item 2) para os ritmos (o nível
@@ -835,11 +1106,23 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       esforcoEsperado: parsePlan(r.plan)?.esforcoEsperado ?? null, partes: JSON.parse(r.parts ?? '[]'),
     }))
     if (treinos.length === 0) return null
-    const nivel = profileResponse(userId).level?.level ?? null
-    const r = avaliarBloco({ regras: rules, nivel, inicio, fim, treinos, testes: allTests.all(userId) })
+    const { level } = profileResponse(userId)
+    const nivel = level?.level ?? null
+    const r = avaliarBloco({ regras: rules, nivel, subnivel: level?.subnivel ?? null, inicio, fim, treinos, testes: allTests.all(userId) })
+    // Experiente com bloco pesado (DEC-C48): investigar antes de reduzir -> sugestão de revisão (C68)
+    if (r.investigar) {
+      insertReviewSuggestion.run(userId, `regressao:${fim}`, 'O último bloco foi pesado demais',
+        JSON.stringify([...r.motivos, 'antes de reduzir: vale olhar sono, rotina, recuperação e carga fora da piscina']), new Date().toISOString())
+    }
     insertReview.run(userId, preparation.id, inicio, fim, r.situacao, r.ajuste, JSON.stringify({ nivel, objetivo: preparation.goal, ...r }), new Date().toISOString())
     return r
   }
+
+  const healthResponse = (r) => r && ({
+    id: r.id, tipo: r.tipo, nome: rules?.saudeDoAtleta?.tipos?.[r.tipo]?.nome ?? r.tipo, gravidade: r.gravidade, local: r.local,
+    observacao: r.observacao, recorrente: r.recorrente === 1, voltou: r.voltou === 1, data: r.data,
+    insistiu: Boolean(r.insistiu_em), resolvido: r.resolvido_em ? r.resolvido_em.slice(0, 10) : null,
+  })
 
   const reviewResponse = (row) => {
     if (!row) return null
@@ -858,6 +1141,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     SELECT id, tipo, dados, treinos_restantes, created_at FROM temporary_adaptations WHERE user_id = ? AND ended_at IS NULL ORDER BY id
   `)
   const endAdaptation = db.prepare('UPDATE temporary_adaptations SET ended_at = ? WHERE id = ?')
+  const setAdaptationData = db.prepare('UPDATE temporary_adaptations SET dados = ? WHERE id = ?')
+  const lastNotesWithReason = db.prepare(`
+    SELECT difficulty, difficulty_reason FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL ORDER BY date DESC, id DESC LIMIT ?
+  `)
   const upcomingUntil = db.prepare(`
     SELECT id, parts, plan FROM trainings
     WHERE user_id = ? AND completed_at IS NULL AND date >= ? AND date < ? AND parts IS NOT NULL AND plan IS NOT NULL
@@ -868,9 +1155,82 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Deixa as adaptações em vigor nos treinos do período delas (o motivo do feedback: as 2
   // próximas semanas de treino, regra do usuário). Sobrevive quando o app refaz os treinos;
   // passou o período, fica encerrada
+  // ---------- Saúde do atleta (DEC-C34, C64 a C66) ----------
+  const insertHealth = db.prepare(`
+    INSERT INTO health_reports (user_id, tipo, gravidade, local, observacao, recorrente, voltou, created_at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  const openHealth = db.prepare('SELECT * FROM health_reports WHERE user_id = ? AND resolvido_em IS NULL ORDER BY id DESC')
+  const lastResolvedImportant = db.prepare(`
+    SELECT * FROM health_reports WHERE user_id = ? AND gravidade = 'importante' AND resolvido_em IS NOT NULL ORDER BY resolvido_em DESC LIMIT 1
+  `)
+  const healthHistory = db.prepare('SELECT * FROM health_reports WHERE user_id = ? ORDER BY id DESC LIMIT 50')
+  const findHealth = db.prepare('SELECT * FROM health_reports WHERE id = ? AND user_id = ?')
+  const resolveHealth = db.prepare('UPDATE health_reports SET resolvido_em = ? WHERE id = ? AND user_id = ? AND resolvido_em IS NULL')
+  const insistHealth = db.prepare('UPDATE health_reports SET insistiu_em = ? WHERE id = ? AND user_id = ? AND insistiu_em IS NULL')
+  // (treinos concluídos depois do relato ou da melhora: pelo momento em que foram marcados como feitos)
+  const doneSinceDate = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND completed_at >= ?')
+  const upcomingWithDate = db.prepare(`
+    SELECT id, date, parts, plan FROM trainings
+    WHERE user_id = ? AND completed_at IS NULL AND date >= ? AND parts IS NOT NULL AND plan IS NOT NULL ORDER BY date, id
+  `)
+  const nextTargetDate = db.prepare("SELECT MIN(date) AS date FROM competitions WHERE user_id = ? AND priority = 'A' AND date >= ?")
+
+  // O que a saúde pede agora: 'pausa' (importante em aberto: só A1, sem velocidade), 'leve' (sintoma leve:
+  // um degrau mais leve nos próximos treinos) ou 'volta' (depois de um importante: volta gradual)
+  function healthState(userId, today) {
+    const cfg = rules?.saudeDoAtleta
+    if (!cfg) return null
+    const abertos = openHealth.all(userId)
+    const importante = abertos.find((r) => r.gravidade === 'importante')
+    if (importante) return { modo: 'pausa', report: importante, ate: maisDias(today, cfg.diasDePausa ?? 14) }
+    const leve = abertos.find((r) => r.gravidade === 'leve')
+    if (leve) {
+      const restantes = (cfg.treinosLeves ?? 2) - doneSinceDate.get(userId, leve.created_at).total
+      if (restantes <= 0) {
+        resolveHealth.run(new Date().toISOString(), leve.id, userId)
+      } else {
+        // Perto da prova: o treino fica normal, com aviso (DEC-C64)
+        const prova = nextTargetDate.get(userId, today)?.date
+        const perto = prova && diasEntre(today, prova) <= (cfg.provaEmDias ?? 7)
+        return { modo: perto ? 'avisoPertoDaProva' : 'leve', report: leve, restantes }
+      }
+    }
+    const r = lastResolvedImportant.get(userId)
+    if (r) {
+      const restantes = (cfg.treinosDeVolta ?? 3) - doneSinceDate.get(userId, r.resolvido_em).total
+      if (restantes > 0) return { modo: 'volta', report: r, restantes }
+    }
+    return null
+  }
+
+  function applyHealthRestrictions(userId, today) {
+    const estado = healthState(userId, today)
+    if (!estado || estado.modo === 'avisoPertoDaProva') return 0
+    const athlete = atletaDe(userId)
+    if (!athlete) return 0
+    const tag = `${estado.report.id}:${estado.modo}`
+    const proximos = upcomingWithDate.all(userId, today)
+    const alvo = estado.modo === 'pausa' ? proximos.filter((r) => r.date <= estado.ate) : proximos.slice(0, estado.restantes)
+    let aplicados = 0
+    for (const row of alvo) {
+      const plano = JSON.parse(row.plan)
+      if (plano.saude === tag) continue
+      let treino = lightenTraining(rules, athlete, { partes: JSON.parse(row.parts), plano }, 'degrau')
+      if (estado.modo === 'pausa') {
+        treino = lightenTraining(rules, athlete, treino, 'degrau')
+        treino = { ...treino, partes: treino.partes.filter((p) => p.parte !== 'velocidade') }
+      }
+      treino.plano = { ...treino.plano, saude: tag }
+      const f = legacyFields(treino.partes)
+      replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+      aplicados++
+    }
+    return aplicados
+  }
+
   function applyActiveAdaptations(userId, today) {
     const ativas = activeAdaptations.all(userId).filter((a) => a.tipo.startsWith('foco_'))
-    const alivio = applyAbsenceRelief(userId, today)
+    const alivio = applyAbsenceRelief(userId, today) + applyHealthRestrictions(userId, today)
     if (ativas.length === 0) return alivio
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile || !level) return 0
@@ -880,10 +1240,23 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     db.exec('BEGIN')
     try {
       for (const a of ativas) {
-        const { ate } = JSON.parse(a.dados || '{}')
+        const dados = JSON.parse(a.dados || '{}')
+        let { ate } = dados
         if (!ate || today >= ate) {
-          endAdaptation.run(agora, a.id)
-          continue
+          // Prorrogação (DEC-C61): o motivo continua (as 2 últimas notas pesadas com o mesmo motivo) -> mais um
+          // período; as prorrogações contam para sugerir uma revisão mais ampla (DEC-C62)
+          const foco = a.tipo.slice('foco_'.length)
+          const ultimas = lastNotesWithReason.all(userId, 2)
+          const continua = ultimas.length === 2 && ultimas.every((t) => t.difficulty >= pesadoDo(profileResponse(userId).level?.level) && t.difficulty_reason === foco)
+          if (ate && continua && (dados.prorrogacoes ?? 0) < 3) {
+            const novoAte = maisDias(today, 7 * (rules.feedback?.focoTemporario?.semanas ?? 2))
+            setAdaptationData.run(JSON.stringify({ ...dados, ate: novoAte, prorrogacoes: (dados.prorrogacoes ?? 0) + 1 }), a.id)
+            logChange(userId, today, 'Adaptação temporária prorrogada', `${foco === 'respiracao' ? 'falta de ar' : 'falta de força'} continua: mais ${rules.feedback?.focoTemporario?.semanas ?? 2} semanas`)
+            ate = novoAte
+          } else {
+            endAdaptation.run(agora, a.id)
+            continue
+          }
         }
         const foco = a.tipo.slice('foco_'.length)
         for (const row of upcomingUntil.all(userId, today, ate)) {
@@ -1234,7 +1607,24 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Feedback pesado ou fácil (DEC-L31 item 2): muda só a carga dos treinos futuros, com as
   // mesmas séries (a principal fica com mais ou menos repetições). Pesado: os 2 primeiros
   // também ficam sem A3. Devolve quantos treinos mudaram.
-  function adjustLoad(userId, today, { carga, foco = null, passo: passoFixo = null }) {
+  // Camadas de redução (DEC-C85): cada redução entra como camada; a volta desfaz a última primeiro (LIFO)
+  const pushLayer = db.prepare('INSERT INTO load_layers (user_id, motivo, passo, created_at) VALUES (?, ?, ?, ?)')
+  const lastLayer = db.prepare('SELECT * FROM load_layers WHERE user_id = ? AND removed_at IS NULL ORDER BY id DESC LIMIT 1')
+  const popLayer = db.prepare('UPDATE load_layers SET removed_at = ? WHERE id = ?')
+  const activeLayers = db.prepare('SELECT motivo, passo, created_at FROM load_layers WHERE user_id = ? AND removed_at IS NULL ORDER BY id')
+  function registrarCamada(userId, today, carga, passo, motivo) {
+    if (carga < 0) {
+      pushLayer.run(userId, motivo ?? 'notas pesadas', Math.abs(passo), new Date().toISOString())
+    } else if (carga > 0) {
+      const ultima = lastLayer.get(userId)
+      if (ultima) {
+        popLayer.run(new Date().toISOString(), ultima.id)
+        logChange(userId, today, 'Volta da carga', `desfeita a redução mais recente (${ultima.motivo})`)
+      }
+    }
+  }
+
+  function adjustLoad(userId, today, { carga, foco = null, passo: passoFixo = null, motivo = null }) {
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
     const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
     const cfg = rules.feedback ?? {}
@@ -1242,6 +1632,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const minimo = cfg.fatorMinimo ?? 0.5
     const maximo = (cond ? cond.fatorMaximo : cfg.fatorMaximo) ?? 1
     const passo = carga * (passoFixo ?? cfg.ajusteDaPrincipal ?? 0.1)
+    registrarCamada(userId, today, carga, passo, motivo)
     let mudados = 0
     db.exec('BEGIN')
     try {
@@ -1363,6 +1754,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // semanas, nunca Realização
         semData: ativa?.goal === 'competir' && !ativa.competition,
         posProva,
+        // (DEC-C77: a semana de recuperação sem treinos, se ele escolheu descanso completo)
+        descansoCompleto: Boolean(posProva && findCurrentPreparation.get(userId)?.descanso_pos_prova),
         // Misto: A 28 + T 21 + recuperação 7, sem Realização (DEC-L18 item 4)
         misto: ativa?.goal === 'misto',
         // As importantes (prioridade A ou B), menos a prova alvo
@@ -1371,7 +1764,13 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           .map((c) => c.date),
       },
       athlete: {
+        // Microtestes e balizadora (DEC-C11, C13, C38, C47, C51)
+        ...microtestesDo(userId, today),
+        // Prioridades do atleta (DEC-C58, C72)
+        prioridades: prioridadesDe(userId),
         ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, modalidade,
+        // Estilos que o atleta quer treinar nesta preparação (DEC-C95): os que ele nada, menos os retirados
+        strokes: estilosDaPreparacao(profile, ativa),
         // Volta de 1 mês ou mais parado (DEC-L21 item 5): borboleta, costas e peito começam curtos,
         // contando do 1º treino depois da volta
         voltaDosEstilos: voltaDosEstilosDe(userId),
@@ -1528,6 +1927,29 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       especifico,
       createdAt: row.created_at,
       replanFrom: row.replan_from ?? null,
+      // (a escolha guardada: null = todos os que ele nada)
+      estilosTreino: (() => {
+        try {
+          return row.estilos_treino ? JSON.parse(row.estilos_treino) : null
+        } catch {
+          return null
+        }
+      })(),
+      // Estilos desta preparação (DEC-C95): os que ele nada, com o quanto contribuem para a prova
+      estilos: (() => {
+        const profile = profileOf(userId)
+        const nada = profile?.strokes ?? []
+        const naProva = new Set((competition?.events ?? []).map((e) => e.stroke))
+        const treina = new Set(estilosDaPreparacao(profile, row))
+        return nada.map((e) => ({
+          estilo: e, treina: treina.has(e),
+          contribui: e === 'crawl' ? 'base' : row.goal !== 'competir' || !competition ? 'ok' : naProva.has(e) || (naProva.has('medley') && e !== 'medley') ? 'prova' : 'pouco',
+        }))
+      })(),
+      // Depois da prova (DEC-C77): escolheu descanso completo na semana de recuperação?
+      descansoPosProva: row.descanso_pos_prova === null || row.descanso_pos_prova === undefined ? null : row.descanso_pos_prova === 1,
+      // Simulações da prova já marcadas nesta preparação (DEC-C32: no máximo 2)
+      simulacoes: row.goal === 'competir' ? trainingsOfPreparation.all(userId, row.id).filter((t) => parsePlan(t.plan)?.simulacao).length : 0,
       // Menos de 21 dias da preparação até a prova (DEC-L17 item 4): "Tempo curto: a preparação será reduzida."
       tempoCurto: row.goal === 'competir' && Boolean(competition) && competition.date >= today &&
         diasEntre(row.created_at.slice(0, 10), competition.date) < (rules?.periodizacao?.tempoCurtoAbaixoDeDias ?? 21),
@@ -1573,6 +1995,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const now = new Date().toISOString()
       const anterior = findProfile.get(user.id)
       const antes = anterior?.reported_400_hundredths ?? null
+      // Anamnese nova ou editada pelo atleta (DEC-C89): o nível é recalculado pelo que ele informou, sem
+      // pedir aceite (a reclassificação por evolução, DEC-C42, é a dos testes e dos treinos)
+      db.prepare('DELETE FROM level_state WHERE user_id = ?').run(user.id)
       upsertProfile.run(
         user.id,
         profile.swimmingSince,
@@ -1789,6 +2214,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     reformulateIfNeeded(userId, today = new Date().toISOString().slice(0, 10)) {
       const { profile, level } = profileResponse(userId)
       if (!profile || !level) return 0
+      // Série balizadora feita (DEC-C51) e teste incompleto (DEC-C54)
+      compararBalizadora(userId, today)
+      tentativaDoTeste(userId, today)
       // (concluiu um treino: a adaptação temporária anda um treino e segue nos próximos)
       applyActiveAdaptations(userId, today)
       // Teste fora do esperado com notas pesadas: mais 5% a cada treino pesado; nota normal encerra
@@ -1796,7 +2224,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       let peloTeste = 0
       if (alerta?.ativo) {
         const [ultima] = lastNotes.all(userId, 1)
-        if (ultima && ultima.difficulty >= pesadoDo(level.level)) peloTeste = adjustLoad(userId, today, { carga: -1, passo: rules.ritmos?.discrepancia?.passo ?? 0.05 })
+        if (ultima && ultima.difficulty >= pesadoDo(level.level)) peloTeste = adjustLoad(userId, today, { carga: -1, passo: rules.ritmos?.discrepancia?.passo ?? 0.05, motivo: 'teste mais lento com notas pesadas' })
         else setTestAlert.run(JSON.stringify({ ...alerta, ativo: false, fim: today }), userId)
       }
       const historico = readHistory(userId)
@@ -1816,7 +2244,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         const feedback = ajuste.carga < 0 ? ' e feedback pesado em 3 treinos seguidos' : ajuste.carga > 0 ? ' e feedback fácil em 3 treinos seguidos' : ''
         return buildPeriodization(userId, today, `Nado contínuo: a distância mudou um passo${feedback}`).trainings.length
       }
-      return adjustLoad(userId, today, ajuste)
+      return adjustLoad(userId, today, { ...ajuste, motivo: ajuste.carga < 0 ? 'notas pesadas em sequência' : null })
     },
 
     // PATCH /api/preparations/current { model: 'geral' | 'especifico' } -> troca o modelo
@@ -1930,7 +2358,348 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           // (sem dados para montar: fica para o próximo "Gerar treinos")
         }
       }
-      sendJson(res, 200, { preparation, resumoDoBloco: reviewResponse(unseenReview.get(user.id)) })
+      // Dia da prova alvo chegando (até 2 dias antes e no dia): o aquecimento da prova (DEC-C30, C31)
+      let aquecimento = null
+      const alvo = preparation?.goal === 'competir' && preparation.status !== 'encerrada' ? preparation.competition : null
+      if (alvo && diasEntre(today, alvo.date) >= 0 && diasEntre(today, alvo.date) <= 2) {
+        const { profile, trainingTime400, level } = profileResponse(user.id)
+        aquecimento = {
+          data: alvo.date,
+          ...aquecimentoDaProva({
+            level: level?.level, modalidade: alvo.modality, pace: trainingTime400 ? trainingTime400.hundredths / 400 : null,
+            provas: (alvo.events ?? []).filter((e) => e.distance).map((e) => ({ distancia: e.distance, estilo: e.stroke, metaCentesimos: e.goalHundredths ?? null })),
+          }),
+        }
+        if (!aquecimento.prova || !profile) aquecimento = null
+      }
+      sendJson(res, 200, { preparation, resumoDoBloco: reviewResponse(unseenReview.get(user.id)), aquecimentoDaProva: aquecimento })
+    },
+
+    // POST /api/preparations/current/simulation -> simulação da distância da prova (DEC-C32): a pedido do
+    // atleta, para se familiarizar (ritmo confortável, não é teste). No máximo 2 por preparação, na
+    // Transição ou na Realização, nunca nos 2 dias antes da prova; só para quem já nada a distância sem
+    // parar. Entra no próximo treino que serve, no lugar da série principal, sem somar metros ao treino.
+    requestSimulation(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const prep = preparationResponse(user.id, today)
+      const prova = prep?.goal === 'competir' && prep.active ? prep.competition : null
+      if (!prova?.distance) throw new HttpError(409, 'A simulação é para quem tem uma prova alvo marcada.')
+      const profile = profileOf(user.id)
+      const consegue = { ate_50: 50, '50_100': 100, '100_200': 200, '200_400': 400, '400_1000': 1000, '1000_2000': 2000, mais_2000: Infinity }[profile?.continuousDistance] ?? 0
+      if (consegue < prova.distance) {
+        throw new HttpError(409, `Para simular a prova, você precisa nadar ${prova.distance} m sem parar. Por enquanto, siga os treinos: eles vão te levando até lá.`)
+      }
+      const treinos = trainingsOfPreparation.all(user.id, prep.id).map((r) => ({ ...r, plano: parsePlan(r.plan) }))
+      const feitas = treinos.filter((t) => t.plano?.simulacao).length
+      if (feitas >= 2) throw new HttpError(409, 'Você já tem 2 simulações nesta preparação (o máximo).')
+      const alvo = db.prepare(`
+        SELECT id, date, parts, plan FROM trainings
+        WHERE user_id = ? AND preparation_id = ? AND completed_at IS NULL AND missed_at IS NULL AND date >= ? AND date <= ? AND parts IS NOT NULL
+        ORDER BY date
+      `).all(user.id, prep.id, today, maisDias(prova.date, -3))
+        .map((r) => ({ ...r, plano: parsePlan(r.plan), partes: JSON.parse(r.parts) }))
+        .find((t) => ['transicao', 'realizacao'].includes(t.plano?.fase) && !t.plano?.simulacao && !t.plano?.diaDeTeste && !t.plano?.diaDaProva &&
+          t.partes.some((p) => p.parte === 'principal'))
+      if (!alvo) throw new HttpError(409, 'Não há um treino que sirva para a simulação: ela entra na Transição ou na Realização, até 3 dias antes da prova.')
+      const principais = alvo.partes.filter((p) => p.parte === 'principal')
+      const metrosDaPrincipal = principais.reduce((t, p) => t + p.metros, 0)
+      const minutosDaPrincipal = principais.reduce((t, p) => t + p.minutos, 0)
+      const estilo = { crawl: 'CR', costas: 'CO', peito: 'PE', borboleta: 'BO', medley: 'MD' }[prova.stroke] ?? 'CR'
+      const sobra = Math.floor(Math.max(0, metrosDaPrincipal - prova.distance) / 50) * 50
+      const simulacao = {
+        parte: 'principal', titulo: `Simulação da prova · ${prova.distance} m`, nado: 'livre', material: [],
+        texto: `1 x ${prova.distance} m · ${estilo} · ritmo confortável, sem parar\nSimulação da prova: não é teste. Nade solto, sentindo a prova inteira.${sobra >= 100 ? `\nDepois, ${sobra} m solto (A1).` : ''}`,
+        metros: Math.max(prova.distance, metrosDaPrincipal),
+        minutos: Math.max(minutosDaPrincipal, Math.round((prova.distance / 100) * 1.6 + 2)),
+        intensidades: { tipo: 'simulacao', valores: ['A2'] }, simulacao: true,
+      }
+      // A principal vira a simulação (uma só); passando da metragem da principal, saem a velocidade e a perna
+      let partes = []
+      let colocada = false
+      for (const p of alvo.partes) {
+        if (p.parte === 'principal') {
+          if (!colocada) partes.push(simulacao)
+          colocada = true
+        } else partes.push(p)
+      }
+      if (prova.distance > metrosDaPrincipal) partes = partes.filter((p) => !['velocidade', 'perna'].includes(p.parte))
+      const f = legacyFields(partes)
+      updateParts.run(JSON.stringify(partes), f.warmUp, f.speed, f.mainSeries, f.release, alvo.id, user.id)
+      db.prepare('UPDATE trainings SET plan = ? WHERE id = ? AND user_id = ?').run(JSON.stringify({ ...alvo.plano, simulacao: true }), alvo.id, user.id)
+      logChange(user.id, today, 'Simulação da prova pedida pelo atleta', `simulação de ${prova.distance} m no treino de ${alvo.date.split('-').reverse().slice(0, 2).join('/')}`)
+      sendJson(res, 200, { date: alvo.date, restantes: 1 - feitas })
+    },
+
+    // GET /api/health -> o relato em aberto (com o que o app recomenda), o histórico e os tipos
+    getHealth(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const estado = healthState(user.id, today)
+      const cfg = rules?.saudeDoAtleta ?? {}
+      sendJson(res, 200, {
+        estado: estado ? { modo: estado.modo, relato: healthResponse(estado.report), restantes: estado.restantes ?? null } : null,
+        historico: healthHistory.all(user.id).map(healthResponse),
+        tipos: Object.entries(cfg.tipos ?? {}).map(([valor, t]) => ({ valor, nome: t.nome, gravidade: t.gravidade })),
+      })
+    },
+
+    // POST /api/health { tipo, local, observacao } -> relata um sintoma ou dor (DEC-C34, C64, C65, C66)
+    async reportHealth(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const body = await readJson(req)
+      const cfg = rules?.saudeDoAtleta ?? {}
+      const tipo = cfg.tipos?.[body.tipo]
+      if (!tipo) throw new HttpError(400, 'Escolha o que você está sentindo.')
+      const local = typeof body.local === 'string' ? body.local.trim().slice(0, 80) : ''
+      const observacao = typeof body.observacao === 'string' ? body.observacao.trim().slice(0, 1000) : ''
+      // Recorrente (C65): o mesmo tipo (ou o mesmo local) já relatado nos últimos dias
+      const desde = maisDias(today, -(cfg.recorrenteEmDias ?? 90))
+      const anteriores = healthHistory.all(user.id).filter((r) => r.data >= desde &&
+        (r.tipo === body.tipo || (local && r.local && r.local.toLowerCase() === local.toLowerCase())))
+      const recorrente = anteriores.length + 1 >= (cfg.recorrenteCom ?? 2)
+      // Voltou (C66): sintoma de novo logo depois de resolver um importante -> trata como importante
+      const ultimo = lastResolvedImportant.get(user.id)
+      const voltou = Boolean(ultimo && diasEntre(ultimo.resolvido_em.slice(0, 10), today) <= (cfg.voltouEmDias ?? 14))
+      const gravidade = voltou ? 'importante' : tipo.gravidade
+      // Um relato em aberto por vez: o novo substitui o anterior
+      for (const r of openHealth.all(user.id)) resolveHealth.run(new Date().toISOString(), r.id, user.id)
+      const id = Number(insertHealth.run(user.id, body.tipo, gravidade, local, observacao, Number(recorrente), Number(voltou), new Date().toISOString(), today).lastInsertRowid)
+      if (findCurrentPreparation.get(user.id) && profileOf(user.id)) {
+        try {
+          buildPeriodization(user.id, today, gravidade === 'importante' ? 'Problema de saúde: treinos só leves até você confirmar que está bem' : 'Sintoma leve: próximos treinos mais leves')
+        } catch {
+          applyActiveAdaptations(user.id, today)
+        }
+      }
+      sendJson(res, 201, { relato: healthResponse(findHealth.get(id, user.id)), estado: healthState(user.id, today)?.modo ?? null })
+    },
+
+    // POST /api/health/:id/insist -> quer treinar mesmo assim: fica registrado; o alerta não se repete e o
+    // treino continua leve até ele confirmar que está bem (a recusa não é sinal de que está apto)
+    insistHealth(req, res, { id }) {
+      const user = requireUser(req)
+      const r = findHealth.get(parseId(id), user.id)
+      if (!r) throw new HttpError(404, 'Relato não encontrado.')
+      insistHealth.run(new Date().toISOString(), r.id, user.id)
+      sendJson(res, 200, { relato: healthResponse(findHealth.get(r.id, user.id)) })
+    },
+
+    // POST /api/health/:id/resolve -> "Já estou bem": volta gradual (DEC-C66)
+    resolveHealthReport(req, res, { id }) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const r = findHealth.get(parseId(id), user.id)
+      if (!r) throw new HttpError(404, 'Relato não encontrado.')
+      resolveHealth.run(new Date().toISOString(), r.id, user.id)
+      if (findCurrentPreparation.get(user.id) && profileOf(user.id)) {
+        try {
+          buildPeriodization(user.id, today, r.gravidade === 'importante' ? 'Melhorou: volta gradual aos treinos' : 'Melhorou: treinos normais')
+        } catch {
+          // (sem dados para montar: fica para o próximo "Gerar treinos")
+        }
+      }
+      sendJson(res, 200, { relato: healthResponse(findHealth.get(r.id, user.id)), estado: healthState(user.id, today)?.modo ?? null })
+    },
+
+    // GET /api/level-suggestion -> sugestão de subnível (ou a estabilização/volta depois do aceite)
+    getLevelSuggestion(req, res) {
+      const user = requireUser(req)
+      sendJson(res, 200, { sugestao: levelSuggestion(user.id, readToday(req)) })
+    },
+
+    // POST /api/level-suggestion { acao: 'aceitar' | 'recusar' | 'evoluir' | 'manter' }
+    async answerLevelSuggestion(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const { acao } = await readJson(req)
+      const sugestao = levelSuggestion(user.id, today)
+      if (!sugestao || !['sugerir', 'perguntar'].includes(sugestao.modo)) throw new HttpError(409, 'Não há sugestão de nível agora.')
+      const estado = findLevelState.get(user.id)
+      if (acao === 'aceitar' && sugestao.modo === 'sugerir') {
+        setLevelState(user.id, {
+          anterior: estado.confirmado, confirmado: sugestao.para.id, aceito_em: new Date().toISOString(), evidencia_desde: null,
+          estabiliza_ate: maisDias(today, rules?.reclassificacao?.estabilizacaoEmDias ?? 14), recusas: 0, recusado: null, revertido_em: null,
+        })
+        try {
+          buildPeriodization(user.id, today, `Novo nível aceito: ${sugestao.para.nome}`)
+        } catch {
+          // (sem preparação: fica para o próximo "Gerar treinos")
+        }
+      } else if (acao === 'recusar' && sugestao.modo === 'sugerir') {
+        setLevelState(user.id, { recusas: (estado.recusas ?? 0) + 1, recusado: sugestao.para.id, recusado_em: today })
+      } else if (acao === 'evoluir' && sugestao.modo === 'perguntar') {
+        // Quer evoluir: a próxima sugestão já pode aparecer
+        setLevelState(user.id, { preferencia: 'evoluir', preferencia_em: today, recusas: 0, recusado: null, recusado_em: null, evidencia_desde: maisDias(today, -(rules?.reclassificacao?.acompanhamentoEmDias ?? 28)) })
+      } else if (acao === 'manter' && sugestao.modo === 'perguntar') {
+        setLevelState(user.id, { preferencia: 'manter', preferencia_em: today, recusas: 0 })
+      } else {
+        throw new HttpError(400, 'Resposta inválida.')
+      }
+      sendJson(res, 200, { sugestao: levelSuggestion(user.id, today), level: profileResponse(user.id).level })
+    },
+
+    // POST /api/trainings/:id/ajuste { direcao: 'leve' | 'forte', motivo, confirmar } -> pedido de treino mais
+    // leve ou mais forte (DEC-C60): o app pergunta o motivo, interpreta, mostra o que vai mudar e só
+    // muda com a confirmação. Recuperação prevalece sobre o desejo de mais carga (DEC-C81).
+    async requestAdjustment(req, res, { id }) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const { direcao, motivo, confirmar = false } = await readJson(req)
+      const row = findTrainingRow.get(parseId(id), user.id)
+      if (!row || row.completed_at || !row.plan) throw new HttpError(404, 'Treino não encontrado.')
+      const plano = parsePlan(row.plan)
+      if (plano.pedido) throw new HttpError(409, 'Esse treino já foi ajustado a seu pedido.')
+      const MOTIVOS = { leve: ['cansado', 'pouco_tempo', 'dor', 'outro'], forte: ['facil_demais', 'quero_desafio', 'outro'] }
+      if (!MOTIVOS[direcao]?.includes(motivo)) throw new HttpError(400, 'Conte o motivo do pedido.')
+      if (motivo === 'dor') {
+        throw new HttpError(409, 'Dor merece cuidado: conte em "Não está bem?" no Início, para o app ajustar os treinos com segurança.', {}, 'SAUDE')
+      }
+      let proposta
+      let razao = null
+      let maisLeve = false
+      if (direcao === 'leve') {
+        if (motivo === 'pouco_tempo') {
+          razao = 0.75
+          proposta = 'A série principal fica 25% menor neste treino (o resto continua igual).'
+        } else {
+          maisLeve = true
+          proposta = 'A série principal fica um degrau mais leve neste treino (A3 vira A2, A2 vira A1).'
+        }
+      } else {
+        // Mais forte: só com recuperação em dia (sem sintoma, sem readaptação, sem notas pesadas, fora da semana da prova)
+        const nivel = profileResponse(user.id).level
+        const pesadas = lastNotes.all(user.id, 3).filter((t) => t.difficulty >= pesadoDo(nivel?.level)).length
+        const impedimento = healthState(user.id, today) ? 'você relatou um sintoma ou está voltando dele'
+          : readaptationState(user.id).ativa ? 'você está em readaptação'
+          : pesadas > 0 ? 'os últimos treinos tiveram nota pesada'
+          : plano.diaDaProva || plano.fase === 'realizacao' ? 'é a semana da prova (Realização)'
+          : null
+        if (impedimento) {
+          return sendJson(res, 200, { aplicado: false, proposta: null, recusa: `Agora não dá para deixar mais forte: ${impedimento}. A recuperação vem primeiro.` })
+        }
+        razao = 1.1
+        proposta = 'A série principal fica 10% maior neste treino, no mesmo ritmo (volume e intensidade nunca sobem juntos).'
+      }
+      if (confirmar !== true) return sendJson(res, 200, { aplicado: false, proposta })
+      const athlete = atletaDe(user.id)
+      let treino = { partes: JSON.parse(row.parts), plano }
+      treino = maisLeve ? lightenTraining(rules, athlete, treino, 'degrau') : rescaleTraining(rules, athlete, treino, razao)
+      treino.plano = { ...treino.plano, pedido: { direcao, motivo, em: today } }
+      const f = legacyFields(treino.partes)
+      replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, user.id)
+      logChange(user.id, today, `Pedido do atleta: treino mais ${direcao === 'leve' ? 'leve' : 'forte'}`, proposta)
+      sendJson(res, 200, { aplicado: true, proposta })
+    },
+
+    // GET /api/athlete-profile/priorities -> prioridades (DEC-C58, C72), com a compatibilidade de cada uma
+    getPriorities(req, res) {
+      const user = requireUser(req)
+      const level = profileResponse(user.id).level
+      const prioridades = prioridadesDe(user.id)
+      sendJson(res, 200, {
+        prioridades,
+        opcoes: CAPACIDADES.map((c) => ({ valor: c, ...compatibilidade(c, level) })),
+        atualizadoEm: db.prepare('SELECT prioridades_em FROM athlete_profiles WHERE user_id = ?').get(user.id)?.prioridades_em ?? null,
+      })
+    },
+
+    // PUT /api/athlete-profile/priorities { prioridades: [...] } -> muda a qualquer momento; só os treinos
+    // futuros, sem reiniciar o A-T-R e sem tirar estímulo importante (DEC-C72)
+    async savePriorities(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const { prioridades } = await readJson(req)
+      if (!Array.isArray(prioridades) || prioridades.some((p) => !CAPACIDADES.includes(p))) throw new HttpError(400, 'Escolha as prioridades da lista.')
+      if (!findProfile.get(user.id)) throw new HttpError(409, 'Responda a anamnese antes.')
+      db.prepare('UPDATE athlete_profiles SET prioridades = ?, prioridades_em = ? WHERE user_id = ?').run(JSON.stringify([...new Set(prioridades)]), today, user.id)
+      if (findCurrentPreparation.get(user.id)) {
+        try {
+          buildPeriodization(user.id, today, 'Prioridades do atleta alteradas')
+        } catch {
+          // (sem dados para montar: fica para o próximo "Gerar treinos")
+        }
+      }
+      const level = profileResponse(user.id).level
+      sendJson(res, 200, { prioridades: prioridadesDe(user.id), opcoes: CAPACIDADES.map((c) => ({ valor: c, ...compatibilidade(c, level) })) })
+    },
+
+    // PATCH /api/preparations/current/styles { estilos: [...] } -> estilos que quer treinar nesta preparação
+    // (DEC-C95): o crawl fica sempre; o histórico fica e só os treinos futuros mudam
+    async saveStyles(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const { estilos } = await readJson(req)
+      const atual = findCurrentPreparation.get(user.id)
+      const profile = profileOf(user.id)
+      if (!atual || !profile) throw new HttpError(409, 'Não há preparação em andamento.')
+      if (!Array.isArray(estilos) || estilos.some((e) => !(profile.strokes ?? []).includes(e))) throw new HttpError(400, 'Escolha entre os estilos que você nada.')
+      db.prepare('UPDATE preparations SET estilos_treino = ? WHERE id = ?').run(JSON.stringify([...new Set(['crawl', ...estilos])]), atual.id)
+      try {
+        buildPeriodization(user.id, today, 'Estilos da preparação alterados')
+      } catch {
+        // (sem dados para montar: fica para o próximo "Gerar treinos")
+      }
+      sendJson(res, 200, { preparation: preparationResponse(user.id, today) })
+    },
+
+    // GET /api/plan-review -> sugestão de revisão em aberto (ou o resumo da última aceita, por 7 dias) e as
+    // reduções ativas (DEC-C85)
+    getPlanReview(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      detectarRevisao(user.id, today)
+      const pendente = pendingPlanReview.get(user.id)
+      const aceita = pendente ? null : lastAnsweredPlanReview.get(user.id, `${maisDias(today, -7)}T00:00:00`)
+      const r = pendente ?? aceita
+      sendJson(res, 200, {
+        revisao: r && { id: r.id, status: r.status, motivo: r.motivo, indicadores: JSON.parse(r.indicadores), resumo: r.resumo ? JSON.parse(r.resumo) : null },
+        reducoes: activeLayers.all(user.id),
+      })
+    },
+
+    // POST /api/plan-review/:id { aceitar: boolean } -> revisão aceita: carga um passo abaixo nos treinos futuros
+    // (sem reiniciar o A-T-R, DEC-C69), com o resumo do que mudou; recusada: fica como está (DEC-C68)
+    async answerPlanReview(req, res, { id }) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const { aceitar } = await readJson(req)
+      if (typeof aceitar !== 'boolean') throw new HttpError(400, 'Responda se aceita a revisão.')
+      const r = findPlanReview.get(parseId(id), user.id)
+      if (!r || r.status !== 'pendente') throw new HttpError(404, 'Revisão não encontrada.')
+      if (!aceitar) {
+        answerPlanReview.run('recusada', null, new Date().toISOString(), r.id, user.id)
+        return sendJson(res, 200, { status: 'recusada' })
+      }
+      const mudados = countUpcomingGenerated.get(user.id, today).total > 0 ? adjustLoad(user.id, today, { carga: -1, motivo: `revisão: ${r.motivo.toLowerCase()}` }) : 0
+      const resumo = {
+        oQueMudou: mudados ? `A série principal dos próximos ${mudados} treinos ficou cerca de 10% menor.` : 'Os próximos treinos serão montados um passo mais leves.',
+        porQue: r.motivo,
+        efeito: 'Recuperar melhor e voltar a evoluir; a carga volta aos poucos, conforme as suas notas. A fase da preparação continua a mesma.',
+      }
+      answerPlanReview.run('aceita', JSON.stringify(resumo), new Date().toISOString(), r.id, user.id)
+      logChange(user.id, today, `Revisão aceita: ${r.motivo}`, resumo.oQueMudou)
+      sendJson(res, 200, { status: 'aceita', resumo })
+    },
+
+    // POST /api/preparations/current/pos-prova { descanso: boolean } -> semana de recuperação depois da prova
+    // alvo: treinos leves (recomendado) ou descanso completo (sem perder nível) (DEC-C77)
+    async choosePostRaceRest(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const { descanso } = await readJson(req)
+      if (typeof descanso !== 'boolean') throw new HttpError(400, 'Escolha treinos leves ou descanso completo.')
+      const atual = findCurrentPreparation.get(user.id)
+      const prep = preparationResponse(user.id, today)
+      if (!atual || prep?.status !== 'encerrada' || prep.goal !== 'competir') throw new HttpError(409, 'A escolha é para a semana depois da prova alvo.')
+      db.prepare('UPDATE preparations SET descanso_pos_prova = ? WHERE id = ?').run(Number(descanso), atual.id)
+      try {
+        buildPeriodization(user.id, today, descanso ? 'Depois da prova: descanso completo na semana de recuperação' : 'Depois da prova: semana de recuperação com treinos leves')
+      } catch {
+        // (sem dados para montar: fica para o próximo "Gerar treinos")
+      }
+      sendJson(res, 200, { preparation: preparationResponse(user.id, today) })
     },
 
     // POST /api/block-reviews/:id/seen -> o atleta fechou o resumo do bloco
@@ -1960,6 +2729,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
       const now = new Date().toISOString()
       let competitionId = null
+      let aviso = null
 
       db.exec('BEGIN')
       try {
@@ -2023,6 +2793,13 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           const withTest = typeof body.withTest === 'boolean' ? Number(body.withTest) : atual.with_test
           continuePreparation.run(goal, competitionId, model, withTest, mix, atual.id, user.id)
           if (atual.competition_id !== competitionId) {
+            // Prova muito diferente com pouco tempo (DEC-C74): explica os limites, sem prometer
+            const antiga = atual.competition_id ? findCompetition.get(atual.competition_id, user.id) : null
+            const nova = competitionId ? findCompetition.get(competitionId, user.id) : null
+            if (antiga?.distance && nova?.distance && Math.max(antiga.distance, nova.distance) / Math.min(antiga.distance, nova.distance) >= 4 &&
+              diasEntre(readToday(req), nova.date) < 42) {
+              aviso = `Mudança grande (${antiga.distance} m → ${nova.distance} m) com pouco tempo até a prova: a preparação se adapta ao que dá, mas não dá para garantir o mesmo resultado de uma preparação completa.`
+            }
             // Prova adiada ou antecipada (DEC-C02, C03): o que já foi feito fica; o resto é remontado de
             // hoje até a nova data, contando a Acumulação já feita
             setReplanFrom.run(readToday(req), atual.id)
@@ -2042,7 +2819,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         throw err
       }
 
-      sendJson(res, 201, { preparation: preparationResponse(user.id, readToday(req)) })
+      sendJson(res, 201, { preparation: preparationResponse(user.id, readToday(req)), aviso })
     },
   }
 }

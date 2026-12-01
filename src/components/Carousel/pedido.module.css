@@ -1,0 +1,30 @@
+.pedido {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #7fd1ff;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pedido summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.pedido[open] summary {
+    margin-bottom: 12px;
+}
+
+.botao {
+    align-self: flex-start;
+    margin-top: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #1d6fb8;
+    background: #1d6fb8;
+    color: #ffffff;
+    font-weight: 700;
+    cursor: pointer;
+}

@@ -14,6 +14,8 @@ function ritmoDoTreino(partes) {
     let segundos = 0
     for (const p of partes ?? []) {
         if (p.parte === 'hidratacao' || !(p.metros > 0) || !(p.minutos > 0)) continue
+        // Com material (pé de pato, palmar, pull buoy...): fora da evolução geral (DEC-C46)
+        if ((p.material ?? []).length || /c\/(PÉ|PALM)|BOIA|PARAQ|ELÁST/.test(p.texto ?? '')) continue
         metros += p.metros
         segundos += p.minutos * 60
     }
@@ -22,7 +24,7 @@ function ritmoDoTreino(partes) {
 
 // treinos: [{ date, concluido, falta, nota, esforcoEsperado, partes }] do bloco (até a data de fim)
 // testes: [{ distance, stroke, hundredths, date }] do atleta (todos)
-export function avaliarBloco({ regras, nivel, inicio, fim, treinos, testes = [] }) {
+export function avaliarBloco({ regras, nivel, subnivel = null, inicio, fim, treinos, testes = [] }) {
     const cfg = regras.avaliacaoDoBloco ?? {}
     const pesadoAPartirDe = regras.feedback?.pesadoAPartirDe?.[nivel] ?? regras.feedback?.pesadoAPartirDe?.padrao ?? 8
     const marcados = treinos.filter((t) => t.date >= inicio && t.date <= fim)
@@ -64,10 +66,14 @@ export function avaliarBloco({ regras, nivel, inicio, fim, treinos, testes = [] 
     else if (testeMelhorou || ritmoMelhorou) situacao = 'evoluiu'
     else situacao = 'manteve'
     // (teste mais lento com notas normais: só fica registrado, como na DEC-L32 item 4)
-    const ajuste = cfg.ajuste?.[situacao] ?? 0
+    // Regressão consistente (DEC-C48): no Intermediário 3 e no avançado, o app investiga as causas antes
+    // de reduzir (fadiga, recuperação, rotina, carga): sugere a revisão e o atleta decide
+    const investigar = situacao === 'sobrecarga' && (nivel === 'avancado' || subnivel === 'intermediario3')
+    const ajuste = investigar ? 0 : cfg.ajuste?.[situacao] ?? 0
     return {
         situacao,
         ajuste,
+        investigar,
         motivos,
         indicadores: {
             marcados: marcados.length,

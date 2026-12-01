@@ -379,6 +379,84 @@ export function openDatabase(path) {
     )
   `)
 
+  // Saúde do atleta (DEC-C34, C64 a C66): sintomas e dores relatados. 'gravidade' leve (adapta) ou
+  // importante (recomenda não treinar e procurar avaliação); 'insistiu_em' quando ele quis treinar mesmo
+  // assim (fica registrado, o alerta não se repete); 'resolvido_em' quando ele confirmou que está bem.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS health_reports (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tipo         TEXT    NOT NULL,
+      gravidade    TEXT    NOT NULL CHECK (gravidade IN ('leve', 'importante')),
+      local        TEXT    NOT NULL DEFAULT '',
+      observacao   TEXT    NOT NULL DEFAULT '',
+      recorrente   INTEGER NOT NULL DEFAULT 0,
+      voltou       INTEGER NOT NULL DEFAULT 0,
+      created_at   TEXT    NOT NULL,
+      data         TEXT    NOT NULL,
+      insistiu_em  TEXT,
+      resolvido_em TEXT
+    )
+  `)
+
+  // Reclassificação de nível (DEC-C42 a C45, C56, C57): o subnível confirmado (teto do calculado), desde
+  // quando há evidência de subir, recusas, preferência (evoluir/manter) e a estabilização depois do aceite
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS level_state (
+      user_id          INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      confirmado       TEXT,
+      evidencia_desde  TEXT,
+      recusas          INTEGER NOT NULL DEFAULT 0,
+      recusado         TEXT,
+      recusado_em      TEXT,
+      preferencia      TEXT,
+      preferencia_em   TEXT,
+      anterior         TEXT,
+      aceito_em        TEXT,
+      estabiliza_ate   TEXT,
+      revertido_em     TEXT,
+      updated_at       TEXT NOT NULL
+    )
+  `)
+
+  // Prioridades do atleta (DEC-C58, C72): o que ele quer priorizar (fôlego, velocidade, técnica, força),
+  // guardado separado da dificuldade. Estilos desta preparação (DEC-C95), na preparação.
+  const profileColsC = db.prepare('PRAGMA table_info(athlete_profiles)').all().map((c) => c.name)
+  if (!profileColsC.includes('prioridades')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN prioridades TEXT')
+  if (!profileColsC.includes('prioridades_em')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN prioridades_em TEXT')
+  const prepColsC = db.prepare('PRAGMA table_info(preparations)').all().map((c) => c.name)
+  if (!prepColsC.includes('estilos_treino')) db.exec('ALTER TABLE preparations ADD COLUMN estilos_treino TEXT')
+  // Depois da prova alvo (DEC-C77): descanso completo na semana de recuperação (1) ou treinos leves (padrão)
+  if (!prepColsC.includes('descanso_pos_prova')) db.exec('ALTER TABLE preparations ADD COLUMN descanso_pos_prova INTEGER')
+
+  // Revisão da programação (DEC-C62, C67, C68, C75): sugerida pelo app com os motivos; o atleta aceita ou
+  // recusa (só volta a sugerir com evidência nova: outra 'chave')
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS plan_reviews (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      chave       TEXT    NOT NULL,
+      motivo      TEXT    NOT NULL,
+      indicadores TEXT    NOT NULL DEFAULT '[]',
+      status      TEXT    NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aceita', 'recusada')),
+      resumo      TEXT,
+      created_at  TEXT    NOT NULL,
+      resposta_em TEXT,
+      UNIQUE (user_id, chave)
+    )
+  `)
+  // Reduções de carga empilhadas (DEC-C85): cada redução é uma camada; a recuperação desfaz a última primeiro
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS load_layers (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      motivo     TEXT    NOT NULL,
+      passo      REAL    NOT NULL,
+      created_at TEXT    NOT NULL,
+      removed_at TEXT
+    )
+  `)
+
   // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
   db.exec(`
     CREATE TABLE IF NOT EXISTS rate_limits (

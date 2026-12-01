@@ -96,3 +96,27 @@
     text-decoration: underline;
     cursor: pointer;
 }
+
+.balizadora {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.balizadoraTitulo {
+    font-weight: 600;
+}
+
+.balizadoraCampos {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.balizadoraCampos input {
+    width: 72px;
+    font: inherit;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #7fd1ff;
+}

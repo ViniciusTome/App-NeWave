@@ -189,13 +189,13 @@ export const GenerateTrainings = ({ onClose }) => {
         setSaving(true)
         setSaveError('')
         try {
-            const { preparation } = await api(`/preparations?today=${today}`, {
+            const { preparation, aviso } = await api(`/preparations?today=${today}`, {
                 method: 'POST',
                 body: targetPayload(),
             })
             // Monta todos os treinos da periodização (até a prova alvo; sem prova, 8 semanas)
             const generated = await api(`/trainings/generate?today=${today}`, { method: 'POST' })
-            setSaved({ ...preparation, trainings: generated.trainings, replaced: generated.replaced })
+            setSaved({ ...preparation, aviso, trainings: generated.trainings, replaced: generated.replaced })
             setPhase('pronto')
             notifyAthleteChanged()
             notifyTrainingsChanged() // o carrossel recarrega
@@ -476,6 +476,7 @@ export const GenerateTrainings = ({ onClose }) => {
             <p className={styles.doneTitle}>
                 {saved.trainings.length === 1 ? '1 treino gerado!' : `${saved.trainings.length} treinos gerados!`}
             </p>
+            {saved.aviso && <p className={styles.notice} role='status'>{saved.aviso}</p>}
             <p>
                 {saved.competition
                     ? <>Prova alvo: <strong>{competitionLabel(saved.competition)}</strong> ({daysUntilText(daysUntil(saved.competition.date, today))}).</>

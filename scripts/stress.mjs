@@ -10,7 +10,7 @@ import { computeLevel } from '../server/athlete.js'
 import { feedbackAdjustment, generateTrainings, planStages, prepareAthlete, refreshTimes, testSeriesDistance, trainingDates } from '../server/generator.js'
 import { loadLibrary } from '../server/series/index.js'
 import { loadRules } from '../server/series/regras.js'
-import { chanceNaFase, loadTecnica } from '../server/tecnica/index.js'
+import { chanceNaFase, loadTecnica, pesoDoNivel } from '../server/tecnica/index.js'
 import { loadSaude } from '../server/saude/index.js'
 import { DISTANCIAS_NA_PISCINA, limiteDaProva, volumeMaximoEmRP, loadEspecifico, podeUsarEspecifico, ritmoDeProva, tempoText } from '../server/especifico/index.js'
 
@@ -122,7 +122,9 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
     const minutosDoTreino = Math.min(a.sessionMinutes, rules.niveis[a.level].maxMinutosDeTreino ?? Infinity)
 
     // Datas: todos os dias de treino até o fim, só nos dias da anamnese
-    const esperadas = trainingDates(HOJE, a.trainingDays, daysBetween(HOJE, periodizacao.fim) + 1)
+    // (com prova alvo, o dia da prova não tem treino: o app mostra o aquecimento da prova, DEC-C30)
+    const comProvaAlvo = !periodizacao.semProva && !periodizacao.semData && !periodizacao.posProva && !periodizacao.misto
+    const esperadas = trainingDates(HOJE, a.trainingDays, daysBetween(HOJE, periodizacao.fim) + 1).filter((d) => !comProvaAlvo || d !== periodizacao.fim)
     confere('Gera todos os treinos da periodização (até a prova / 8 semanas)', treinos.length === esperadas.length,
         () => `${quem}: ${treinos.length} de ${esperadas.length}`)
     confere('Gera rápido (menos de 1,5 s por atleta)', ms < 1500, () => `${quem}: ${Math.round(ms)} ms`)
@@ -133,6 +135,14 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
     const ritmo = (a.time400?.hundredths ?? { iniciante: 54000, intermediario: 42000, avancado: 33000 }[a.level]) / 400
     const precisa = !periodizacao.semProva && a.level === 'iniciante' && Boolean(testSeriesDistance(rules, prepareAthlete(rules, a), [], ritmo))
     for (const t of treinos.filter((x) => !x.plano.diaDeTeste)) {
+        // Semana da prova (DEC-C25, C26): véspera e ativação não têm nado contínuo nem série normal
+        if (t.plano.diaDaProva) {
+            confere('Semana da prova: véspera e ativação só 1 e 2 dias antes da prova', daysBetween(t.date, periodizacao.fim) === (t.plano.diaDaProva === 'vespera' ? 1 : 2), () => `${quem}: ${t.date}`)
+            if (t.plano.diaDaProva === 'vespera') {
+                confere('Véspera: só soltura (sem velocidade e sem principal)', !t.partes.some((p) => ['velocidade', 'principal'].includes(p.parte)), () => `${quem}: ${t.partes.map((p) => p.parte)}`)
+            }
+            continue
+        }
         const i = t.partes.findIndex((p) => p.parte === 'continuo')
         // Peito com pé de pato (nadando): o card diz para fazer a pernada de borboleta ou de crawl;
         // e o pé de pato de peito não existe mais
@@ -181,7 +191,8 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
         }
         for (const r of t.plano.tecnica) {
             const item = tecnicaPorId.get(r.id)
-            confere('Técnica do nível do atleta (um nível só: só para ele; mais de um ou nenhum: todos)', (item.soPara ? item.soPara.includes(a.level) : !item.niveis || item.niveis.length > 1 || item.niveis[0] === a.level),
+            // DEC-C101: o nível do atleta e os anteriores (hierarquia); nunca de um nível acima
+            confere('Técnica do nível do atleta ou de um anterior (DEC-C101)', pesoDoNivel(item, a.level) > 0,
                 () => `${quem}: ${item.id}`)
             confere('Técnica só com o material que o atleta tem', (item.material ?? []).every((m) => a.equipment.includes(m)), () => `${quem}: ${item.id}`)
             confere('Técnica num estilo que o atleta nada', r.estilo === 'medley' ? ['crawl', 'costas', 'peito', 'borboleta'].every((e) => a.strokes.includes(e)) : a.strokes.includes(r.estilo),
@@ -267,7 +278,7 @@ function confereAtleta({ nome, athlete, periodizacao, inicioDosTreinos }) {
         // Tempo do treino
         confere('Treino cabe na aula (até 20% a mais; iniciante até 50 min)', t.minutos <= minutosDoTreino * 1.2 + 1,
             () => `${quem} ${t.date}: ${t.minutos} min para ${minutosDoTreino} ${t.partes.map((p) => `${p.parte}:${p.minutos}`).join(" ")}`)
-        confere('Treino tem aquecimento e série principal (ou teste)', ordem.includes('aquecimento') && (principais.length > 0 || ehTeste),
+        confere('Treino tem aquecimento e série principal (ou teste)', ordem.includes('aquecimento') && (principais.length > 0 || ehTeste || t.plano.diaDaProva === 'vespera'),
             () => `${quem} ${t.date}: ${ordem.join(', ')}`)
 
         // Velocidade: com o estilo escrito e nunca 1/1
@@ -485,7 +496,8 @@ function confereEspecifico(i) {
     }
     for (const t of treinos) {
         const esp = t.partes.filter((p) => p.especifico)
-        const vale = ['transicao', 'realizacao'].includes(t.plano.fase) && !t.plano.diaDeTeste && !t.plano.condicionamento
+        // (a véspera e a ativação da semana da prova têm a montagem própria: DEC-C25, C26)
+        const vale = ['transicao', 'realizacao'].includes(t.plano.fase) && !t.plano.diaDeTeste && !t.plano.condicionamento && !t.plano.diaDaProva
         confere('Específico: série da prova só na Transição e na Realização (Acumulação igual ao Geral)', vale || esp.length === 0, () => `${quem}: ${t.date} ${t.plano.fase}`)
         if (!vale || !t.partes.some((p) => p.parte === 'principal')) continue
         confere('Específico: uma série principal, a da prova', esp.length === 1 && t.partes.filter((p) => p.parte === 'principal').length === 1, () => `${quem}: ${t.date}`)

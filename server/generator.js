@@ -16,6 +16,8 @@ import {
     drawIntensities, hardestIntensity, recoveryWaived, borboletaLongaComPe, borboletaLongaPode, temProvaDeBorboleta,
 } from './series/regras.js'
 import { aplicarEspecifico, loadEspecifico, textoDaSerie } from './especifico/index.js'
+import { diaDaSemanaDaProva, treinoDaVespera, treinoDeAtivacao } from './semanaDaProva.js'
+import { aplicarAjusteDoPe, aplicarMicroteste, serieBalizadora } from './microtestes.js'
 import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
 
@@ -2165,7 +2167,9 @@ export function feedbackAdjustment(rules, athlete, historico = [], fatorDoProxim
     const ultimoPlano = [...historico].reverse().find((t) => cargaDe(t.plan))?.plan
     let fator = cargaDe(ultimoPlano) ?? (cond ? cond.fatorInicial : 1)
     if (!cfg) return { carga: 0, foco: null, fatorPrincipal: fator }
-    const n = cfg.treinosEmSequencia ?? 3
+    // Velocidade de reação pela frequência (DEC-C40): 1-2x e 3x por semana, 3 treinos (1 a 2 semanas);
+    // 4x ou mais, já com 2 treinos (nos próximos treinos)
+    const n = (athlete.trainingDays?.length ?? 0) >= 4 ? cfg.treinosEmSequenciaCom4xOuMais ?? cfg.treinosEmSequencia ?? 3 : cfg.treinosEmSequencia ?? 3
     // Os 3 últimos treinos COM nota (os sem nota ficam de fora, não travam: DEC-L29), dos
     // últimos 21 dias; com menos de 3, a carga não muda
     const desde = today ? addDays(today, -(rules.faltas?.perguntarDosUltimosDias ?? 21)) : null
@@ -2593,6 +2597,7 @@ export function generateTrainings({
     // Teste de 400 m de quem não tem tempo: o primeiro treino depois de 1 mês de treino
     const testeAPartirDe = addDays(inicioDosTreinos, rules.diaDoTeste?.semTemposAposDias ?? 30)
     let testeMarcado = false
+    let ultimaBalizadora = athlete.ultimaBalizadora ?? null // série balizadora (DEC-C51): a última feita ou montada
     let ultimaUmaPrincipal = null // treino com uma principal só (aulas de duas principais, na Acumulação)
     // Periodização: todos os treinos até o fim, com a fase de cada um
     const faseDe = periodizacao ? periodPhases(rules, periodizacao.inicio, periodizacao.fim, athlete.level, athlete.trainingDays?.length ?? null, Boolean(periodizacao.semProva),
@@ -2610,9 +2615,14 @@ export function generateTrainings({
     let anterior = null // { date, intensidade }
     let antesDoAnterior = null // a intensidade do treino antes do anterior (nunca 3 A3 seguidos)
     const semanasComA3Seguido = new Set()
+    const a3NaSemana = new Map() // A3 por semana (triatlo: no máximo 3, DEC-C86)
     let a3SeguidoPermitido = null
 
-    const datas = trainingDates(today, athlete.trainingDays, totalDeDias)
+    // (no dia da prova alvo o app não monta treino: mostra o aquecimento da prova, DEC-C30)
+    // (depois da prova com descanso completo escolhido: a semana de recuperação fica sem treinos, DEC-C77)
+    const diasDeDescanso = periodizacao?.posProva && periodizacao.descansoCompleto ? rules.periodizacao?.posProva?.diasDeRecuperacao ?? 7 : -1
+    const datas = trainingDates(today, athlete.trainingDays, totalDeDias).filter((d) => diaDaSemanaDaProva(periodizacao, d, daysBetween) !== 'prova' &&
+        !(diasDeDescanso >= 0 && daysBetween(periodizacao.posProva, d) <= diasDeDescanso))
     // Foco de estilo de cada treino (pelo número do treino: continua igual ao gerar de novo)
     const focoDe = styleFocusSchedule(rules, athlete, (periodizacao?.numeroInicial ?? 1) - 1 + datas.length)
     // Específico: as outras provas (da competição alvo e as importantes) também têm séries nas
@@ -2697,6 +2707,8 @@ export function generateTrainings({
         const proibidas = []
         // Acumulação: só A1/A2
         if (efeitos.semA3) proibidas.push('A3')
+        // Triatleta (não Elite): no máximo 3 A3 por semana, pela carga da bike e da corrida (DEC-C86)
+        if (athlete.modalidade === 'triatlo' && athlete.subnivel !== 'elite' && (a3NaSemana.get(semanaDe(date)) ?? 0) >= (rules.recuperacao?.maximoDeA3NoTriatlo ?? 3)) proibidas.push('A3')
         // Pesado demais nos últimos treinos: os 2 primeiros sem A3
         if (ajuste.carga < 0 && i < 2) proibidas.push('A3')
         // A3 seguido (regra do treinador): 2 treinos seguidos com A3 só na mesma semana, uma
@@ -2755,7 +2767,8 @@ export function generateTrainings({
             (cfgUma.fases ?? []).includes(fase) &&
             partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => p === 'principal').length >= 2 &&
             (!ultimaUmaPrincipal || daysBetween(ultimaUmaPrincipal, date) >=
-                intervaloDaPrincipalUnica(cfgUma, athlete.trainingDays?.length ?? 0)))
+                // (prioridade "fôlego" do atleta, DEC-C58: a principal longa vem com o dobro da frequência)
+                intervaloDaPrincipalUnica(cfgUma, athlete.trainingDays?.length ?? 0) / ((athlete.prioridades ?? []).includes('folego') ? 2 : 1)))
         if (umaPrincipal) ultimaUmaPrincipal = date
         const doGeral = testeSemTempo || testeNaTransicao
             ? buildTestTraining({ rules, library, athlete: doDia, pace, random, recentes })
@@ -2767,7 +2780,7 @@ export function generateTrainings({
             })
         // Específico da prova: na Transição e na Realização, a série principal é a da prova
         // (estilo e ritmo da prova) e o treino inteiro fica dentro do limite (15x ou 10x a prova)
-        const partes = especifico && !semMeta ? aplicarEspecifico({
+        let partes = especifico && !semMeta ? aplicarEspecifico({
             esp: especifico, partes: doGeral, athlete: provaDoDia ? { ...doDia, prova: provaDoDia } : doDia, pace, random, recentes,
             saida: saidaDoEspecifico(rules, doDia), tecnica, estado: estadoEspecifico, segundosPorTroca: tempoMorto(rules),
             // A1/A2/A3 do Específico pela regra do Geral (DEC-L15 L15.10 item 2): a tabela de tempos (ou o
@@ -2789,6 +2802,50 @@ export function generateTrainings({
             partes.filter((p) => p.parte === 'principal').forEach((p) => {
                 p.titulo = p.especifico ? `Série principal da prova · ${qual}` : `Série principal · ${qual}`
             })
+        }
+        // Velocidade complementar (DEC-C109): provas de 50 e 100 m na Realização do Específico, a principal em
+        // RP já trabalha a velocidade: sem o bloco automático de velocidade
+        if (especifico && !semMeta && fase === 'realizacao' && (doDia.prova?.distancia ?? 0) > 0 && doDia.prova.distancia <= 100 &&
+            partes.some((p) => p.especifico)) {
+            partes = partes.filter((p) => p.parte !== 'velocidade')
+        }
+        // Semana da prova (DEC-C25, C26): véspera só soltura; 2 dias antes, ativação curta em ritmo de prova
+        const diaEspecial = deSaude ? null : diaDaSemanaDaProva(periodizacao, date, daysBetween)
+        const provaAlvo = doDia.prova ?? doDia.provas?.[0] ?? null
+        const comDiaEspecial = diaEspecial === 'vespera' || (diaEspecial === 'ativacao' && Boolean(provaAlvo?.distancia))
+        if (diaEspecial === 'vespera') {
+            partes = treinoDaVespera({ athlete: doDia, pace, metrosNormais: partes.reduce((t, p) => t + p.metros, 0) })
+        } else if (diaEspecial === 'ativacao' && provaAlvo?.distancia) {
+            partes = treinoDeAtivacao({ athlete: doDia, prova: provaAlvo, pace, minutosDaAula: doDia.sessionMinutes, ritmoSemTempo: (v) => rhythmLabel(rules, doDia, v) })
+        }
+        // Microtestes (DEC-C11, C38, C49), saída com pé de pato calibrada (C13) e série balizadora (C51)
+        const cfgMt = rules.microtestes
+        let microteste = null
+        let balizadora = false
+        if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && doDia.tabela &&
+            ['acumulacao', 'transicao'].includes(fase) && !efeitos.soRitmoLeve) {
+            if (athlete.ajusteDoPe) partes = aplicarAjusteDoPe(partes, athlete.ajusteDoPe)
+            const intervaloBal = athlete.level === 'iniciante' ? cfgMt.balizadora?.diasIniciante ?? 21 : cfgMt.balizadora?.dias ?? 28
+            const principal = partes.findIndex((p) => p.parte === 'principal' && !p.especifico)
+            if (cfgMt.balizadora && athlete.objetivo === 'competir' && periodizacao && !periodizacao.semProva && principal >= 0 &&
+                (!ultimaBalizadora || daysBetween(ultimaBalizadora, date) >= intervaloBal) && daysBetween(inicioDosTreinos, date) >= 7) {
+                const a2 = repSeconds(rules, doDia.tabela, 100, 'A2')
+                const saida = Math.max(60, Math.ceil(((a2 ?? (pace * 0.95)) + 20) / 5) * 5)
+                partes = partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos }) : p))
+                balizadora = true
+                ultimaBalizadora = date
+            } else if (athlete.preferenciaDeNivel !== 'manter') {
+                const cada = athlete.estagnado ? cfgMt.cadaTreinosEstagnado ?? 2 : cfgMt.cadaTreinos ?? 4
+                if (numero % cada === 0) {
+                    const comPe = athlete.level !== 'avancado' && (athlete.equipment ?? []).includes('pe_de_pato') && Math.floor(numero / cada) % 2 === 1
+                    let r = comPe ? aplicarMicroteste(partes, 'pe', cfgMt.segundos ?? 5) : { microteste: null }
+                    if (!r.microteste) r = aplicarMicroteste(partes, 'saida', cfgMt.segundos ?? 5)
+                    if (r.microteste) {
+                        partes = r.partes
+                        microteste = r.microteste
+                    }
+                }
+            }
         }
         // A montagem de cada parte vai para o plano interno (o atleta não recebe)
         const montagem = partes.map((p) => p._montagem ?? null)
@@ -2812,6 +2869,7 @@ export function generateTrainings({
         if (diaDeTeste) intensidades.push('A3') // o teste é forte
         antesDoAnterior = anterior?.intensidade ?? null
         anterior = { date, intensidade: intensidades.includes('A3') ? 'A3' : intensidades.includes('A2') ? 'A2' : 'A1' }
+        if (anterior.intensidade === 'A3') a3NaSemana.set(semanaDe(date), (a3NaSemana.get(semanaDe(date)) ?? 0) + 1)
         if (a3SeguidoPermitido && anterior.intensidade === 'A3') semanasComA3Seguido.add(a3SeguidoPermitido)
         const principais = partes.filter((p) => p.parte === 'principal')
         return {
@@ -2855,6 +2913,9 @@ export function generateTrainings({
                 ...(temBorboletaLonga(rules, montagem) && { borboletaLonga: borboletaLongaComPe(rules, doDia) ? 'comPe' : 'livre' }),
                 // Uma principal só, longa (a cada 2 semanas na Acumulação)
                 ...(umaPrincipal && { umaPrincipal: true }),
+                ...(comDiaEspecial && { diaDaProva: diaEspecial }),
+                ...(microteste && { microteste }),
+                ...(balizadora && { balizadora: { serie: '4x100-A2' } }),
                 montagem,
                 tecnica: tecnicaDoTreino,
                 ...(partes.some((p) => p.parte === 'continuo') && { serieDeTeste: doDia.serieDeTeste }),

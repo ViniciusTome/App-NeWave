@@ -216,7 +216,7 @@ test('o tempo nos 400 m vem do último teste; sem teste, do tempo informado', as
   await api('/api/tests', {
     method: 'POST',
     cookie,
-    body: { distance: 400, timeHundredths: 33245, date: daysFromToday(-3) },
+    body: { distance: 400, timeHundredths: 33245, date: daysFromToday(-3), confirmar: true },
   })
   const res = await api('/api/athlete-profile', { cookie })
   assert.equal(res.body.time400.source, 'teste')
@@ -225,7 +225,7 @@ test('o tempo nos 400 m vem do último teste; sem teste, do tempo informado', as
   assert.deepEqual(res.body.tempos['100'].A1, [83.1125, 83.1125])
 
   // Piscina (DEC-L04 item 9): teste em piscina de 50 m e treino em 25 m -> o ritmo de treino desconta 2,5%
-  await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 34000, date: daysFromToday(-1), poolLength: 50 } })
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 34000, date: daysFromToday(-1), poolLength: 50, confirmar: true } })
   const p50 = (await api('/api/athlete-profile', { cookie })).body
   assert.equal(p50.time400.hundredths, 34000) // o tempo do teste, como foi feito
   assert.equal(p50.trainingTime400.hundredths, 33150) // 34000 × 0,975
@@ -273,7 +273,8 @@ test('cálculo do nível: subníveis pelos pontos, tabela de tempos, requisitos,
   assert.equal(sub({ ...base, continuousDistance: 'ate_50' }, null, { provaAlvo: 50 }), 'iniciante2')
   assert.equal(sub(base, null, { provaAlvo: 50 }), 'intermediario3')
   // Parado há mais de 6 meses: um subnível abaixo (do Elite, Avançado 1), em readaptação; piso no Iniciante 1
-  assert.deepEqual(computeLevel({ ...base, recentBreak: 'mais_6m' }, t400(4)), {
+  const { pontos: _p, pontosMaximos: _m, semTeto: _s, subnivelAntesDaParada: _a, ...comParada6m } = computeLevel({ ...base, recentBreak: 'mais_6m' }, t400(4))
+  assert.deepEqual(comParada6m, {
     level: 'avancado', subnivel: 'avancado1', returning: true, recemIntermediario: false, nivelAntesDaParada: 'avancado',
   })
   assert.equal(sub({ ...base, recentBreak: 'mais_6m', continuousDistance: 'ate_50' }, t400(4)), 'iniciante1')
@@ -633,7 +634,7 @@ test('registrar o teste de 400 m coloca os tempos (cd) nos treinos já montados,
   assert.ok(antes.some((t) => /de descanso/.test(principal(t).texto)))
 
   // Registra o teste de 400 m
-  const teste = await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 36000, date: hoje } })
+  const teste = await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 36000, date: hoje, confirmar: true } })
   assert.equal(teste.status, 201)
   assert.ok(teste.body.treinosAtualizados > 0)
   const depois = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
@@ -665,7 +666,7 @@ test('tempo novo com teste planejado: pergunta se vai fazer; sem tempos de novo,
   assert.ok(teste, 'sem tempo: teste depois de 1 mês')
 
   // Registra um tempo: os treinos ganham o cd e o app pergunta do teste planejado
-  const registrar = () => api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 36000, date: hoje } })
+  const registrar = () => api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 36000, date: hoje, confirmar: true } })
   const r1 = await registrar()
   assert.deepEqual(r1.body.testePlanejado, { id: teste.id, date: teste.date })
   // "Não vou fazer": no lugar entra um treino normal
@@ -1013,7 +1014,7 @@ test('prova com distância, estilo e meta; o modelo Específico só para quem po
     .flatMap((t) => (t.partes ?? []).filter((p) => p.parte === 'principal'))
   assert.ok(daProva.length > 0)
   // (a prova principal na maioria; as outras provas da competição revezam na Transição)
-  assert.ok(daProva.every((p) => /^Série principal( da prova)?( · \d+ m \w+)?$/.test(p.titulo)), daProva.map((p) => p.titulo).join())
+  assert.ok(daProva.every((p) => /^(Série principal( da prova)?|Ativação da prova)( · \d+ m \w+)?$/.test(p.titulo)), daProva.map((p) => p.titulo).join())
   assert.ok(daProva.filter((p) => p.titulo === 'Série principal da prova').length > daProva.length / 2)
   assert.ok(daProva.every((p) => !/10 x 100 m · RP/.test(p.texto)))
   // Passou a nadar menos (anamnese): o Específico deixa de valer
@@ -1367,7 +1368,7 @@ test('degrau (DEC-L25) e teste fora do esperado (DEC-L32 item 4)', async () => {
   await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
   const nivel = (await api('/api/athlete-profile', { cookie })).body.level.level
   const inicial = nivel === 'iniciante' ? 1 : 2
-  const teste = (distance, timeHundredths, date) => api('/api/tests', { method: 'POST', cookie, body: { distance, timeHundredths, date, stroke: 'crawl', poolLength: 25 } })
+  const teste = (distance, timeHundredths, date) => api('/api/tests', { method: 'POST', cookie, body: { distance, timeHundredths, date, stroke: 'crawl', poolLength: 25, confirmar: true } })
   assert.equal((await teste(100, 8000, daysFromToday(-30))).status, 201)
   await api(`/api/preparations?today=${daysFromToday(-24)}`, { method: 'POST', cookie, body: { goal: 'saude' } })
   await api(`/api/trainings/generate?today=${daysFromToday(-24)}`, { method: 'POST', cookie })
@@ -1553,6 +1554,301 @@ test('avaliação pós-competição (DEC-C111): por prova e estilo; obrigatória
   db.close()
 })
 
+test('semana da prova (DEC-C24 a C27, C30 a C32): véspera, ativação, dia da prova sem treino, aquecimento e simulação', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['race_evaluations', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, trainingDays: [0, 1, 2, 3, 4, 5, 6], reported400Hundredths: 36000 })
+  const prova = daysFromToday(30)
+  const r = await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: prova, events: [{ distance: 200, stroke: 'crawl', goalHundredths: 15000 }, { distance: 100, stroke: 'crawl', goalHundredths: null }] } } })
+  assert.equal(r.status, 201)
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  const treinos = db.prepare('SELECT date, plan, parts FROM trainings WHERE user_id = ? ORDER BY date').all(user.id).map((t) => ({ date: t.date, plano: JSON.parse(t.plan), partes: JSON.parse(t.parts) }))
+  assert.ok(!treinos.some((t) => t.date === prova), 'no dia da prova não tem treino')
+  const vespera = treinos.find((t) => t.date === daysFromToday(29))
+  const ativacao = treinos.find((t) => t.date === daysFromToday(28))
+  assert.equal(vespera.plano.diaDaProva, 'vespera')
+  assert.ok(!vespera.partes.some((p) => ['velocidade', 'principal'].includes(p.parte)))
+  assert.ok(vespera.partes.reduce((t, p) => t + p.metros, 0) <= 800)
+  assert.equal(ativacao.plano.diaDaProva, 'ativacao')
+  assert.match(ativacao.partes.find((p) => p.parte === 'principal').texto, /\(2x\) 2 x 50 m · c\/5' de intervalo\nRP \(~38" cada 50 m\) · CR · a\/c 1'45"/)
+  // Aquecimento da prova: só nos 2 dias antes e no dia
+  assert.equal((await api('/api/preparations/current', { cookie })).body.aquecimentoDaProva, null)
+  const aq = (await api(`/api/preparations/current?today=${prova}`, { cookie })).body.aquecimentoDaProva
+  assert.equal(aq.prova, '200 m crawl')
+  assert.ok(aq.passos.length >= 4)
+  assert.match(aq.entreProvas, /Várias provas/)
+  // Simulação (C32): no máximo 2, nunca nos 2 dias antes
+  for (let i = 0; i < 2; i++) assert.equal((await api('/api/preparations/current/simulation', { method: 'POST', cookie })).status, 200)
+  assert.equal((await api('/api/preparations/current/simulation', { method: 'POST', cookie })).status, 409)
+  const simulados = db.prepare('SELECT date, parts FROM trainings WHERE user_id = ? AND plan LIKE ?').all(user.id, '%"simulacao":true%')
+  assert.equal(simulados.length, 2)
+  for (const t of simulados) {
+    assert.ok(t.date <= daysFromToday(27))
+    assert.match(JSON.parse(t.parts).find((p) => p.parte === 'principal').texto, /^1 x 200 m · CR · ritmo confortável/)
+  }
+  assert.equal((await api('/api/preparations/current', { cookie })).body.preparation.simulacoes, 2)
+  db.close()
+})
+
+test('saúde do atleta (DEC-C34, C64 a C66): leve adapta; importante recomenda parar, treino só leve; volta gradual; recorrência', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'condicionamento' } })
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  const proximos = () => db.prepare('SELECT plan, parts FROM trainings WHERE user_id = ? AND date >= ? ORDER BY date').all(user.id, daysFromToday(0))
+    .map((t) => ({ plano: JSON.parse(t.plan), partes: JSON.parse(t.parts) }))
+  const tipos = (await api('/api/health', { cookie })).body.tipos
+  assert.ok(tipos.some((t) => t.valor === 'febre' && t.gravidade === 'importante'))
+  assert.equal((await api('/api/health', { method: 'POST', cookie, body: { tipo: 'inventado' } })).status, 400)
+  // Leve: os 2 próximos treinos mais leves
+  let r = await api('/api/health', { method: 'POST', cookie, body: { tipo: 'resfriado' } })
+  assert.equal(r.status, 201)
+  assert.equal(r.body.estado, 'leve')
+  let t = proximos()
+  assert.equal(t.filter((x) => x.plano.saude).length, 2)
+  // Importante: só A1 e sem velocidade até confirmar que está bem
+  r = await api('/api/health', { method: 'POST', cookie, body: { tipo: 'febre' } })
+  assert.equal(r.body.estado, 'pausa')
+  const febre = r.body.relato.id
+  t = proximos().filter((x) => x.plano.saude === `${febre}:pausa`)
+  assert.ok(t.length > 0)
+  for (const x of t) {
+    assert.ok(!x.partes.some((p) => p.parte === 'velocidade'))
+    assert.doesNotMatch(JSON.stringify(x.partes.map((p) => p.intensidades?.valores ?? [])), /A2|A3|AC/)
+  }
+  // Quer treinar mesmo assim: registra; o treino continua leve
+  r = await api(`/api/health/${febre}/insist`, { method: 'POST', cookie })
+  assert.equal(r.body.relato.insistiu, true)
+  assert.equal((await api('/api/health', { cookie })).body.estado.modo, 'pausa')
+  // Já está bem: volta gradual (3 treinos um degrau mais leves)
+  r = await api(`/api/health/${febre}/resolve`, { method: 'POST', cookie })
+  assert.equal(r.body.estado, 'volta')
+  assert.equal(proximos().filter((x) => x.plano.saude === `${febre}:volta`).length, 3)
+  // Sintoma de novo logo depois: volta como importante, e o mesmo tipo repetido é recorrente
+  r = await api('/api/health', { method: 'POST', cookie, body: { tipo: 'febre' } })
+  assert.equal(r.body.relato.voltou, true)
+  assert.equal(r.body.relato.recorrente, true)
+  assert.equal(r.body.relato.gravidade, 'importante')
+  db.close()
+})
+
+test('reclassificação (DEC-C42 a C45, C56, C57): sugere subir, o atleta decide; recusas; evoluir ou manter; estabilização', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions', 'tests']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: 'mais_5a', continuousDistance: 'mais_2000', reported400Hundredths: 30000 })
+  const nivel = async () => (await api('/api/athlete-profile', { cookie })).body.level.subnivel
+  const calculado = await nivel()
+  assert.equal(calculado, 'avancado2')
+  // O app viu evolução, mas o confirmado é mais baixo: o nível não sobe sozinho
+  const estado = (campos) => db.prepare(`UPDATE level_state SET ${Object.keys(campos).map((k) => `${k} = ?`).join(', ')} WHERE user_id = ?`).run(...Object.values(campos), user.id)
+  // (o tempo da anamnese é antigo: a evidência vem da evolução, não de um teste novo)
+  db.prepare('UPDATE tests SET date = ? WHERE user_id = ?').run(daysFromToday(-60), user.id)
+  estado({ confirmado: 'intermediario3', evidencia_desde: daysFromToday(-5) })
+  assert.equal(await nivel(), 'intermediario3')
+  const sug = async () => (await api('/api/level-suggestion', { cookie })).body.sugestao
+  assert.equal(await sug(), null, 'acompanhando: a melhora precisa se repetir')
+  estado({ evidencia_desde: daysFromToday(-30) })
+  let s = await sug()
+  assert.equal(s.modo, 'sugerir')
+  assert.equal(s.para.id, 'avancado2')
+  assert.ok(s.motivos.length > 0)
+  // Recusa: mantém e não sugere de novo sem evidência nova
+  assert.equal((await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'recusar' } })).status, 200)
+  assert.equal(await sug(), null)
+  assert.equal(await nivel(), 'intermediario3')
+  // 2 recusas: pergunta se quer evoluir ou manter
+  estado({ recusado: null, recusas: 2 })
+  assert.equal((await sug()).modo, 'perguntar')
+  await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'manter' } })
+  assert.equal(await sug(), null)
+  // Quer evoluir: aceita a sugestão; estabilização de 2 semanas
+  estado({ preferencia: null, recusas: 2 })
+  await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'evoluir' } })
+  assert.equal((await sug()).modo, 'sugerir')
+  const r = await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'aceitar' } })
+  assert.equal(r.body.level.subnivel, 'avancado2')
+  assert.equal(r.body.sugestao.modo, 'estabilizando')
+  // 3 treinos seguidos pesados na estabilização: volta ao anterior
+  for (let i = 1; i <= 3; i++) {
+    db.prepare("INSERT INTO trainings (user_id, date, title, created_at, completed_at, difficulty, parts) VALUES (?, ?, 'T', 'x', ?, 9, '[]')")
+      .run(user.id, daysFromToday(-i), new Date(Date.now() + i * 1000).toISOString())
+  }
+  assert.equal((await sug()).modo, 'revertido')
+  assert.equal(await nivel(), 'intermediario3')
+  // Anamnese editada pelo atleta: recalcula sem pedir aceite (DEC-C89)
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: 'mais_5a', continuousDistance: 'mais_2000', reported400Hundredths: 30000 })
+  assert.equal(await nivel(), 'avancado2')
+  db.close()
+})
+
+test('microtestes, balizadora e tentativas do teste (DEC-C11, C13, C38, C49, C51, C54)', async () => {
+  const { aplicarMicroteste, aplicarAjusteDoPe, ajusteDoPePelosMicrotestes, resultadoDoMicroteste } = await import('./microtestes.js')
+  const partes = [{ parte: 'principal', texto: '(2x) 4 x 100 m · c/2\' de intervalo\n1ª série: c/PÉ · A1 · CR · a/c 1\'50"\n2ª série: A2 · CR · a/c 1\'45"\n3ª série: A3 · CR · a/c 1\'40"' }]
+  const r = aplicarMicroteste(partes, 'saida')
+  assert.match(r.partes[0].texto, /1ª série: c\/PÉ · A1 · CR · a\/c 1'45"/)
+  assert.match(r.partes[0].texto, /Desafio/)
+  assert.match(aplicarMicroteste(partes, 'pe').partes[0].texto, /c\/PÉ · A1 · CR · a\/c 1'45"/)
+  assert.equal(aplicarMicroteste([{ parte: 'principal', texto: '8 x 50 m · A3 · CR · a/c 1\'00"' }], 'saida').microteste, null, 'nunca em A3')
+  assert.match(aplicarAjusteDoPe(partes, 10)[0].texto, /c\/PÉ · A1 · CR · a\/c 1'40"\n2ª série: A2 · CR · a\/c 1'45"/)
+  assert.deepEqual(['facil', 'facil', 'facil', 'facil', 'dificil', 'dificil'].reduce((a, x, i, arr) => ajusteDoPePelosMicrotestes(arr.slice(0, i + 1)), 0), 5)
+  assert.equal(resultadoDoMicroteste(4, 6), 'facil')
+  assert.equal(resultadoDoMicroteste(6, 6), 'adequado')
+  assert.equal(resultadoDoMicroteste(8, 6), 'dificil')
+
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions', 'tests', 'block_reviews']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, trainingDays: [1, 3, 5], equipment: ['pe_de_pato'], reported400Hundredths: 36000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(90) } } })
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  const planos = () => db.prepare('SELECT id, date, plan, parts FROM trainings WHERE user_id = ? ORDER BY date').all(user.id).map((t) => ({ ...t, plano: JSON.parse(t.plan), partes: JSON.parse(t.parts) }))
+  let todos = planos()
+  assert.ok(todos.some((t) => t.plano.microteste), 'microtestes nos treinos')
+  const bal = todos.filter((t) => t.plano.balizadora)
+  assert.ok(bal.length >= 2, 'balizadora a cada 4 semanas')
+  assert.ok(bal.every((t) => t.partes.some((p) => p.balizadora && /^4 x 100 m · A2 · CR/.test(p.texto))))
+  // Balizadora feita: a 1ª é a referência; a 2ª bem mais lenta revê a carga
+  const [b1, b2] = bal
+  assert.equal((await api(`/api/trainings/${b1.id}/complete`, { method: 'POST', cookie, body: { difficulty: 6, balizadoraCentesimos: 9000 } })).status, 200)
+  assert.equal((await api(`/api/trainings/${b2.id}/complete`, { method: 'POST', cookie, body: { difficulty: 6, balizadoraCentesimos: 9800 } })).status, 200)
+  const comparacao = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE id = ?').get(b2.id).plan).balizadora.comparacao
+  assert.equal(comparacao.situacao, 'pior')
+  assert.equal((await api(`/api/trainings/${todos[0].id}/complete`, { method: 'POST', cookie, body: { difficulty: 6, balizadoraCentesimos: 10 } })).status, 400)
+  // Teste incompleto (competição): a 2ª tentativa vai para o próximo treino em até 7 dias; depois, distância menor
+  const teste = todos.find((t) => t.plano.diaDeTeste) ?? (() => {
+    const t = todos.find((x) => !x.plano.balizadora && x.date > daysFromToday(10))
+    const partesDoTeste = [{ parte: 'teste', titulo: 'Teste de 400 m', texto: '400 m CR · o mais rápido que conseguir', metros: 400, minutos: 7 }]
+    db.prepare('UPDATE trainings SET plan = ?, parts = ? WHERE id = ?').run(JSON.stringify({ ...t.plano, diaDeTeste: true, tipoDeTeste: 'periodizacao' }), JSON.stringify(partesDoTeste), t.id)
+    return { ...t, partes: partesDoTeste }
+  })()
+  assert.equal((await api(`/api/trainings/${teste.id}/complete`, { method: 'POST', cookie, body: { difficulty: 9, reason: 'respiracao', nonstop: false } })).status, 200)
+  todos = planos()
+  const segunda = todos.find((t) => t.plano.tentativa === 2)
+  assert.ok(segunda && segunda.date > teste.date && segunda.date <= new Date(Date.parse(teste.date) + 7 * 864e5).toISOString().slice(0, 10))
+  assert.equal((await api(`/api/trainings/${segunda.id}/complete`, { method: 'POST', cookie, body: { difficulty: 9, reason: 'respiracao', nonstop: false } })).status, 200)
+  const terceira = planos().find((t) => t.plano.tentativa === 3)
+  assert.ok(terceira)
+  assert.match(terceira.partes.find((p) => p.parte === 'teste').texto, /^200 m/)
+  db.close()
+})
+
+test('pedidos, preferências e revisões (DEC-C58 a C60, C62, C68, C72, C75, C85, C95)', async () => {
+  const { tempoIncoerente } = await import('./swimming.js')
+  const anteriores = [{ distance: 400, time_hundredths: 36000 }, { distance: 100, time_hundredths: 8000 }]
+  assert.match(tempoIncoerente(anteriores, 400, 28000), /mais rápido que o seu melhor/)
+  assert.match(tempoIncoerente(anteriores, 200, 15000), /mais rápido que o do seu 100 m/)
+  assert.equal(tempoIncoerente(anteriores, 200, 17500), null)
+
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions', 'tests', 'block_reviews', 'plan_reviews', 'load_layers', 'temporary_adaptations', 'plan_changes']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, strokes: ['crawl', 'costas', 'peito'], reported400Hundredths: 36000 })
+  // Tempo incoerente (C59): pede confirmação
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 36000, date: daysFromToday(-2), confirmar: true } })
+  const t1 = await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 20000, date: daysFromToday(-1) } })
+  assert.equal(t1.status, 409)
+  assert.equal(t1.body.code, 'TEMPO_INCOERENTE')
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(80), events: [{ distance: 200, stroke: 'costas', goalHundredths: null }], distance: 200, stroke: 'costas' } } })
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  // Estilos da preparação (C95): peito contribui pouco; retirar tira o peito dos próximos treinos
+  let prep = (await api('/api/preparations/current', { cookie })).body.preparation
+  assert.equal(prep.estilos.find((e) => e.estilo === 'peito').contribui, 'pouco')
+  assert.equal(prep.estilos.find((e) => e.estilo === 'costas').contribui, 'prova')
+  prep = (await api('/api/preparations/current/styles', { method: 'PATCH', cookie, body: { estilos: ['costas'] } })).body.preparation
+  assert.equal(prep.estilos.find((e) => e.estilo === 'peito').treina, false)
+  const principais = db.prepare('SELECT parts FROM trainings WHERE user_id = ? AND date >= ?').all(user.id, daysFromToday(0))
+    .flatMap((t) => JSON.parse(t.parts)).filter((p) => p.parte === 'principal').map((p) => p.texto).join('\n')
+  assert.doesNotMatch(principais, /\bPE\b/)
+  // Prioridades (C58, C72): guardadas, com a compatibilidade
+  const pr = (await api('/api/athlete-profile/priorities', { method: 'PUT', cookie, body: { prioridades: ['tecnica', 'velocidade'] } })).body
+  assert.deepEqual(pr.prioridades, ['tecnica', 'velocidade'])
+  assert.ok(pr.opcoes.every((o) => ['compativel', 'parcial', 'incompativel'].includes(o.classe)))
+  assert.equal((await api('/api/athlete-profile/priorities', { method: 'PUT', cookie, body: { prioridades: ['voar'] } })).status, 400)
+  // Pedido de treino mais leve (C60): proposta, depois confirma
+  const proximo = db.prepare('SELECT id FROM trainings WHERE user_id = ? AND date >= ? AND completed_at IS NULL ORDER BY date').get(user.id, daysFromToday(0))
+  let r = await api(`/api/trainings/${proximo.id}/ajuste`, { method: 'POST', cookie, body: { direcao: 'leve', motivo: 'pouco_tempo' } })
+  assert.equal(r.body.aplicado, false)
+  assert.match(r.body.proposta, /25% menor/)
+  assert.equal((await api(`/api/trainings/${proximo.id}/ajuste`, { method: 'POST', cookie, body: { direcao: 'leve', motivo: 'dor' } })).body.code, 'SAUDE')
+  r = await api(`/api/trainings/${proximo.id}/ajuste`, { method: 'POST', cookie, body: { direcao: 'leve', motivo: 'pouco_tempo', confirmar: true } })
+  assert.equal(r.body.aplicado, true)
+  assert.equal((await api(`/api/trainings/${proximo.id}/ajuste`, { method: 'POST', cookie, body: { direcao: 'forte', motivo: 'quero_desafio' } })).status, 409, 'um pedido por treino')
+  // Revisão (C62, C68): adaptações repetidas -> sugere; aceita: carga um passo abaixo, com resumo; camada de redução (C85)
+  for (let i = 0; i < 3; i++) db.prepare("INSERT INTO temporary_adaptations (user_id, tipo, dados, treinos_restantes, created_at, ended_at) VALUES (?, 'foco_respiracao', '{}', 0, ?, ?)").run(user.id, new Date().toISOString(), new Date().toISOString())
+  let rev = (await api('/api/plan-review', { cookie })).body
+  assert.match(rev.revisao.motivo, /adaptações/)
+  r = await api(`/api/plan-review/${rev.revisao.id}`, { method: 'POST', cookie, body: { aceitar: true } })
+  assert.equal(r.body.status, 'aceita')
+  assert.ok(r.body.resumo.oQueMudou && r.body.resumo.porQue && r.body.resumo.efeito)
+  rev = (await api('/api/plan-review', { cookie })).body
+  assert.equal(rev.revisao.status, 'aceita')
+  assert.equal(rev.reducoes.length, 1)
+  db.close()
+})
+
+test('feitas em parte (DEC-C40, C46, C48, C77, C80, C86, C109)', async () => {
+  const { avaliarBloco } = await import('./avaliacaoDoBloco.js')
+  const { loadRules } = await import('./series/regras.js')
+  const { generateTrainings } = await import('./generator.js')
+  const { loadLibrary } = await import('./series/index.js')
+  const regras = loadRules()
+  const dia = (n) => `2026-01-${String(n).padStart(2, '0')}`
+  const pesados = Array.from({ length: 10 }, (_, i) => ({ date: dia(i + 1), concluido: true, nota: 9, esforcoEsperado: 6, partes: [{ parte: 'principal', metros: 1000, minutos: 30 }] }))
+  // C48: experiente com bloco pesado -> investigar antes de reduzir
+  assert.equal(avaliarBloco({ regras, nivel: 'avancado', subnivel: 'avancado1', inicio: dia(1), fim: dia(28), treinos: pesados }).ajuste, 0)
+  assert.equal(avaliarBloco({ regras, nivel: 'intermediario', subnivel: 'intermediario1', inicio: dia(1), fim: dia(28), treinos: pesados }).ajuste, -0.1)
+  // C46: treino com material fora do ritmo da evolução
+  const comPe = pesados.map((t, i) => ({ ...t, nota: 6, partes: [{ parte: 'principal', metros: 1000, minutos: i >= 5 ? 20 : 30, material: i >= 5 ? ['pe_de_pato'] : [] }] }))
+  assert.equal(avaliarBloco({ regras, nivel: 'intermediario', inicio: dia(1), fim: dia(28), treinos: comPe }).situacao, 'manteve')
+  // C86: triatleta no máximo 3 A3 por semana
+  const tri = {
+    swimmingSince: 'mais_5a', recentBreak: 'nao', continuousDistance: 'mais_2000', strokes: ['crawl'], trainingDays: [0, 1, 2, 3, 4, 5, 6],
+    sessionMinutes: 60, poolLength: 25, equipment: ['pe_de_pato'], injuries: '', bestStroke: 'crawl', level: 'avancado', subnivel: 'avancado1',
+    time400: { hundredths: 30000 }, modalidade: 'triatlo', prova: { distancia: 1500, estilo: 'crawl' }, provas: [{ distancia: 1500, estilo: 'crawl' }],
+  }
+  const treinos = generateTrainings({ rules: regras, library: loadLibrary(), athlete: tri, today: '2026-11-23', periodizacao: { inicio: '2026-11-23', fim: '2027-02-20', semProva: false, provas: [], numeroInicial: 1 } })
+  const porSemana = {}
+  for (const t of treinos.filter((x) => x.plano.intensidade === 'A3')) {
+    const s = Math.floor((Date.parse(t.date) - Date.parse('2026-11-23')) / (7 * 864e5))
+    porSemana[s] = (porSemana[s] ?? 0) + 1
+  }
+  assert.ok(Object.values(porSemana).every((n) => n <= 3), JSON.stringify(porSemana))
+
+  // C77: depois da prova, descanso completo deixa a semana de recuperação sem treinos
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions', 'tests', 'block_reviews', 'plan_reviews', 'load_layers']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, trainingDays: [0, 1, 2, 3, 4, 5, 6], reported400Hundredths: 36000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(40) } } })
+  db.prepare('UPDATE competitions SET date = ? WHERE user_id = ?').run(daysFromToday(-1), user.id)
+  await api('/api/preparations/current', { cookie })
+  assert.equal((await api('/api/preparations/current/pos-prova', { method: 'POST', cookie, body: { descanso: true } })).status, 200)
+  const naSemana = db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND date >= ? AND date <= ?').get(user.id, daysFromToday(0), daysFromToday(6)).n
+  assert.equal(naSemana, 0)
+  assert.ok(db.prepare('SELECT COUNT(*) AS n FROM trainings WHERE user_id = ? AND date > ?').get(user.id, daysFromToday(7)).n > 0, 'depois volta a Acumulação')
+  // C80: não nadou por problema externo -> oferece um teste opcional
+  const av = (await api('/api/race-evaluations', { cookie })).body.avaliacoes[0]
+  const r = await api(`/api/race-evaluations/${av.id}`, { method: 'POST', cookie, body: { naoNadei: true, motivo: 'externo' } })
+  assert.match(r.body.mensagem, /teste de 200 m/)
+  db.close()
+})
+
 test('avaliarBloco: evoluiu, manteve, sobrecarga e sem dados', async () => {
   const { avaliarBloco } = await import('./avaliacaoDoBloco.js')
   const { loadRules } = await import('./series/regras.js')
@@ -1621,7 +1917,7 @@ test('viabilidade da meta (DEC-L15 L15.10 item 3): compatível, desafiadora ou p
   for (const t of ['tests', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
   await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
   // 100 m crawl em 1:20; prova de 100 m crawl daqui a 10 semanas
-  await api('/api/tests', { method: 'POST', cookie, body: { distance: 100, timeHundredths: 8000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25 } })
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 100, timeHundredths: 8000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25, confirmar: true } })
   const classe = async (metaHundredths) => {
     db.prepare('DELETE FROM preparations WHERE user_id = ?').run(user.id)
     db.prepare('DELETE FROM competitions WHERE user_id = ?').run(user.id)
@@ -1641,7 +1937,7 @@ test('trocar a meta da prova (PATCH /api/competitions/:id/goal): a viabilidade e
   const db = new DatabaseSync(join(dir, 'test.db'))
   for (const t of ['tests', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
   await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
-  await api('/api/tests', { method: 'POST', cookie, body: { distance: 100, timeHundredths: 8000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25 } })
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 100, timeHundredths: 8000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25, confirmar: true } })
   await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, date: daysFromToday(70), events: [{ distance: 100, stroke: 'crawl', goalHundredths: 7200 }] } } })
   let prep = (await api('/api/preparations/current', { cookie })).body.preparation
   assert.equal(prep.viabilidade.classe, 'pouco_compativel')
@@ -1662,7 +1958,7 @@ test('teste já feito na preparação não volta ao refazer (DEC-L16); "Tempo cu
   const db = new DatabaseSync(join(dir, 'test.db'))
   for (const t of ['tests', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
   await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
-  await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 36000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25 } })
+  await api('/api/tests', { method: 'POST', cookie, body: { distance: 400, timeHundredths: 36000, date: daysFromToday(-1), stroke: 'crawl', poolLength: 25, confirmar: true } })
   await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', withTest: true, competition: { ...sampleCompetition, date: daysFromToday(70) } } })
   const gerar = async () => (await api('/api/trainings/generate', { method: 'POST', cookie })).body.trainings
   const temTeste = (ts) => ts.some((t) => t.partes.some((p) => p.parte === 'teste'))

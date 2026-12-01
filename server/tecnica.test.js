@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { generateTrainings, refreshTimes } from './generator.js'
 import { loadLibrary } from './series/index.js'
 import { loadRules } from './series/regras.js'
+import * as tecnicaModulo from './tecnica/index.js'
 import { chanceNaFase, estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica, validarTecnica } from './tecnica/index.js'
 
 const rules = loadRules()
@@ -138,16 +139,19 @@ test('tempo novo: o treino é reescrito e a técnica continua igual', () => {
   }
 })
 
-test('técnica: um nível só vai só para esse nível; mais de um nível (ou nenhum) vale para todos', () => {
+test('técnica (DEC-C101): o nível do atleta e os anteriores (hierarquia); nunca de um nível acima', () => {
   const ids = (athlete) => new Set(Array.from({ length: 400 }, (_, k) => montar(athlete, 'aquecimento', k + 1).registro.id))
   const doIniciante = ids(iniciante)
   const doAvancado = ids({ ...avancado, strokes: ['crawl'], equipment: [] })
   const porId = new Map(tecnica.itens.map((i) => [i.id, i]))
-  // Só do avançado nunca para o iniciante, e vice-versa
+  // Nunca de um nível acima: o iniciante não recebe os do avançado nem os "Int/Avan"
   assert.ok(![...doIniciante].some((id) => String(porId.get(id).niveis) === 'avancado'))
-  assert.ok(![...doAvancado].some((id) => String(porId.get(id).niveis) === 'iniciante'))
-  // "Int/Avan" (mais de um nível) também vai para o iniciante
-  assert.ok([...doIniciante].some((id) => String(porId.get(id).niveis) === 'intermediario,avancado'))
+  assert.ok(![...doIniciante].some((id) => String(porId.get(id).niveis) === 'intermediario,avancado'))
+  // Hierarquia: o avançado pode receber os do nível anterior (peso menor)
+  const { pesoDoNivel } = tecnicaModulo
+  assert.deepEqual([['avancado'], ['intermediario', 'avancado'], ['intermediario'], ['iniciante'], ['iniciante', 'intermediario', 'avancado']]
+    .map((niveis) => pesoDoNivel({ niveis }, 'avancado')), [3, 3, 2, 1, 1])
+  assert.equal(pesoDoNivel({ niveis: ['avancado'] }, 'intermediario'), 0)
   // E a do avançado só aparece para ele
   assert.ok([...doAvancado].some((id) => String(porId.get(id).niveis) === 'avancado'))
   // As do treinador.json com "soPara" (ex.: apneia, respiração 9x1) não vão para o iniciante

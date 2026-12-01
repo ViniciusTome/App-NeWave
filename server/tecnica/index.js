@@ -87,7 +87,9 @@ export function parteDaTecnica({ tecnica, athlete, soltoDepoisDaVelocidade, rand
     const { regras } = tecnica
     // Fase da periodização (regra do treinador, por nível): ex.: avançado só na Acumulação;
     // intermediário em metade dos treinos da Transição. Sem fase: como na Acumulação.
-    const chance = chanceNaFase(regras, athlete.level, athlete.fase)
+    // Prioridade "técnica" do atleta (DEC-C58, C72): onde a fase já tem técnica, ela entra mais vezes
+    const base = chanceNaFase(regras, athlete.level, athlete.fase)
+    const chance = base > 0 && (athlete.prioridades ?? []).includes('tecnica') ? Math.max(base, 0.75) : base
     if (chance <= 0 || (chance < 1 && random() >= chance)) return null
     const minutos = athlete.sessionMinutes ?? 0
     const noAquecimento = minutos >= (regras.partes.aquecimento?.apartirDeMinutos ?? Infinity)
@@ -107,8 +109,22 @@ export function chanceNaFase(regras, nivel, fase) {
 // com mais de um nível (ex.: "Int/Avan") ou sem nível, vai para todos
 // (`soPara`: restrição de verdade, nas técnicas do treinador.json; ex.: apneia não vai
 // para o iniciante)
-export const paraONivel = (item, nivel) => (item.soPara ? item.soPara.includes(nivel)
-    : !item.niveis || item.niveis.length > 1 || item.niveis[0] === nivel)
+// DEC-C101 (usuário, 2026-11-30: aplicar): acesso hierárquico. O atleta usa os educativos do nível dele
+// (peso 3), do nível anterior (peso 2) e do mais básico (peso 1); os universais (iniciante a avançado ou
+// sem nível) contam como básicos (peso 1). Marcados "iniciante + intermediário" ou "intermediário +
+// avançado" valem para esses dois (e para quem está acima, pela hierarquia).
+const ORDEM_DOS_NIVEIS = ['iniciante', 'intermediario', 'avancado']
+export function pesoDoNivel(item, nivel) {
+    if (item.soPara) return item.soPara.includes(nivel) ? 3 : 0
+    const niveis = item.niveis ?? []
+    if (niveis.length === 0 || ORDEM_DOS_NIVEIS.every((n) => niveis.includes(n))) return 1
+    if (niveis.includes(nivel)) return 3
+    const meu = ORDEM_DOS_NIVEIS.indexOf(nivel)
+    const maior = Math.max(...niveis.map((n) => ORDEM_DOS_NIVEIS.indexOf(n)))
+    if (maior < meu) return meu - maior === 1 ? 2 : 1
+    return 0
+}
+export const paraONivel = (item, nivel) => pesoDoNivel(item, nivel) > 0
 
 function sorteia(opcoes, random) {
     const total = opcoes.reduce((s, o) => s + o.peso, 0)
@@ -148,7 +164,7 @@ export function montarTecnica({ tecnica, athlete, parte, pace = 120, random = Ma
         const candidatos = itens.filter((i) => !i.sequencia && i.conteudo !== 'fundamento' && serve(i))
         const menos = Math.min(...candidatos.map(vezes))
         const livres = candidatos.filter((i) => vezes(i) === menos) // sem repetir os dos últimos treinos
-        const item = sorteia(livres.map((i) => ({ item: i, peso: Math.max(...estilosDo(i).map(pesoDoEstilo)) })), random)
+        const item = sorteia(livres.map((i) => ({ item: i, peso: Math.max(...estilosDo(i).map(pesoDoEstilo)) * pesoDoNivel(i, nivel) })), random)
         if (item) escolha = { item, tipo: 'educativo' }
     }
     if (!escolha) return null
