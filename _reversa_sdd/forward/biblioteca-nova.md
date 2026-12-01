@@ -27,7 +27,7 @@
 - **Equipamento diferente em cada série** (usuário, 2026-12-01): com 2 séries ou mais, o material de cada bloco em cada série. Ex.: (3x) 1×200 · 2×100 · 4×50 → 1ª: 200 c/PÉ · 100 c/PALM · 50 nadando; 2ª: 200 nadando · 100 c/PÉ · 50 c/PALM; 3ª: 200 c/PALM · 100 nadando · 50 c/PÉ.
 - **Aviso de série igual, em 3 etapas** (usuário, 2026-12-01): compara primeiro a série (nº de séries e, em cada bloco, repetições, metragem ou tempo e nado), depois o modo, depois o equipamento.
   1. Mesma série, modo diferente → "Parecida" (só avisa).
-  2. Mesma série e mesmo modo, equipamento diferente → "Igual, só muda o equipamento" (só avisa; pode virar variação).
+  2. Mesma série e mesmo modo, equipamento diferente → "Igual, só muda o equipamento" (só avisa). Botão **"Adicionar este equipamento como variação da série nº X"**: as variações que faltam entram na série que já existe, sem criar outra.
   3. Tudo igual → "Idêntica": **só esta impede salvar**.
 - Ativar/desativar sem apagar; editar; apagar.
 

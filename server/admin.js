@@ -126,6 +126,24 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
       sendJson(res, 200, { serie: publica(findSerie.get(row.id)) })
     },
 
+    // POST /api/admin/series/:id/variacoes (usuário, 2026-12-01): a série escrita é igual à nº :id e só muda o
+    // equipamento -> as variações dela que faltam entram na série que já existe (sem criar outra)
+    async juntarVariacoes(req, res, { id }) {
+      requireAdmin(req)
+      const row = findSerie.get(Number(id))
+      if (!row) throw new HttpError(404, 'Série não encontrada.')
+      const nova = await lerSerie(req)
+      const existente = JSON.parse(row.dados)
+      if (parecenca(nova, existente) < 2) throw new HttpError(409, 'Só dá para juntar o equipamento numa série igual (mesma série e mesmo modo).', {}, 'SERIE_DIFERENTE')
+      const chave = (v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])
+      const ja = new Set(existente.variacoes.map(chave))
+      const { serie, erros } = validarSerie({ ...existente, variacoes: [...existente.variacoes, ...nova.variacoes.filter((v) => !ja.has(chave(v)))] })
+      if (!serie) throw new HttpError(400, erros.join(' '))
+      updateSerie.run(serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), new Date().toISOString(), row.id)
+      gravarArquivo()
+      sendJson(res, 200, { serie: publica(findSerie.get(row.id)) })
+    },
+
     // PATCH /api/admin/series/:id { ativa } -> ativa ou desativa (sem apagar)
     async ativarSerie(req, res, { id }) {
       requireAdmin(req)

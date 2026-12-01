@@ -247,6 +247,13 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   const outroModo = { ...girando, blocos: girando.blocos.map((b) => ({ ...b, modo: 'A2' })) }
   assert.deepEqual((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outroModo })).body.iguais.map((x) => x.nivel), [1])
   // Só a idêntica (tudo igual) impede salvar; as outras só avisam
+  // Igual, só muda o equipamento: junta a variação na série que já existe
+  const juntada = await chamar(`/api/admin/series/${g.body.serie.id}/variacoes`, { method: 'POST', cookie: chefe, body: outraOrdem })
+  assert.equal(juntada.status, 200, JSON.stringify(juntada.body))
+  assert.equal(juntada.body.serie.variacoes.length, 2)
+  assert.equal((await chamar(`/api/admin/series/${g.body.serie.id}/variacoes`, { method: 'POST', cookie: chefe, body: outraOrdem })).body.serie.variacoes.length, 2)
+  assert.equal((await chamar(`/api/admin/series/${g.body.serie.id}/variacoes`, { method: 'POST', cookie: chefe, body: outroModo })).body.code, 'SERIE_DIFERENTE')
+  await chamar(`/api/admin/series/${g.body.serie.id}`, { method: 'PUT', cookie: chefe, body: girando })
   const parecida = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: outraOrdem })
   assert.equal(parecida.status, 201)
   await chamar(`/api/admin/series/${parecida.body.serie.id}`, { method: 'DELETE', cookie: chefe })

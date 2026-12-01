@@ -224,6 +224,20 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
         }
     }
 
+    // Igual a outra, só muda o equipamento: junta as variações nela (sem criar outra série)
+    const juntar = async (id) => {
+        setSalvando(true)
+        setErro('')
+        try {
+            await api(`/admin/series/${id}/variacoes`, { method: 'POST', body: envio })
+            onSalvo()
+        } catch (err) {
+            setErro(err.message)
+        } finally {
+            setSalvando(false)
+        }
+    }
+
     const iguais = conferencia?.iguais ?? []
     return (
         <section className={styles.bloco}>
@@ -472,6 +486,9 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                         {s.nivel === 3 ? `Idêntica à série nº ${s.id} (não dá para salvar).`
                             : s.nivel === 2 ? `Igual à série nº ${s.id}, só muda o equipamento (pode pôr como variação dela).`
                                 : `Parecida com a série nº ${s.id}: mesma série, modo diferente.`}
+                        {s.nivel === 2 && s.id !== f.id && (
+                            <button type='button' disabled={salvando} onClick={() => juntar(s.id)}>Adicionar este equipamento como variação da série nº {s.id}</button>
+                        )}
                     </p>
                 ))}
                 {conferencia?.erros?.length > 0 && <ul className={styles.pendencias}>{conferencia.erros.map((e) => <li key={e}>{e}</li>)}</ul>}
