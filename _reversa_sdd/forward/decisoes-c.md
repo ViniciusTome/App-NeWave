@@ -91,3 +91,11 @@
 - Subiu e depois teve de descer: a próxima subida pede 2 treinos leves a mais (fica mais tempo no estímulo).
 - Estagnação continua só com 2 avaliações de bloco seguidas sem evoluir.
 - Configuração: `series/regras.json → ritmos.mudancaDeDegrau`.
+
+## C16 · Velocidade do intermediário recém-promovido × experiente · feito (usuário, 2026-12-01)
+
+- **Experiente:** Intermediário 3, ou 12 semanas no nível intermediário com evolução demonstrada nesse tempo (degrau acima do inicial, avaliação de bloco "evoluiu" ou subiu de subnível dentro do intermediário). **Recém-promovido:** os outros intermediários.
+- **Recém-promovido:** sem velocidade na Acumulação (os 10% vão para a principal); na Transição, velocidade "forte, sem ir ao máximo", com descanso de 30 a 40" (C18, C19).
+- **Experiente:** velocidade como antes. Sem aviso ao atleta quando vira experiente (pedido do usuário).
+- Configuração: `series/regras.json → saidas.velocidade.descansoDoRecemPromovido` e `saidas.intermediarioExperiente.semanasNoNivel`.
+- **Em aberto:** a exceção do dia de recuperação da DEC-L26 item 6 (até 25% da série em A3 para avançado e experiente) ainda não está no app, nem para o avançado.
