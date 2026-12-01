@@ -132,6 +132,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       "por intensidade" (padrões A1-A2-A3) e metade AC/final forte/NEG/POS/sai-che; Realização
       30/35/35; só o Específico tem proporção (Transição A3 40 · A2 50 · A1 10, DEC-L05).
     - O usuário vai pensar em outro jeito de distribuir (2026-12-01). Até lá, fica como está.
+19. **Biblioteca nova, Etapa 2: séries só de Acumulação que não são aeróbicas.** Antes de fazer a Etapa 2,
+    perguntar ao usuário se entram na Transição (chance pequena) ou nunca. Ver
+    `_reversa_sdd/forward/biblioteca-nova.md`, "Fases no sorteio".
+
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
 
