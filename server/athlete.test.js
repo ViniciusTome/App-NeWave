@@ -1592,6 +1592,52 @@ test('semana da prova (DEC-C24 a C27, C30 a C32): véspera, ativação, dia da p
   db.close()
 })
 
+test('saúde do atleta (DEC-C34, C64 a C66): leve adapta; importante recomenda parar, treino só leve; volta gradual; recorrência', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'condicionamento' } })
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  const proximos = () => db.prepare('SELECT plan, parts FROM trainings WHERE user_id = ? AND date >= ? ORDER BY date').all(user.id, daysFromToday(0))
+    .map((t) => ({ plano: JSON.parse(t.plan), partes: JSON.parse(t.parts) }))
+  const tipos = (await api('/api/health', { cookie })).body.tipos
+  assert.ok(tipos.some((t) => t.valor === 'febre' && t.gravidade === 'importante'))
+  assert.equal((await api('/api/health', { method: 'POST', cookie, body: { tipo: 'inventado' } })).status, 400)
+  // Leve: os 2 próximos treinos mais leves
+  let r = await api('/api/health', { method: 'POST', cookie, body: { tipo: 'resfriado' } })
+  assert.equal(r.status, 201)
+  assert.equal(r.body.estado, 'leve')
+  let t = proximos()
+  assert.equal(t.filter((x) => x.plano.saude).length, 2)
+  // Importante: só A1 e sem velocidade até confirmar que está bem
+  r = await api('/api/health', { method: 'POST', cookie, body: { tipo: 'febre' } })
+  assert.equal(r.body.estado, 'pausa')
+  const febre = r.body.relato.id
+  t = proximos().filter((x) => x.plano.saude === `${febre}:pausa`)
+  assert.ok(t.length > 0)
+  for (const x of t) {
+    assert.ok(!x.partes.some((p) => p.parte === 'velocidade'))
+    assert.doesNotMatch(JSON.stringify(x.partes.map((p) => p.intensidades?.valores ?? [])), /A2|A3|AC/)
+  }
+  // Quer treinar mesmo assim: registra; o treino continua leve
+  r = await api(`/api/health/${febre}/insist`, { method: 'POST', cookie })
+  assert.equal(r.body.relato.insistiu, true)
+  assert.equal((await api('/api/health', { cookie })).body.estado.modo, 'pausa')
+  // Já está bem: volta gradual (3 treinos um degrau mais leves)
+  r = await api(`/api/health/${febre}/resolve`, { method: 'POST', cookie })
+  assert.equal(r.body.estado, 'volta')
+  assert.equal(proximos().filter((x) => x.plano.saude === `${febre}:volta`).length, 3)
+  // Sintoma de novo logo depois: volta como importante, e o mesmo tipo repetido é recorrente
+  r = await api('/api/health', { method: 'POST', cookie, body: { tipo: 'febre' } })
+  assert.equal(r.body.relato.voltou, true)
+  assert.equal(r.body.relato.recorrente, true)
+  assert.equal(r.body.relato.gravidade, 'importante')
+  db.close()
+})
+
 test('avaliarBloco: evoluiu, manteve, sobrecarga e sem dados', async () => {
   const { avaliarBloco } = await import('./avaliacaoDoBloco.js')
   const { loadRules } = await import('./series/regras.js')

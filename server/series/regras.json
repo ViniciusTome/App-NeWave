@@ -282,6 +282,25 @@
     "aumentoPorTreino": 0.02,
     "fatorMaximo": 1
   },
+  "saudeDoAtleta": {
+    "_comentario": "DEC-C34, C64 a C66 (usuário, 2026-11-30: aplicar). Leve: os próximos 'treinosLeves' treinos ficam um degrau mais leves (perto da prova, 'provaEmDias' dias ou menos: o treino fica normal, com aviso). Importante: o app recomenda não treinar e procurar avaliação; os treinos dos próximos 'diasDePausa' dias ficam só A1 e sem velocidade até ele confirmar que está bem (treinando ou não). Volta: os 'treinosDeVolta' primeiros treinos um degrau mais leves. Recorrente: 'recorrenteCom' relatos do mesmo tipo (ou do mesmo local) em 'recorrenteEmDias' dias. Voltou: novo relato até 'voltouEmDias' dias depois de resolver um importante.",
+    "tipos": {
+      "resfriado": { "nome": "Resfriado ou gripe, sem febre", "gravidade": "leve" },
+      "dor_leve": { "nome": "Dor muscular leve ou cansaço", "gravidade": "leve" },
+      "outro_leve": { "nome": "Outro sintoma leve", "gravidade": "leve" },
+      "febre": { "nome": "Febre", "gravidade": "importante" },
+      "dor_forte": { "nome": "Dor forte ou aguda", "gravidade": "importante" },
+      "lesao": { "nome": "Suspeita de lesão", "gravidade": "importante" },
+      "outro_preocupante": { "nome": "Outro sintoma que me preocupa", "gravidade": "importante" }
+    },
+    "treinosLeves": 2,
+    "provaEmDias": 7,
+    "diasDePausa": 14,
+    "treinosDeVolta": 3,
+    "recorrenteCom": 2,
+    "recorrenteEmDias": 90,
+    "voltouEmDias": 14
+  },
   "avaliacaoDoBloco": {
     "_comentario": "DEC-L18 item 6 + DEC-C07/C08 (usuário, 2026-11-30): no fim de cada bloco de 8 semanas (ou da preparação), o app avalia e ajusta a carga do próximo bloco, sem zerar a progressão. 'ajuste' soma na carga da principal (0,1 = 10%). Sobrecarga: média das notas 'acimaDoEsperado' ou mais acima do esperado, 'partePesada' dos treinos pesados ou presença abaixo de 'presencaMinima'. Evoluiu: teste mais rápido, ou ritmo médio 'ritmoMelhorou' mais rápido (iniciante e intermediário). Menos de 'minimoDeNotas' treinos com nota: sem dados (não presume evolução).",
     "minimoDeNotas": 6,

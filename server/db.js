@@ -379,6 +379,26 @@ export function openDatabase(path) {
     )
   `)
 
+  // Saúde do atleta (DEC-C34, C64 a C66): sintomas e dores relatados. 'gravidade' leve (adapta) ou
+  // importante (recomenda não treinar e procurar avaliação); 'insistiu_em' quando ele quis treinar mesmo
+  // assim (fica registrado, o alerta não se repete); 'resolvido_em' quando ele confirmou que está bem.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS health_reports (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tipo         TEXT    NOT NULL,
+      gravidade    TEXT    NOT NULL CHECK (gravidade IN ('leve', 'importante')),
+      local        TEXT    NOT NULL DEFAULT '',
+      observacao   TEXT    NOT NULL DEFAULT '',
+      recorrente   INTEGER NOT NULL DEFAULT 0,
+      voltou       INTEGER NOT NULL DEFAULT 0,
+      created_at   TEXT    NOT NULL,
+      data         TEXT    NOT NULL,
+      insistiu_em  TEXT,
+      resolvido_em TEXT
+    )
+  `)
+
   // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
   db.exec(`
     CREATE TABLE IF NOT EXISTS rate_limits (

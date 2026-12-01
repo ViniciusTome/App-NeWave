@@ -842,6 +842,12 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return r
   }
 
+  const healthResponse = (r) => r && ({
+    id: r.id, tipo: r.tipo, nome: rules?.saudeDoAtleta?.tipos?.[r.tipo]?.nome ?? r.tipo, gravidade: r.gravidade, local: r.local,
+    observacao: r.observacao, recorrente: r.recorrente === 1, voltou: r.voltou === 1, data: r.data,
+    insistiu: Boolean(r.insistiu_em), resolvido: r.resolvido_em ? r.resolvido_em.slice(0, 10) : null,
+  })
+
   const reviewResponse = (row) => {
     if (!row) return null
     const dados = JSON.parse(row.dados)
@@ -869,9 +875,82 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Deixa as adaptações em vigor nos treinos do período delas (o motivo do feedback: as 2
   // próximas semanas de treino, regra do usuário). Sobrevive quando o app refaz os treinos;
   // passou o período, fica encerrada
+  // ---------- Saúde do atleta (DEC-C34, C64 a C66) ----------
+  const insertHealth = db.prepare(`
+    INSERT INTO health_reports (user_id, tipo, gravidade, local, observacao, recorrente, voltou, created_at, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  const openHealth = db.prepare('SELECT * FROM health_reports WHERE user_id = ? AND resolvido_em IS NULL ORDER BY id DESC')
+  const lastResolvedImportant = db.prepare(`
+    SELECT * FROM health_reports WHERE user_id = ? AND gravidade = 'importante' AND resolvido_em IS NOT NULL ORDER BY resolvido_em DESC LIMIT 1
+  `)
+  const healthHistory = db.prepare('SELECT * FROM health_reports WHERE user_id = ? ORDER BY id DESC LIMIT 50')
+  const findHealth = db.prepare('SELECT * FROM health_reports WHERE id = ? AND user_id = ?')
+  const resolveHealth = db.prepare('UPDATE health_reports SET resolvido_em = ? WHERE id = ? AND user_id = ? AND resolvido_em IS NULL')
+  const insistHealth = db.prepare('UPDATE health_reports SET insistiu_em = ? WHERE id = ? AND user_id = ? AND insistiu_em IS NULL')
+  // (treinos concluídos depois do relato ou da melhora: pelo momento em que foram marcados como feitos)
+  const doneSinceDate = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND completed_at >= ?')
+  const upcomingWithDate = db.prepare(`
+    SELECT id, date, parts, plan FROM trainings
+    WHERE user_id = ? AND completed_at IS NULL AND date >= ? AND parts IS NOT NULL AND plan IS NOT NULL ORDER BY date, id
+  `)
+  const nextTargetDate = db.prepare("SELECT MIN(date) AS date FROM competitions WHERE user_id = ? AND priority = 'A' AND date >= ?")
+
+  // O que a saúde pede agora: 'pausa' (importante em aberto: só A1, sem velocidade), 'leve' (sintoma leve:
+  // um degrau mais leve nos próximos treinos) ou 'volta' (depois de um importante: volta gradual)
+  function healthState(userId, today) {
+    const cfg = rules?.saudeDoAtleta
+    if (!cfg) return null
+    const abertos = openHealth.all(userId)
+    const importante = abertos.find((r) => r.gravidade === 'importante')
+    if (importante) return { modo: 'pausa', report: importante, ate: maisDias(today, cfg.diasDePausa ?? 14) }
+    const leve = abertos.find((r) => r.gravidade === 'leve')
+    if (leve) {
+      const restantes = (cfg.treinosLeves ?? 2) - doneSinceDate.get(userId, leve.created_at).total
+      if (restantes <= 0) {
+        resolveHealth.run(new Date().toISOString(), leve.id, userId)
+      } else {
+        // Perto da prova: o treino fica normal, com aviso (DEC-C64)
+        const prova = nextTargetDate.get(userId, today)?.date
+        const perto = prova && diasEntre(today, prova) <= (cfg.provaEmDias ?? 7)
+        return { modo: perto ? 'avisoPertoDaProva' : 'leve', report: leve, restantes }
+      }
+    }
+    const r = lastResolvedImportant.get(userId)
+    if (r) {
+      const restantes = (cfg.treinosDeVolta ?? 3) - doneSinceDate.get(userId, r.resolvido_em).total
+      if (restantes > 0) return { modo: 'volta', report: r, restantes }
+    }
+    return null
+  }
+
+  function applyHealthRestrictions(userId, today) {
+    const estado = healthState(userId, today)
+    if (!estado || estado.modo === 'avisoPertoDaProva') return 0
+    const athlete = atletaDe(userId)
+    if (!athlete) return 0
+    const tag = `${estado.report.id}:${estado.modo}`
+    const proximos = upcomingWithDate.all(userId, today)
+    const alvo = estado.modo === 'pausa' ? proximos.filter((r) => r.date <= estado.ate) : proximos.slice(0, estado.restantes)
+    let aplicados = 0
+    for (const row of alvo) {
+      const plano = JSON.parse(row.plan)
+      if (plano.saude === tag) continue
+      let treino = lightenTraining(rules, athlete, { partes: JSON.parse(row.parts), plano }, 'degrau')
+      if (estado.modo === 'pausa') {
+        treino = lightenTraining(rules, athlete, treino, 'degrau')
+        treino = { ...treino, partes: treino.partes.filter((p) => p.parte !== 'velocidade') }
+      }
+      treino.plano = { ...treino.plano, saude: tag }
+      const f = legacyFields(treino.partes)
+      replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+      aplicados++
+    }
+    return aplicados
+  }
+
   function applyActiveAdaptations(userId, today) {
     const ativas = activeAdaptations.all(userId).filter((a) => a.tipo.startsWith('foco_'))
-    const alivio = applyAbsenceRelief(userId, today)
+    const alivio = applyAbsenceRelief(userId, today) + applyHealthRestrictions(userId, today)
     if (ativas.length === 0) return alivio
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile || !level) return 0
@@ -2004,6 +2083,78 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       db.prepare('UPDATE trainings SET plan = ? WHERE id = ? AND user_id = ?').run(JSON.stringify({ ...alvo.plano, simulacao: true }), alvo.id, user.id)
       logChange(user.id, today, 'Simulação da prova pedida pelo atleta', `simulação de ${prova.distance} m no treino de ${alvo.date.split('-').reverse().slice(0, 2).join('/')}`)
       sendJson(res, 200, { date: alvo.date, restantes: 1 - feitas })
+    },
+
+    // GET /api/health -> o relato em aberto (com o que o app recomenda), o histórico e os tipos
+    getHealth(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const estado = healthState(user.id, today)
+      const cfg = rules?.saudeDoAtleta ?? {}
+      sendJson(res, 200, {
+        estado: estado ? { modo: estado.modo, relato: healthResponse(estado.report), restantes: estado.restantes ?? null } : null,
+        historico: healthHistory.all(user.id).map(healthResponse),
+        tipos: Object.entries(cfg.tipos ?? {}).map(([valor, t]) => ({ valor, nome: t.nome, gravidade: t.gravidade })),
+      })
+    },
+
+    // POST /api/health { tipo, local, observacao } -> relata um sintoma ou dor (DEC-C34, C64, C65, C66)
+    async reportHealth(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const body = await readJson(req)
+      const cfg = rules?.saudeDoAtleta ?? {}
+      const tipo = cfg.tipos?.[body.tipo]
+      if (!tipo) throw new HttpError(400, 'Escolha o que você está sentindo.')
+      const local = typeof body.local === 'string' ? body.local.trim().slice(0, 80) : ''
+      const observacao = typeof body.observacao === 'string' ? body.observacao.trim().slice(0, 1000) : ''
+      // Recorrente (C65): o mesmo tipo (ou o mesmo local) já relatado nos últimos dias
+      const desde = maisDias(today, -(cfg.recorrenteEmDias ?? 90))
+      const anteriores = healthHistory.all(user.id).filter((r) => r.data >= desde &&
+        (r.tipo === body.tipo || (local && r.local && r.local.toLowerCase() === local.toLowerCase())))
+      const recorrente = anteriores.length + 1 >= (cfg.recorrenteCom ?? 2)
+      // Voltou (C66): sintoma de novo logo depois de resolver um importante -> trata como importante
+      const ultimo = lastResolvedImportant.get(user.id)
+      const voltou = Boolean(ultimo && diasEntre(ultimo.resolvido_em.slice(0, 10), today) <= (cfg.voltouEmDias ?? 14))
+      const gravidade = voltou ? 'importante' : tipo.gravidade
+      // Um relato em aberto por vez: o novo substitui o anterior
+      for (const r of openHealth.all(user.id)) resolveHealth.run(new Date().toISOString(), r.id, user.id)
+      const id = Number(insertHealth.run(user.id, body.tipo, gravidade, local, observacao, Number(recorrente), Number(voltou), new Date().toISOString(), today).lastInsertRowid)
+      if (findCurrentPreparation.get(user.id) && profileOf(user.id)) {
+        try {
+          buildPeriodization(user.id, today, gravidade === 'importante' ? 'Problema de saúde: treinos só leves até você confirmar que está bem' : 'Sintoma leve: próximos treinos mais leves')
+        } catch {
+          applyActiveAdaptations(user.id, today)
+        }
+      }
+      sendJson(res, 201, { relato: healthResponse(findHealth.get(id, user.id)), estado: healthState(user.id, today)?.modo ?? null })
+    },
+
+    // POST /api/health/:id/insist -> quer treinar mesmo assim: fica registrado; o alerta não se repete e o
+    // treino continua leve até ele confirmar que está bem (a recusa não é sinal de que está apto)
+    insistHealth(req, res, { id }) {
+      const user = requireUser(req)
+      const r = findHealth.get(parseId(id), user.id)
+      if (!r) throw new HttpError(404, 'Relato não encontrado.')
+      insistHealth.run(new Date().toISOString(), r.id, user.id)
+      sendJson(res, 200, { relato: healthResponse(findHealth.get(r.id, user.id)) })
+    },
+
+    // POST /api/health/:id/resolve -> "Já estou bem": volta gradual (DEC-C66)
+    resolveHealthReport(req, res, { id }) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const r = findHealth.get(parseId(id), user.id)
+      if (!r) throw new HttpError(404, 'Relato não encontrado.')
+      resolveHealth.run(new Date().toISOString(), r.id, user.id)
+      if (findCurrentPreparation.get(user.id) && profileOf(user.id)) {
+        try {
+          buildPeriodization(user.id, today, r.gravidade === 'importante' ? 'Melhorou: volta gradual aos treinos' : 'Melhorou: treinos normais')
+        } catch {
+          // (sem dados para montar: fica para o próximo "Gerar treinos")
+        }
+      }
+      sendJson(res, 200, { relato: healthResponse(findHealth.get(r.id, user.id)), estado: healthState(user.id, today)?.modo ?? null })
     },
 
     // POST /api/block-reviews/:id/seen -> o atleta fechou o resumo do bloco
