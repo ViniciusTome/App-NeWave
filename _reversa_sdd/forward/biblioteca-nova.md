@@ -14,9 +14,11 @@
 - **Nº de séries** e **intervalo entre as séries** (opcional).
 - **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
 - **Por tempo** (usuário, 2026-12-01): o bloco pode ser por tempo em vez de metragem (ex.: 3 x 5' · A1 · D30"); a pirâmide compara repetições × tempo. Troca de nado só com metragem. A lista mostra metros e minutos.
+- **Metragem livre, de 5 em 5 m** (usuário, 2026-12-01): em série para provas de 50 ou 100 m, ou de velocidade (tipo ou rótulo); ex.: 25, 30, 35, 40, 45. Nas outras, múltiplos de 25.
 - **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem).
 - **Intervalo entre os blocos de repetições** (opcional, usuário 2026-12-01): um para cada troca de bloco ("Intervalo até o bloco N"); vazio = sem intervalo. Ex.: 1×400 → 2×200 sem intervalo; 2×200 → 4×100 com 1'.
 - **Série fixa:** o app nunca diminui; entra inteira ou ele escolhe outra (ex.: 1×200 · 2×100 · 1×200 · 2×100). **Parâmetro de evolução:** pode repetir na periodização.
+- **🔒 Travada** (usuário, 2026-12-01): repetições e metragem travadas; o gerador só pode mudar o **número de séries** (Etapa 2).
 - **Variações de equipamento:** na mesma série, cada variação com o material de cada bloco.
 - **Nado** (usuário, 2026-12-01): além de crawl, costas, peito, borboleta, medley, livre, melhor estilo e estilo da prova, também **2º estilo** e **pior estilo** (o app troca pelo estilo do atleta).
 - **Troca de nado na repetição** (usuário, 2026-12-01): a cada 25 m (ida e volta), 50 m ou 100 m, com 2 a 4 nados na ordem. Ex.: 4 x 50 ida borboleta, volta crawl; 2 x 200 medley (borboleta/costas/peito/crawl) trocando a cada 50 m. A metragem tem que ser maior e múltipla da troca.

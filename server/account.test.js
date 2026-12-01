@@ -261,10 +261,15 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.match(intervalos.texto, /1 x 400 m · A1 · crawl\n2 x 200 m · A1 · crawl\n {2}c\/1' de intervalo\n4 x 100 m/)
   // Para provas de: guarda só as válidas; nenhuma = qualquer
   const deVelocidade = (await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: {
-    partes: ['principal'], tipo: 'velocidade', vezes: 1, provas: ['50', '100', 'x'], niveis: ['elite', 'avancado1', 'nada'], blocos: [{ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl' }],
+    partes: ['principal'], tipo: 'velocidade', vezes: 1, provas: ['50', '100', 'x'], niveis: ['elite', 'avancado1', 'nada'], blocos: [{ repeticoes: 8, distancia: 35, modo: 'forte', nado: 'crawl' }],
   } })).body
   assert.deepEqual(deVelocidade.serie?.provas, ['50', '100'])
   assert.deepEqual(deVelocidade.serie.niveis, ['avancado1', 'elite'])
+  assert.equal(deVelocidade.serie.travada, false)
+  const trintaECinco = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1, blocos: [{ repeticoes: 8, distancia: 35, modo: 'A1', nado: 'crawl' }],
+  } })).body
+  assert.match(trintaECinco.erros.join(' '), /múltiplos de 25/)
   await chamar(`/api/admin/series/${deVelocidade.serie.id}`, { method: 'DELETE', cookie: chefe })
   // Estímulo por tempo: 3 x 5' (minutos no lugar dos metros)
   const porTempo = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {

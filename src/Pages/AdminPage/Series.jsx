@@ -25,7 +25,7 @@ const paraEnvio = (f) => ({
 
 const doServidor = (s) => ({
     id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', 
-    piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
+    piramide: s.piramide, fixa: s.fixa, travada: Boolean(s.travada), parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
         ...b, descanso: b.descanso ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
         intervaloDepois: b.intervaloDepois ?? (i < s.blocos.length - 1 ? s.intervaloBlocos ?? s.intervaloDegraus ?? '' : ''),
@@ -95,7 +95,7 @@ export const SeriesAdmin = () => {
                             {s.fases?.length ? ` · ${s.fases.map((x) => faseDa[x]).join(' + ')}` : ''}
                             {s.niveis?.length ? ` · ${s.niveis.map((x) => nivelDa[x]).join(', ')}` : ''}
                             {s.provas?.length ? ` · provas de ${s.provas.map((x) => provaDa[x]).join(' + ')}` : ''}
-                            {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
+                            {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.travada ? ' · 🔒' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
                         </p>
                         <pre className={styles.texto}>{s.texto}</pre>
                         {s.variacoes.length > 1 && <p className={styles.vazio}>{s.variacoes.length} variações de equipamento</p>}
@@ -120,6 +120,8 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     const espera = useRef(null)
     const muda = (campo, valor) => setF((x) => ({ ...x, [campo]: valor }))
     const envio = useMemo(() => paraEnvio(f), [f])
+    // Metragem de 5 em 5 m: provas de 50 ou 100 m, ou série de velocidade
+    const livre = f.provas.some((p) => p === '50' || p === '100') || f.tipo === 'velocidade' || f.partes.includes('velocidade')
 
     // Enquanto escreve: confere (erros, texto, metros e séries iguais), sem salvar
     useEffect(() => {
@@ -290,6 +292,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
             <div className={styles.opcoes}>
                 <label className={styles.marca}><input type='checkbox' checked={f.piramide} onChange={(e) => muda('piramide', e.target.checked)} /> Pirâmide</label>
                 <label className={styles.marca}><input type='checkbox' checked={f.fixa} onChange={(e) => muda('fixa', e.target.checked)} /> Série fixa (o app nunca diminui: entra inteira ou escolhe outra)</label>
+                <label className={styles.marca}><input type='checkbox' checked={Boolean(f.travada)} onChange={(e) => muda('travada', e.target.checked)} /> 🔒 Travar repetições e metragem (o app só muda o nº de séries)</label>
                 <label className={styles.marca}><input type='checkbox' checked={f.parametro} onChange={(e) => muda('parametro', e.target.checked)} /> Parâmetro de evolução (série de referência: o atleta repete para comparar)</label>
             </div>
 
@@ -307,7 +310,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                         </label>
                         {b.porTempo
                             ? <label className={styles.campo}>Tempo (min)<input type='number' min='0.5' step='0.5' value={b.minutos} onChange={(e) => mudaBloco(i, 'minutos', e.target.value)} /></label>
-                            : <label className={styles.campo}>Metragem (m)<input type='number' min='25' step='25' value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
+                            : <label className={styles.campo}>Metragem (m)<input type='number' min={livre ? 5 : 25} step={livre ? 5 : 25} value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
                         {!b.alterna && <label className={styles.campo}>Modo
                             <select value={b.modo} onChange={(e) => mudaBloco(i, 'modo', e.target.value)}>
                                 {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
