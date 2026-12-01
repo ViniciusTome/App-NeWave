@@ -2040,3 +2040,29 @@ test('peito com palmar + boia só até 25 m (palmar sozinho pode); com prova de 
     }
   }
 })
+
+test('evolução individual na prova antecipada ou adiada (DEC-C06)', async () => {
+  const { periodPhases } = await import('./generator.js')
+  const dias = (fim, extra) => {
+    const fases = {}
+    for (let d = 0; ; d++) {
+      const data = new Date(Date.parse('2027-01-01T12:00:00Z') + d * 864e5).toISOString().slice(0, 10)
+      if (data > fim) break
+      const f = periodPhases(rules, '2027-01-01', fim, 'intermediario', 3, false, extra)(data).fase
+      fases[f] = (fases[f] ?? 0) + 1
+    }
+    return fases
+  }
+  // Antecipada, 40 dias: sem evolução (ou sem dados) só Acumulação + Realização; evoluindo, A = T
+  assert.equal(dias('2027-02-09', { subnivel: 'intermediario2' }).transicao, undefined)
+  const ev40 = dias('2027-02-09', { subnivel: 'intermediario2', evolucao: 'evoluindo' })
+  assert.ok(Math.abs(ev40.acumulacao - ev40.transicao) <= 1, JSON.stringify(ev40))
+  // 50 dias: A 28 · T 14 (Intermediário 2) -> evoluindo: A 21 · T 21
+  const normal50 = dias('2027-02-19', { subnivel: 'intermediario2' })
+  const ev50 = dias('2027-02-19', { subnivel: 'intermediario2', evolucao: 'evoluindo' })
+  assert.ok(ev50.transicao > normal50.transicao, `${JSON.stringify(normal50)} ${JSON.stringify(ev50)}`)
+  // Adiada (longa): sem evolução, a sobra vai toda para a Acumulação (menos Transição que o normal)
+  const normal = dias('2027-05-20', { subnivel: 'intermediario2' })
+  const sem = dias('2027-05-20', { subnivel: 'intermediario2', evolucao: 'semEvolucao' })
+  assert.ok(sem.acumulacao >= normal.acumulacao && (sem.transicao ?? 0) <= (normal.transicao ?? 0), `${JSON.stringify(normal)} ${JSON.stringify(sem)}`)
+})
