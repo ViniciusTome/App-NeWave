@@ -3,7 +3,7 @@
 // Privacidade (LGPD, item 4): só nome, email, contagens e suporte; nada de anamnese, lesões ou PAR-Q.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { HttpError, readJson, sendJson } from './http.js'
-import { OPCOES, assinatura, metrosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
+import { OPCOES, assinatura, metrosDaSerie, minutosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
 
 export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotecaNovaPath = null }) {
   const admins = new Set(adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
@@ -44,7 +44,7 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
   const deleteSerie = db.prepare('DELETE FROM series_library WHERE id = ?')
   const publica = (row) => {
     const serie = JSON.parse(row.dados)
-    return { id: row.id, ativa: row.ativa === 1, ...serie, metros: metrosDaSerie(serie), texto: textoDaSerie(serie), atualizadaEm: row.updated_at }
+    return { id: row.id, ativa: row.ativa === 1, ...serie, metros: metrosDaSerie(serie), minutos: minutosDaSerie(serie), texto: textoDaSerie(serie), atualizadaEm: row.updated_at }
   }
   const iguais = (serie, id = 0) => sameSignature.all(assinatura(serie), id).map((r) => ({ id: r.id, parte: r.parte, texto: textoDaSerie(JSON.parse(r.dados)) }))
   // Arquivo do projeto (server/series/biblioteca-nova.json): atualizado a cada mudança; com o banco vazio,
@@ -87,7 +87,7 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
       requireAdmin(req)
       const body = await readJson(req)
       const { serie, erros } = validarSerie(body)
-      sendJson(res, 200, { erros: erros ?? [], iguais: serie ? iguais(serie, Number(body.id) || 0) : [], texto: serie ? textoDaSerie(serie) : null, metros: serie ? metrosDaSerie(serie) : null })
+      sendJson(res, 200, { erros: erros ?? [], iguais: serie ? iguais(serie, Number(body.id) || 0) : [], texto: serie ? textoDaSerie(serie) : null, metros: serie ? metrosDaSerie(serie) : null, minutos: serie ? minutosDaSerie(serie) : null })
     },
 
     // POST /api/admin/series -> cadastra (série igual a outra não entra)

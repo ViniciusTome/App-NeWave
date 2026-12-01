@@ -6,7 +6,8 @@ import styles from './admin.module.css'
 // calcula os tempos, só diminui o volume e só tira material por segurança (Etapa 2). Enquanto ele não
 // disser que terminou, os treinos continuam com a biblioteca atual.
 
-const BLOCO_VAZIO = { repeticoes: '', distancia: '', modo: '', nado: 'crawl', troca: null, descanso: '', intervaloDepois: '' }
+const BLOCO_VAZIO = { repeticoes: '', porTempo: false, minutos: '', distancia: '', modo: '', nado: 'crawl', troca: null, descanso: '', intervaloDepois: '' }
+const medidaDo = (b) => (b.porTempo ? (b.minutos ? `${b.minutos}'` : '?') : b.distancia || '?')
 const MEDLEY = ['borboleta', 'costas', 'peito', 'crawl']
 const NOVA = { objetivo: 'treino', partes: [], fases: [], provas: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
@@ -15,7 +16,9 @@ const paraEnvio = (f) => ({
     vezes: Number(f.vezes),
     intervaloSeries: f.intervaloSeries === '' ? null : Number(f.intervaloSeries),
     blocos: f.blocos.map((b) => ({
-        ...b, repeticoes: Number(b.repeticoes), distancia: Number(b.distancia), descanso: b.descanso === '' ? null : Number(b.descanso),
+        ...b, repeticoes: Number(b.repeticoes), distancia: b.porTempo ? null : Number(b.distancia),
+        troca: b.porTempo ? null : b.troca ?? null,
+        tempo: b.porTempo ? Math.round(Number(String(b.minutos).replace(',', '.')) * 60) : null, descanso: b.descanso === '' ? null : Number(b.descanso),
         intervaloDepois: b.intervaloDepois === '' || b.intervaloDepois === undefined ? null : Number(b.intervaloDepois),
     })),
 })
@@ -24,7 +27,7 @@ const doServidor = (s) => ({
     id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', 
     piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
-        ...b, descanso: b.descanso ?? '',
+        ...b, descanso: b.descanso ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
         intervaloDepois: b.intervaloDepois ?? (i < s.blocos.length - 1 ? s.intervaloBlocos ?? s.intervaloDegraus ?? '' : ''),
     })),
     variacoes: s.variacoes,
@@ -87,7 +90,7 @@ export const SeriesAdmin = () => {
                 {lista.map((s) => (
                     <li key={s.id} className={s.ativa ? '' : styles.inativa}>
                         <p className={styles.quem}>
-                            nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]} · {s.metros} m
+                            nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]}{s.metros ? ` · ${s.metros} m` : ''}{s.minutos ? ` · ${s.minutos} min` : ''}
                             {s.fases?.length ? ` · ${s.fases.map((x) => faseDa[x]).join(' + ')}` : ''}
                             {s.provas?.length ? ` · provas de ${s.provas.map((x) => provaDa[x]).join(' + ')}` : ''}
                             {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
@@ -281,19 +284,28 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                     <div key={i} className={styles.blocoSerie}>
                         <span className={styles.numero}>{i + 1}</span>
                         <label className={styles.campo}>Repetições<input type='number' min='1' value={b.repeticoes} onChange={(e) => mudaBloco(i, 'repeticoes', e.target.value)} /></label>
-                        <label className={styles.campo}>Metragem (m)<input type='number' min='25' step='25' value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>
+                        <label className={styles.campo}>Por
+                            <select value={b.porTempo ? 'tempo' : 'metros'} onChange={(e) => mudaBloco(i, 'porTempo', e.target.value === 'tempo')}>
+                                <option value='metros'>Metragem</option>
+                                <option value='tempo'>Tempo</option>
+                            </select>
+                        </label>
+                        {b.porTempo
+                            ? <label className={styles.campo}>Tempo (min)<input type='number' min='0.5' step='0.5' value={b.minutos} onChange={(e) => mudaBloco(i, 'minutos', e.target.value)} /></label>
+                            : <label className={styles.campo}>Metragem (m)<input type='number' min='25' step='25' value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
                         <label className={styles.campo}>Modo
                             <select value={b.modo} onChange={(e) => mudaBloco(i, 'modo', e.target.value)}>
                                 {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                             </select>
                         </label>
-                        {!b.troca && (
+                        {(!b.troca || b.porTempo) && (
                             <label className={styles.campo}>Nado
                                 <select value={b.nado} onChange={(e) => mudaBloco(i, 'nado', e.target.value)}>
                                     {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                                 </select>
                             </label>
                         )}
+                        {!b.porTempo && (
                         <label className={styles.campo}>Troca de nado a cada
                             <select value={b.troca?.aCada ?? ''} onChange={(e) => mudaTroca(i, e.target.value)}>
                                 <option value=''>Não troca</option>
@@ -302,7 +314,8 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                 <option value='100'>100 m</option>
                             </select>
                         </label>
-                        {b.troca && (
+                        )}
+                        {b.troca && !b.porTempo && (
                             <div className={`${styles.campo} ${styles.intervaloDepois}`}>
                                 <span>Nados, na ordem da troca</span>
                                 <div className={styles.trocaNados}>
@@ -352,7 +365,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                         <div key={bi} className={styles.variacao}>
                                             {!porRep && (
                                                 <div className={styles.opcoes}>
-                                                    <span className={styles.numero}>{b.repeticoes || '?'}×{b.distancia || '?'}</span>
+                                                    <span className={styles.numero}>{b.repeticoes || '?'}×{medidaDo(b)}</span>
                                                     {opcoes.equipamentos.map(([eq, n]) => (
                                                         <label key={eq} className={styles.marca}>
                                                             <input type='checkbox' checked={atual.includes(eq)} onChange={() => trocaEquip(vi, bi, eq, si)} /> {n}
@@ -362,12 +375,12 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                             )}
                                             {si === null && reps > 1 && reps <= 20 && (
                                                 <label className={styles.marca}>
-                                                    <input type='checkbox' checked={Boolean(porRep)} onChange={(e) => trocaPorRepeticao(vi, bi, e.target.checked)} /> Material diferente em cada repetição ({b.repeticoes}×{b.distancia || '?'})
+                                                    <input type='checkbox' checked={Boolean(porRep)} onChange={(e) => trocaPorRepeticao(vi, bi, e.target.checked)} /> Material diferente em cada repetição ({b.repeticoes}×{medidaDo(b)})
                                                 </label>
                                             )}
                                             {porRep && porRep.map((m, r) => (
                                                 <div key={r} className={styles.opcoes}>
-                                                    <span className={styles.numero}>{r + 1}º {b.distancia || '?'}</span>
+                                                    <span className={styles.numero}>{r + 1}º {medidaDo(b)}</span>
                                                     {opcoes.equipamentos.map(([eq, n]) => (
                                                         <label key={eq} className={styles.marca}>
                                                             <input type='checkbox' checked={m.includes(eq)} onChange={() => trocaEquipRep(vi, bi, r, eq)} /> {n}
@@ -390,7 +403,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
             </label>
 
             <div className={styles.previa}>
-                <p className={styles.quem}>Como fica{conferencia?.metros ? ` · ${conferencia.metros} m` : ''}</p>
+                <p className={styles.quem}>Como fica{conferencia?.metros ? ` · ${conferencia.metros} m` : ''}{conferencia?.minutos ? ` · ${conferencia.minutos} min` : ''}</p>
                 {conferencia?.texto && <pre className={styles.texto}>{conferencia.texto}</pre>}
                 {iguais.length > 0 && (
                     <p className={styles.aviso} role='alert'>Atenção: igual à série nº {iguais.map((s) => s.id).join(', nº ')} já cadastrada.</p>

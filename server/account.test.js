@@ -265,6 +265,14 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   } })).body
   assert.deepEqual(deVelocidade.serie?.provas, ['50', '100'])
   await chamar(`/api/admin/series/${deVelocidade.serie.id}`, { method: 'DELETE', cookie: chefe })
+  // Estímulo por tempo: 3 x 5' (minutos no lugar dos metros)
+  const porTempo = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1, blocos: [{ repeticoes: 3, tempo: 300, modo: 'A1', nado: 'crawl', descanso: 30 }, { repeticoes: 4, distancia: 50, modo: '', nado: 'crawl' }],
+  } })).body
+  assert.equal(porTempo.erros.length, 0, JSON.stringify(porTempo.erros))
+  assert.match(porTempo.texto, /3 x 5' · A1 · crawl · D30"\n4 x 50 m/)
+  assert.equal(porTempo.metros, 200)
+  assert.equal(porTempo.minutos, 15)
   // Troca de nado: ida borboleta e volta crawl; medley a cada 50 m; 2º estilo e pior estilo
   const troca = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
     partes: ['principal'], tipo: 'aerobica', vezes: 1,

@@ -12,6 +12,7 @@
 - **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
 - **Nº de séries** e **intervalo entre as séries** (opcional).
 - **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
+- **Por tempo** (usuário, 2026-12-01): o bloco pode ser por tempo em vez de metragem (ex.: 3 x 5' · A1 · D30"); a pirâmide compara repetições × tempo. Troca de nado só com metragem. A lista mostra metros e minutos.
 - **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem).
 - **Intervalo entre os blocos de repetições** (opcional, usuário 2026-12-01): um para cada troca de bloco ("Intervalo até o bloco N"); vazio = sem intervalo. Ex.: 1×400 → 2×200 sem intervalo; 2×200 → 4×100 com 1'.
 - **Série fixa:** o app nunca diminui; entra inteira ou ele escolhe outra (ex.: 1×200 · 2×100 · 1×200 · 2×100). **Parâmetro de evolução:** pode repetir na periodização.
@@ -53,6 +54,7 @@
   - **Realização fica só com as dela** (é uma semana só; não compensa gastar um dia com série de outra fase).
   - ⚠️ **Antes de fazer a Etapa 2, perguntar ao usuário** se as séries só de Acumulação que não são aeróbicas entram na Transição (com chance pequena) ou nunca.
 - **Para provas de** (usuário, 2026-12-01; campo já no cadastro): 50, 100, 200, 400 ou mais, qualquer. Quem compete recebe só as séries da distância da prova-alvo (ou "qualquer"); no **condicionamento (sem competição), todas valem**. Ex.: séries de velocidade para 50 e 100.
+- **Séries por tempo** (usuário, 2026-12-01): valem também para **quem compete**, principalmente na **iniciação** (não só saúde e condicionamento).
 - **Material:** o app só tira por segurança (ex.: lesão no ombro → sem palmar; peito com palmar + boia no máximo 25 m); nunca acrescenta.
 
 ## Etapas

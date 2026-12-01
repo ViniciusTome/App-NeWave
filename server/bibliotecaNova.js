@@ -72,7 +72,7 @@ export function validarSerie(entrada) {
   // ('intervaloDepois' de cada bloco; o antigo, igual para todos, vale onde o bloco não tem o dele)
   const intervaloComum = segundosOuNulo(e.intervaloBlocos ?? e.intervaloDegraus)
   const blocos = Array.isArray(e.blocos) ? e.blocos.map((b, i, todos) => ({
-    repeticoes: Number(b?.repeticoes), distancia: Number(b?.distancia), modo: b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
+    repeticoes: Number(b?.repeticoes), tempo: segundosOuNulo(b?.tempo), distancia: segundosOuNulo(b?.tempo) !== null ? null : Number(b?.distancia), modo: b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
     troca: trocaDe(b?.troca),
     intervaloDepois: i < todos.length - 1 ? segundosOuNulo(b?.intervaloDepois !== undefined ? b.intervaloDepois : intervaloComum) : null,
   })) : []
@@ -81,12 +81,16 @@ export function validarSerie(entrada) {
   blocos.forEach((b, i) => {
     const n = `Bloco ${i + 1}`
     if (!inteiro(b.repeticoes, 1, 50)) erros.push(`${n}: repetições de 1 a 50.`)
-    if (!inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) erros.push(`${n}: metragem em múltiplos de 25 m (25 a 3000).`)
+    // Estímulo por tempo (usuário, 2026-12-01): ex.: 3 x 5' (no lugar da metragem), de 30" a 60'
+    if (b.tempo !== null) {
+      if (!inteiro(b.tempo, 30, 3600)) erros.push(`${n}: tempo de 30 segundos a 60 minutos.`)
+      b.troca = null // troca de nado só com metragem
+    } else if (!inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) erros.push(`${n}: metragem em múltiplos de 25 m (25 a 3000).`)
     if (!MODOS.has(b.modo)) erros.push(`${n}: modo inválido.`)
-    if (b.troca) {
+    if (b.troca && b.tempo === null) {
       const t = b.troca
       if (!TROCAS.includes(t.aCada)) erros.push(`${n}: troca de nado a cada 25, 50 ou 100 m.`)
-      else if (b.distancia % t.aCada !== 0 || b.distancia <= t.aCada) erros.push(`${n}: para trocar a cada ${t.aCada} m, a metragem tem que ser maior e múltipla de ${t.aCada}.`)
+      else if (b.tempo === null && b.distancia % t.aCada !== 0 || b.distancia <= t.aCada) erros.push(`${n}: para trocar a cada ${t.aCada} m, a metragem tem que ser maior e múltipla de ${t.aCada}.`)
       if (t.nados.length < 2 || t.nados.length > 4 || t.nados.some((x) => !NADOS.has(x) || x === 'medley')) erros.push(`${n}: na troca de nado, escolha de 2 a 4 nados.`)
       else b.nado = t.nados[0]
     }
@@ -97,8 +101,8 @@ export function validarSerie(entrada) {
   const piramide = Boolean(e.piramide)
   if (piramide) {
     if (blocos.length < 2) erros.push('Pirâmide: no mínimo 2 degraus.')
-    const metros = new Set(blocos.map((b) => b.repeticoes * b.distancia))
-    if (metros.size > 1) erros.push('Pirâmide: todos os degraus precisam ter a mesma metragem (repetições × metragem).')
+    const metros = new Set(blocos.map((b) => (b.tempo !== null ? `t${b.repeticoes * b.tempo}` : b.repeticoes * b.distancia)))
+    if (metros.size > 1) erros.push('Pirâmide: todos os degraus precisam ter a mesma metragem (repetições × metragem) ou o mesmo tempo (repetições × tempo).')
   }
   // Variações de equipamento: cada uma com o material de cada bloco (a 1ª é a principal). Com
   // 'porSerie' (usuário, 2026-12-01), o material de cada bloco em cada série (1ª, 2ª, 3ª...)
@@ -139,7 +143,7 @@ export function assinatura(serie) {
   return JSON.stringify({
     objetivo: serie.objetivo ?? 'treino',
     vezes: serie.vezes,
-    blocos: serie.blocos.map((b) => [b.repeticoes, b.distancia, b.modo, b.nado, b.troca ?? null]),
+    blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, b.modo, b.nado, b.troca ?? null]),
     variacoes: serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])).sort(),
   })
 }
@@ -149,6 +153,8 @@ const MODO = NOME(OPCOES.modos)
 const NADO = NOME(OPCOES.nados)
 const EQUIP = { pe_de_pato: 'PÉ', palmar: 'PALM', pull_buoy: 'BOIA', prancha: 'PRANCHA', paraquedas: 'PARAQ', elastico: 'ELÁST', snorkel: 'SNORKEL' }
 const tempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}'${s % 60 ? `${String(s % 60).padStart(2, '0')}"` : ''}` : `${s}"`)
+
+const medida = (b) => (b.tempo ? tempo(b.tempo) : b.distancia)
 
 // Texto da série (como o treinador vê na lista), com a 1ª variação de equipamento
 const comMaterial = (lista) => (lista?.length ? `c/${lista.map((x) => EQUIP[x]).join(' + ')}` : 'nadando')
@@ -164,13 +170,13 @@ export function textoDaSerie(serie, variacao = 0) {
   const eq = v.porSerie ? [] : v.equipamentos ?? []
   // Material diferente em cada série: uma linha por série (1ª série: 200 c/PÉ · 100 c/PALM · 50 nadando)
   const porSerie = v.porSerie
-    ? v.porSerie.map((blocos, k) => `${k + 1}ª série: ${blocos.map((m, i) => `${serie.blocos[i].distancia} ${comMaterial(m)}`).join(' · ')}`)
+    ? v.porSerie.map((blocos, k) => `${k + 1}ª série: ${blocos.map((m, i) => `${medida(serie.blocos[i])} ${comMaterial(m)}`).join(' · ')}`)
     : []
   const porRep = v.porRepeticao ?? {}
   const antigo = serie.intervaloBlocos ?? serie.intervaloDegraus ?? null
   const linhas = serie.blocos.flatMap((b, i) => {
     const linha = [
-      `${b.repeticoes} x ${b.distancia} m`, b.modo ? MODO[b.modo] : null, b.troca ? textoDaTroca(b.troca) : NADO[b.nado]?.toLowerCase(),
+      `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${b.distancia} m`}`, b.modo ? MODO[b.modo] : null, b.troca ? textoDaTroca(b.troca) : NADO[b.nado]?.toLowerCase(),
       porRep[i] ? porRep[i].map((m, r) => `${r + 1}º ${comMaterial(m)}`).join(', ') : eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null,
       b.descanso ? `D${tempo(b.descanso)}` : null,
     ].filter(Boolean).join(' · ')
@@ -181,4 +187,6 @@ export function textoDaSerie(serie, variacao = 0) {
   return [cabeca, ...linhas, ...porSerie].filter(Boolean).join('\n')
 }
 
-export const metrosDaSerie = (serie) => serie.vezes * serie.blocos.reduce((t, b) => t + b.repeticoes * b.distancia, 0)
+// Blocos por tempo não entram nos metros; entram nos minutos
+export const metrosDaSerie = (serie) => serie.vezes * serie.blocos.reduce((t, b) => t + (b.tempo ? 0 : b.repeticoes * b.distancia), 0)
+export const minutosDaSerie = (serie) => Math.round(serie.vezes * serie.blocos.reduce((t, b) => t + (b.tempo ? b.repeticoes * b.tempo : 0), 0) / 6) / 10
