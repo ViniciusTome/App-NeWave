@@ -315,3 +315,9 @@
     flex: 1 1 120px;
     min-width: 0;
 }
+
+.blocoSerie > .intervaloDepois {
+    flex: 1 1 100%;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(158, 221, 255, 0.35);
+}
