@@ -441,7 +441,9 @@
     "fatorDoEstilo": { "crawl": 1, "costas": 1.3, "borboleta": 1.3, "medley": 1.3, "peito": 1.3 },
     "negPosFinalForte": { "ateMetros": 100, "descanso": [20, 30] },
     "_comentarioVelocidade": "Velocidade: avançado nos 25 m sai a cada 30\" (25\" na Realização); nos outros casos o tempo forte (melhor estimado pela tabela de percentuais) + 20\" a 30\" de descanso. Sem tempo: 'c/20\" a 30\" de descanso'. Nunca 1/1. O estilo da velocidade é sorteado entre os que o atleta nada (crawl com o dobro de chance).",
-    "velocidade": { "avancado": { "25": 30 }, "descanso": [20, 30], "pesoDoCrawl": 2 }
+    "_comentarioVelocidadeC16": "DEC-C16, C18, C19 (usuário, 2026-12-01): intermediário recém-promovido (menos de 'intermediarioExperiente.semanasNoNivel' semanas no nível ou sem evolução demonstrada; o Intermediário 3 já é experiente) não tem velocidade na Acumulação e, na Transição, faz velocidade forte sem ir ao máximo, com 'descansoDoRecemPromovido'.",
+    "velocidade": { "avancado": { "25": 30 }, "descanso": [20, 30], "descansoDoRecemPromovido": [30, 40], "pesoDoCrawl": 2 },
+    "intermediarioExperiente": { "semanasNoNivel": 12 }
   },
   "tabelaDeTempos": {
     "50": { "divisor": 8, "ajustes": { "A1": [-3, -2], "A2": [-5, -4], "A3": [-7, -6] } },

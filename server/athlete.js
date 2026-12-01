@@ -1475,6 +1475,27 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return null
   }
 
+  // Intermediário experiente (DEC-C16; usuário, 2026-12-01): o Intermediário 3, ou 12 semanas no nível
+  // com evolução demonstrada nesse tempo (degrau acima do inicial, avaliação de bloco "evoluiu" ou subiu
+  // de subnível dentro do intermediário). Os outros intermediários são recém-promovidos.
+  const reviewEvolvedSince = db.prepare("SELECT COUNT(*) AS total FROM block_reviews WHERE user_id = ? AND situacao = 'evoluiu' AND fim >= ?")
+  const firstTrainingOf = db.prepare('SELECT MIN(date) AS date FROM trainings WHERE user_id = ?')
+  function velocidadeDoIntermediarioDe(userId, level, today) {
+    if (level?.level !== 'intermediario') return null
+    if (level.subnivel === 'intermediario3') return 'experiente'
+    // desde quando é intermediário: a mudança de nível registrada; sem ela, a 1ª preparação como intermediário
+    const historico = preparationsLevels.all(userId)
+    const primeira = historico.find((p) => nivelDoSubnivel(p.subnivel) === 'intermediario')
+    const desde = mudancaDeNivelEm(userId) ?? primeira?.created_at?.slice(0, 10) ?? firstTrainingOf.get(userId)?.date ?? today
+    const semanas = diasEntre(desde, today) / 7
+    if (semanas < (rules?.saidas?.intermediarioExperiente?.semanasNoNivel ?? 12)) return 'recem'
+    const subiuSubnivel = historico.filter((p) => p.created_at.slice(0, 10) >= desde && nivelDoSubnivel(p.subnivel) === 'intermediario')
+      .some((p, i, arr) => i > 0 && SUBLEVELS.indexOf(p.subnivel) > SUBLEVELS.indexOf(arr[0].subnivel))
+    const evoluiu = degrauAtualDe(userId, 'intermediario') > degrauInicial(rules, 'intermediario') ||
+      reviewEvolvedSince.get(userId, desde).total > 0 || subiuSubnivel
+    return evoluiu ? 'experiente' : 'recem'
+  }
+
   function bagagemDe(userId, today) {
     const completas = pastCompetitivePreparations.all(userId, today).filter((p) => {
       const fases = new Set(donePlansOf.all(userId, p.id).map((t) => parsePlan(t.plan)?.fase).filter(Boolean))
@@ -1823,6 +1844,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         },
         // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
         subnivel: level.subnivel ?? null,
+        // Intermediário experiente ou recém-promovido (DEC-C16, C18, C19): a velocidade
+        velocidadeDoIntermediario: velocidadeDoIntermediarioDe(userId, level, today),
         // Prova antecipada ou adiada (DEC-C06): a evolução de cada atleta conta na remontagem
         evolucaoNaRemontada: remontada ? evolucaoDe(userId, level, today, ativa.id) : null,
         // (prova antecipada: o avançado que já fez a 1ª Acumulação pode ir direto à Transição; o

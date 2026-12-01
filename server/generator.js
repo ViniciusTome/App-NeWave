@@ -156,6 +156,8 @@ export function saidaFor(rules, athlete, bloco, valor, fator = 1) {
 
 // Saída da velocidade: avançado nos 25 m a cada 30"; nos outros casos o tempo forte
 // estimado + 20" a 30" de descanso (nunca 1/1).
+const contida = (athlete) => athlete.velocidadeDoIntermediario === 'recem' && athlete.fase === 'transicao'
+
 export function saidaVelocidade(rules, athlete, bloco, fator = 1) {
     const cfg = rules.saidas?.velocidade
     if (!cfg) return null
@@ -173,7 +175,8 @@ export function saidaVelocidade(rules, athlete, bloco, fator = 1) {
         return saidaComDescanso(athlete, nado, saida - nado)
     }
     if (nado === null) return null
-    const [de, ate] = cfg.descanso ?? [20, 30]
+    // (intermediário recém-promovido na Transição: descanso maior, sem ir ao máximo, DEC-C18/C19)
+    const [de, ate] = (contida(athlete) ? cfg.descansoDoRecemPromovido : null) ?? cfg.descanso ?? [20, 30]
     return saidaComDescanso(athlete, nado, (de + ate) / 2)
 }
 
@@ -1270,7 +1273,9 @@ export function fatiasDasPrincipais(rules, principais, segundos, porMetro, rando
 function buildTraining({ rules, library, athlete, pace, random, recentes, proibidas = [], bloqueadas, fatorPrincipal = 1, tecnica = null, estadoTecnica = null, focoDoEstilo = null, volumeDaEtapa = 1, numero = 1 }) {
     // (avançado com "sim" no PAR-Q na 1ª periodização: velocidade aos poucos, `athlete.fatorDaVelocidade`)
     const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve) || athlete.fatorDaVelocidade === 0
-    let estrutura = partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => !leve || p !== 'velocidade')
+    // (intermediário recém-promovido na Acumulação: sem velocidade, DEC-C16; os 10% vão para a principal)
+    const semVelocidade = leve || (athlete.velocidadeDoIntermediario === 'recem' && athlete.fase === 'acumulacao')
+    let estrutura = partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => !semVelocidade || p !== 'velocidade')
     const pesoDa = (p) => (pesosDasPartes(rules)[p] ?? 0) * (p === 'velocidade' ? athlete.fatorDaVelocidade ?? 1 : 1)
     // Com o nado contínuo (série de teste), ele fica no lugar da 2ª série principal
     if (athlete.serieDeTeste) {
@@ -1537,7 +1542,7 @@ export function renderPart(rules, athlete, montagem) {
     // Sem tempos de referência: o descanso no lugar da saída (velocidade: 20" a 30")
     if (!doDia.tabela) {
         // (na Realização, 30 a 40% a mais e de 5 em 5: 25" a 40")
-        const [de, ate] = (rules.saidas?.velocidade?.descanso ?? [20, 30]).map((x) => restOfPhase(doDia, x))
+        const [de, ate] = ((contida(doDia) ? rules.saidas?.velocidade?.descansoDoRecemPromovido : null) ?? rules.saidas?.velocidade?.descanso ?? [20, 30]).map((x) => restOfPhase(doDia, x))
         saidas = parte === 'velocidade'
             ? (saidas?.[0] ? saidas : [`D${de}" a ${ate}" de descanso`])
             : descansosDaSerie(rules, doDia, serie, intensidades, strokeFactor(rules, variation, null, doDia, serie))
@@ -2817,6 +2822,12 @@ export function generateTrainings({
         if (especifico && !semMeta && fase === 'realizacao' && (doDia.prova?.distancia ?? 0) > 0 && doDia.prova.distancia <= 100 &&
             partes.some((p) => p.especifico)) {
             partes = partes.filter((p) => p.parte !== 'velocidade')
+        }
+        // Intermediário recém-promovido na Transição (DEC-C18, C19): velocidade forte, sem ir ao máximo
+        if (contida(doDia)) {
+            partes = partes.map((p) => (p.parte !== 'velocidade' || !p.texto ? p : {
+                ...p, texto: /\bforte\b/.test(p.texto) ? p.texto.replace(/\bforte\b(?!, sem)/, 'forte, sem ir ao máximo') : `${p.texto}\nForte, sem ir ao máximo.`,
+            }))
         }
         // Semana da prova (DEC-C25, C26): véspera só soltura; 2 dias antes, ativação curta em ritmo de prova
         const diaEspecial = deSaude ? null : diaDaSemanaDaProva(periodizacao, date, daysBetween)

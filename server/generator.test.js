@@ -2066,3 +2066,21 @@ test('evolução individual na prova antecipada ou adiada (DEC-C06)', async () =
   const sem = dias('2027-05-20', { subnivel: 'intermediario2', evolucao: 'semEvolucao' })
   assert.ok(sem.acumulacao >= normal.acumulacao && (sem.transicao ?? 0) <= (normal.transicao ?? 0), `${JSON.stringify(normal)} ${JSON.stringify(sem)}`)
 })
+
+test('intermediário recém-promovido × experiente na velocidade (DEC-C16, C18, C19)', () => {
+  const base = {
+    swimmingSince: '2a_5a', recentBreak: 'nao', continuousDistance: '400_1000', strokes: ['crawl', 'costas'], trainingDays: [1, 3, 5],
+    sessionMinutes: 60, poolLength: 25, equipment: ['pe_de_pato'], injuries: '', bestStroke: 'crawl', level: 'intermediario', time400: { hundredths: 40000 },
+  }
+  const periodizacao = { inicio: '2026-11-23', fim: '2027-03-20', semProva: false, provas: [], numeroInicial: 1, testeNaTransicao: false }
+  const gerar = (velocidadeDoIntermediario) => generateTrainings({ rules, library, athlete: { ...base, velocidadeDoIntermediario }, today: '2026-11-23', random: seeded(3), periodizacao })
+  const temVel = (t) => t.partes.some((p) => p.parte === 'velocidade')
+  const recem = gerar('recem')
+  assert.ok(recem.filter((t) => t.plano.fase === 'acumulacao').every((t) => !temVel(t)), 'recém-promovido: sem velocidade na Acumulação')
+  const velT = recem.filter((t) => t.plano.fase === 'transicao').flatMap((t) => t.partes.filter((p) => p.parte === 'velocidade'))
+  assert.ok(velT.length > 0)
+  assert.ok(velT.every((p) => /sem ir ao máximo/.test(p.texto)), velT.map((p) => p.texto).join('\n'))
+  const experiente = gerar('experiente')
+  assert.ok(experiente.filter((t) => t.plano.fase === 'acumulacao').some(temVel), 'experiente: com velocidade')
+  assert.ok(experiente.flatMap((t) => t.partes).every((p) => !/sem ir ao máximo/.test(p.texto ?? '')))
+})
