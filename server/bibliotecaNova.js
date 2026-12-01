@@ -4,6 +4,8 @@
 // a biblioteca atual continua valendo (Etapa 3 liga a troca). Ver `_reversa_sdd/forward/biblioteca-nova.md`.
 
 export const OPCOES = {
+  // Para quem (usuário, 2026-12-01): séries de treinamento/condicionamento e de saúde/emagrecimento são outras
+  objetivos: [['treino', 'Treinamento e condicionamento'], ['saude', 'Saúde e emagrecimento']],
   partes: [
     ['aquecimento', 'Aquecimento'], ['velocidade', 'Velocidade'], ['solto', 'Solto'],
     ['principal', 'Série principal'], ['perna', 'Perna'], ['soltura', 'Soltura'],
@@ -27,6 +29,7 @@ export const OPCOES = {
   ],
 }
 const valores = (lista) => new Set(lista.map(([v]) => v))
+const OBJETIVOS = valores(OPCOES.objetivos)
 const PARTES = valores(OPCOES.partes)
 const TIPOS = valores(OPCOES.tipos)
 const MODOS = valores(OPCOES.modos)
@@ -43,6 +46,8 @@ export function validarSerie(entrada) {
   // Rótulo (usuário, 2026-12-01): a parte do treino onde a série entra; uma ou mais (ex.: solto e soltura)
   const partes = [...new Set((Array.isArray(e.partes) ? e.partes : e.parte ? [e.parte] : []).filter((p) => PARTES.has(p)))]
   if (partes.length === 0) erros.push('Escolha a parte do treino (rótulo).')
+  const objetivo = e.objetivo ?? 'treino'
+  if (!OBJETIVOS.has(objetivo)) erros.push('Escolha para quem é a série.')
   if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
   const vezes = Number(e.vezes ?? 1)
   if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
@@ -85,7 +90,7 @@ export function validarSerie(entrada) {
   if (erros.length) return { erros }
   return {
     serie: {
-      partes, parte: partes[0], tipo: e.tipo, vezes, intervaloSeries, intervaloDegraus: piramide ? intervaloDegraus : null,
+      objetivo, partes, parte: partes[0], tipo: e.tipo, vezes, intervaloSeries, intervaloDegraus: piramide ? intervaloDegraus : null,
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro), observacao, blocos, variacoes,
     },
   }
@@ -95,6 +100,7 @@ export function validarSerie(entrada) {
 // repetições, metragem, modo e nado) e as variações de equipamento, sem a ordem das variações
 export function assinatura(serie) {
   return JSON.stringify({
+    objetivo: serie.objetivo ?? 'treino',
     vezes: serie.vezes,
     blocos: serie.blocos.map((b) => [b.repeticoes, b.distancia, b.modo, b.nado]),
     variacoes: serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? v.equipamentos)).sort(),

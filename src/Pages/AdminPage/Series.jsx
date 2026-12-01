@@ -7,7 +7,7 @@ import styles from './admin.module.css'
 // disser que terminou, os treinos continuam com a biblioteca atual.
 
 const BLOCO_VAZIO = { repeticoes: '', distancia: '', modo: '', nado: 'crawl', descanso: '' }
-const NOVA = { partes: [], tipo: '', vezes: 1, intervaloSeries: '', intervaloDegraus: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
+const NOVA = { objetivo: 'treino', partes: [], tipo: '', vezes: 1, intervaloSeries: '', intervaloDegraus: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
 const paraEnvio = (f) => ({
     ...f,
@@ -18,7 +18,7 @@ const paraEnvio = (f) => ({
 })
 
 const doServidor = (s) => ({
-    id: s.id, partes: s.partes ?? [s.parte], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloDegraus: s.intervaloDegraus ?? '',
+    id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloDegraus: s.intervaloDegraus ?? '',
     piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b) => ({ ...b, descanso: b.descanso ?? '' })), variacoes: s.variacoes,
 })
@@ -26,6 +26,7 @@ const doServidor = (s) => ({
 export const SeriesAdmin = () => {
     const [dados, setDados] = useState(null)
     const [filtro, setFiltro] = useState('')
+    const [objetivo, setObjetivo] = useState('treino')
     const [editando, setEditando] = useState(null) // formulário aberto (nova ou existente)
     const [erro, setErro] = useState('')
 
@@ -37,7 +38,7 @@ export const SeriesAdmin = () => {
     if (!dados) return erro ? <p className={styles.erro} role='alert'>{erro}</p> : <p>Carregando…</p>
     const nomeDa = Object.fromEntries(dados.opcoes.partes)
     const tipoDa = Object.fromEntries(dados.opcoes.tipos)
-    const lista = dados.series.filter((s) => !filtro || (s.partes ?? [s.parte]).includes(filtro))
+    const lista = dados.series.filter((s) => (s.objetivo ?? 'treino') === objetivo && (!filtro || (s.partes ?? [s.parte]).includes(filtro)))
 
     const ativar = async (s) => {
         await api(`/admin/series/${s.id}`, { method: 'PATCH', body: { ativa: !s.ativa } }).catch((err) => setErro(err.message))
@@ -55,11 +56,16 @@ export const SeriesAdmin = () => {
     return (
         <section className={styles.bloco}>
             <div className={styles.topoSeries}>
-                <h3>Biblioteca nova ({dados.series.length} {dados.series.length === 1 ? 'série' : 'séries'})</h3>
-                <button type='button' className={styles.botao} onClick={() => setEditando(NOVA)}>Nova série</button>
+                <h3>Biblioteca nova ({dados.series.length} {dados.series.length === 1 ? 'série' : 'séries'} no total)</h3>
+                <button type='button' className={styles.botao} onClick={() => setEditando({ ...NOVA, objetivo })}>Nova série</button>
             </div>
             <p className={styles.vazio}>Os treinos ainda usam a biblioteca atual. A troca acontece quando você disser que esta terminou.</p>
             {erro && <p className={styles.erro} role='alert'>{erro}</p>}
+            <div className={styles.abas}>
+                {dados.opcoes.objetivos.map(([v, n]) => (
+                    <button key={v} type='button' aria-pressed={objetivo === v} onClick={() => setObjetivo(v)}>{n}</button>
+                ))}
+            </div>
             <label className={styles.campo}>
                 Parte do treino
                 <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
@@ -163,6 +169,15 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     return (
         <section className={styles.bloco}>
             <h3>{f.id ? `Editar a série nº ${f.id}` : 'Nova série'}</h3>
+
+            <fieldset className={styles.grupo}>
+                <legend>Para quem</legend>
+                <div className={styles.opcoes}>
+                    {opcoes.objetivos.map(([v, n]) => (
+                        <label key={v} className={styles.marca}><input type='radio' name='objetivo' checked={f.objetivo === v} onChange={() => muda('objetivo', v)} /> {n}</label>
+                    ))}
+                </div>
+            </fieldset>
 
             <fieldset className={styles.grupo}>
                 <legend>Rótulo: onde a série entra (uma ou mais partes)</legend>

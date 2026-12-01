@@ -289,3 +289,29 @@
     font: inherit;
     cursor: pointer;
 }
+
+/* (bloco da série: os campos quebram em linhas sem espremer nenhum) */
+.blocoSerie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.blocoSerie > .campo {
+    flex: 1 1 130px;
+}
+
+.blocoSerie > .numero {
+    flex: 0 0 100%;
+}
+
+.blocoSerie > .campo input,
+.blocoSerie > .campo select {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.blocoSerie > .campo {
+    flex: 1 1 120px;
+    min-width: 0;
+}

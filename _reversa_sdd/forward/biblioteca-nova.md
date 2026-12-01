@@ -5,6 +5,7 @@
 
 ## Cadastro (painel do administrador → aba "Séries")
 
+- **Para quem** (usuário, 2026-12-01): treinamento e condicionamento, ou saúde e emagrecimento (séries diferentes; o aviso de série igual compara dentro do mesmo grupo).
 - **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
 - **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
 - **Nº de séries** e **intervalo entre as séries** (opcional).

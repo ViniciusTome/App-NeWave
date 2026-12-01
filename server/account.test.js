@@ -241,6 +241,12 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   const outraOrdem = { ...girando, variacoes: [{ porSerie: [girando.variacoes[0].porSerie[1], girando.variacoes[0].porSerie[0], girando.variacoes[0].porSerie[2]] }] }
   assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outraOrdem })).body.iguais.length, 0)
   assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: girando })).body.iguais.length, 1)
+  // Saúde e emagrecimento é outra biblioteca: a mesma estrutura para saúde não é "igual"
+  const daSaude = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: { ...girando, objetivo: 'saude' } })
+  assert.equal(daSaude.status, 201)
+  assert.equal(daSaude.body.serie.objetivo, 'saude')
+  assert.equal(criada.body.serie.objetivo, 'treino')
+  await chamar(`/api/admin/series/${daSaude.body.serie.id}`, { method: 'DELETE', cookie: chefe })
   await app2.close()
   // O arquivo do projeto acompanha o banco; outro computador (banco vazio) carrega as séries dele
   const { readFileSync } = await import('node:fs')
