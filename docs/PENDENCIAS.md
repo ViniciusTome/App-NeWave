@@ -148,6 +148,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       provas de 50 e 100 (estilo e distância dessas provas).
     - Hoje o gerador só tira a velocidade no treino leve e no intermediário recém-promovido na Acumulação.
 
+22. **Biblioteca nova, Etapa 2: editar e achar séries** (usuário, 2026-12-01). Abrir uma série já cadastrada e
+    alterar o que quiser, se for melhor numa aba própria. Ter jeitos de achar a série rápido (busca, filtros;
+    o usuário ainda vai pensar quais). Hoje já existe o botão "Editar" na lista e o filtro por rótulo.
+
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
 
