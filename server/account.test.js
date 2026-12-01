@@ -240,9 +240,12 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.equal(g.status, 201, JSON.stringify(g.body))
   assert.deepEqual(g.body.serie.fases, ['acumulacao', 'transicao'])
   assert.match(g.body.serie.texto, /1ª série: 200 c\/PÉ · 100 c\/PALM · 50 nadando\n2ª série: 200 nadando · 100 c\/PÉ · 50 c\/PALM\n3ª série: 200 c\/PALM · 100 nadando · 50 c\/PÉ/)
-  // A mesma estrutura com o material em outra ordem não é igual
+  // Igual = mesma série (repetições, metragem, modo e nado), com qualquer material (usuário, 2026-12-01)
   const outraOrdem = { ...girando, variacoes: [{ porSerie: [girando.variacoes[0].porSerie[1], girando.variacoes[0].porSerie[0], girando.variacoes[0].porSerie[2]] }] }
-  assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outraOrdem })).body.iguais.length, 0)
+  assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outraOrdem })).body.iguais.length, 1)
+  // Outro modo não é igual (10 x 200 sem modo ≠ 10 x 200 A2)
+  const outroModo = { ...girando, blocos: girando.blocos.map((b) => ({ ...b, modo: 'A2' })) }
+  assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outroModo })).body.iguais.length, 0)
   assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: girando })).body.iguais.length, 1)
   // 2 x 800: o 1º c/PÉ e o 2º c/PÉ + PALM, sem pirâmide; intervalo diferente em cada troca de bloco
   const oitocentos = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: {

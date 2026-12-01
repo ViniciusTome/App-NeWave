@@ -171,7 +171,8 @@ export function validarSerie(entrada) {
 }
 
 // Assinatura para achar série igual (DEC do usuário, 2026-12-01): a estrutura (séries, blocos com
-// repetições, metragem, modo e nado) e as variações de equipamento, sem a ordem das variações. Para quem
+// repetições, metragem, modo e nado), sem o equipamento (usuário, 2026-12-01: 10 x 200 é igual a 10 x 200,
+// com qualquer material). Para quem
 // fica fora: a série igual é procurada entre as que têm algum 'para quem' em comum (objetivosDa)
 export const metragemLivre = (e) => (Array.isArray(e?.provas) && e.provas.some((p) => p === '50' || p === '100')) ||
   e?.tipo === 'velocidade' || (Array.isArray(e?.partes) && e.partes.includes('velocidade'))
@@ -182,7 +183,6 @@ export function assinatura(serie) {
   return JSON.stringify({
     vezes: serie.vezes,
     blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, b.modo, b.nado, b.troca ?? null, b.alterna ?? null]),
-    variacoes: serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])).sort(),
   })
 }
 
