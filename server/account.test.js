@@ -178,3 +178,55 @@ test('administrador (DEC-L45): só pelo email na configuração; vê contagens e
   await comAdmin.close()
   rmSync(d, { recursive: true, force: true })
 })
+
+test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastra, edita, ativa; aviso de série igual', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'newave-series-'))
+  const app2 = createApp({ dbPath: join(d, 'test.db'), mailer: { send: async () => {} }, adminEmails: ['chefe@exemplo.com'] })
+  await new Promise((resolve) => app2.server.listen(0, '127.0.0.1', resolve))
+  const url = `http://127.0.0.1:${app2.server.address().port}`
+  const chamar = async (path, { method = 'GET', body, cookie } = {}) => {
+    const r = await fetch(url + path, { method, headers: { ...(body && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) }, body: body ? JSON.stringify(body) : undefined })
+    const text = await r.text()
+    return { status: r.status, body: text ? JSON.parse(text) : null, cookie: r.headers.getSetCookie()[0]?.split(';')[0] }
+  }
+  const entrar = async (name, email) => {
+    await chamar('/api/auth/register', { method: 'POST', body: { name, email, password: 'senha-forte-123', adult: true } })
+    return chamar('/api/auth/login', { method: 'POST', body: { email, password: 'senha-forte-123' } })
+  }
+  const chefe = (await entrar('Chefe', 'chefe@exemplo.com')).cookie
+  const atleta = (await entrar('Atleta', 'a@exemplo.com')).cookie
+  assert.equal((await chamar('/api/admin/series', { cookie: atleta })).status, 403)
+  const piramide = {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1, piramide: true, intervaloDegraus: 60,
+    blocos: [
+      { repeticoes: 8, distancia: 50, modo: 'A1', nado: 'crawl' }, { repeticoes: 4, distancia: 100, modo: 'A2', nado: 'crawl' },
+      { repeticoes: 2, distancia: 200, modo: 'A2', nado: 'crawl', descanso: 30 }, { repeticoes: 4, distancia: 100, modo: 'A2', nado: 'crawl' },
+      { repeticoes: 8, distancia: 50, modo: 'A1', nado: 'crawl' },
+    ],
+    variacoes: [{ equipamentos: [['pe_de_pato'], [], [], [], ['pe_de_pato']] }, { equipamentos: [['palmar', 'pe_de_pato'], [], [], [], []] }],
+  }
+  // Pirâmide com degraus de metragens diferentes: não entra
+  const quebrada = { ...piramide, blocos: piramide.blocos.map((b, i) => (i === 0 ? { ...b, repeticoes: 6 } : b)) }
+  assert.match((await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: quebrada })).body.error, /mesma metragem/)
+  const criada = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: piramide })
+  assert.equal(criada.status, 201)
+  assert.equal(criada.body.serie.metros, 2000)
+  assert.match(criada.body.serie.texto, /8 x 50 m · A1 · crawl · c\/PÉ/)
+  assert.match(criada.body.serie.texto, /D30"/)
+  // Enquanto escreve: avisa que é igual (mesmo com as variações em outra ordem)
+  const igual = { ...piramide, partes: ['solto', 'soltura'], variacoes: [...piramide.variacoes].reverse() }
+  const conf = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: igual })).body
+  assert.equal(conf.iguais[0].id, criada.body.serie.id)
+  assert.equal((await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: igual })).body.code, 'SERIE_IGUAL')
+  // Diferente (outra metragem): entra; com dois rótulos
+  const outra = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: { ...igual, blocos: [{ repeticoes: 4, distancia: 50, modo: '', nado: 'livre' }], piramide: false, variacoes: [] } })
+  assert.equal(outra.status, 201)
+  assert.deepEqual(outra.body.serie.partes, ['solto', 'soltura'])
+  // Editar não conflita consigo mesma; desativar e apagar
+  assert.equal((await chamar(`/api/admin/series/${criada.body.serie.id}`, { method: 'PUT', cookie: chefe, body: { ...piramide, observacao: 'nota' } })).status, 200)
+  assert.equal((await chamar(`/api/admin/series/${outra.body.serie.id}`, { method: 'PATCH', cookie: chefe, body: { ativa: false } })).body.serie.ativa, false)
+  assert.equal((await chamar(`/api/admin/series/${outra.body.serie.id}`, { method: 'DELETE', cookie: chefe })).status, 200)
+  assert.equal((await chamar('/api/admin/series', { cookie: chefe })).body.series.length, 1)
+  await app2.close()
+  rmSync(d, { recursive: true, force: true })
+})

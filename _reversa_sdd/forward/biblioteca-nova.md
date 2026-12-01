@@ -1,0 +1,34 @@
+# Forward · Biblioteca nova de séries (usuário, 2026-12-01)
+
+> O treinador cadastra as séries completas no painel do administrador e o app passa a usar só elas.
+> A biblioteca atual continua valendo até o treinador dizer que a nova terminou.
+
+## Cadastro (painel do administrador → aba "Séries")
+
+- **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
+- **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
+- **Nº de séries** e **intervalo entre as séries** (opcional).
+- **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
+- **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem); **intervalo entre os degraus** (opcional).
+- **Série fixa (não reduzir)** e **parâmetro de evolução** (pode repetir na periodização).
+- **Variações de equipamento:** na mesma série, cada variação com o material de cada bloco.
+- **Aviso de série igual:** enquanto escreve, o app compara a estrutura (séries, blocos com repetições, metragem, modo, nado e as variações de equipamento) com as já cadastradas e avisa; série igual não é salva.
+- Ativar/desativar sem apagar; editar; apagar.
+
+## Regras do gerador (Etapa 2, ainda não feita)
+
+- **Volume:** o que o treinador escreve é o máximo; o app só diminui, nunca aumenta.
+- **Tempos:** o app calcula a saída/descanso pelos tempos do atleta (ou usa o descanso escrito).
+- **Série comum:** pode diminuir o número de séries e as repetições.
+- **Pirâmide:** tira degraus inteiros do fim, até o meio (ou até 2 degraus); último recurso: volta à original e corta pela metade (repetições, se todas pares; senão, a metragem, nunca abaixo de 25 m); depois, tira do fim de novo até o meio.
+- **Série fixa:** inteira ou nenhuma. Nada cabe: outra série; caso raro, o treino fica um pouco mais curto (as séries têm pelo menos 1.600 m).
+- **Variações:** sorteia entre as que o atleta pode fazer (material que ele tem); série + variação não se repete na mesma periodização até acabarem as outras (a de parâmetro de evolução pode repetir).
+- **Material:** o app só tira por segurança (ex.: lesão no ombro → sem palmar; peito com palmar + boia no máximo 25 m); nunca acrescenta.
+
+## Etapas
+
+| Etapa | Conteúdo | Situação |
+|---|---|---|
+| 1 | Cadastro no painel do administrador (este documento) | feita |
+| 2 | Gerador com a biblioteca nova e as regras acima, desligado | a fazer |
+| 3 | Troca para a biblioteca nova, quando o treinador disser que terminou | a fazer |

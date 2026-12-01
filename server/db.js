@@ -457,6 +457,21 @@ export function openDatabase(path) {
     )
   `)
 
+  // Biblioteca nova de séries (usuário, 2026-12-01): cadastrada pelo treinador no painel do administrador.
+  // 'dados' = a série completa (JSON); 'assinatura' = a estrutura, para avisar de série igual.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS series_library (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      parte      TEXT    NOT NULL,
+      tipo       TEXT    NOT NULL,
+      dados      TEXT    NOT NULL,
+      assinatura TEXT    NOT NULL,
+      ativa      INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT    NOT NULL,
+      updated_at TEXT    NOT NULL
+    )
+  `)
+
   // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
   db.exec(`
     CREATE TABLE IF NOT EXISTS rate_limits (

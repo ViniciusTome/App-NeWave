@@ -132,3 +132,160 @@
     color: #ffb4b4;
     border-color: #ffb4b4;
 }
+
+/* ---------- Abas e biblioteca nova de séries ---------- */
+.abas {
+    display: flex;
+    gap: 8px;
+}
+
+.abas button,
+.acoes button,
+.grupo > button {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #7fd1ff;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.abas button[aria-pressed='true'],
+.botao {
+    background: #7fd1ff !important;
+    color: #0b2f57 !important;
+    font-weight: 700;
+}
+
+.botao:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.topoSeries {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: #bfe9ff;
+}
+
+.campo input,
+.campo select {
+    font: inherit;
+    font-size: 15px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid #7fd1ff;
+    min-width: 0;
+}
+
+.linha {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+}
+
+.grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid rgba(158, 221, 255, 0.4);
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.grupo legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.opcoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.blocoSerie {
+    display: grid;
+    grid-template-columns: 24px repeat(auto-fit, minmax(110px, 1fr));
+    align-items: end;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(158, 221, 255, 0.2);
+}
+
+.numero {
+    font-weight: 700;
+    align-self: center;
+}
+
+.variacao {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(158, 221, 255, 0.2);
+}
+
+.previa {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.texto {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    font-family: inherit;
+}
+
+.aviso {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #ffc400;
+    color: #0b2f57;
+    font-weight: 700;
+}
+
+.pendencias {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: #ffd9d9;
+    font-size: 14px;
+}
+
+.acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.inativa {
+    opacity: 0.55;
+}
+
+.botao {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #7fd1ff;
+    font: inherit;
+    cursor: pointer;
+}

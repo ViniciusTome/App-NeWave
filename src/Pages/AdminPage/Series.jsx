@@ -1,0 +1,251 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../../services/api'
+import styles from './admin.module.css'
+
+// Biblioteca nova de séries (usuário, 2026-12-01): o treinador cadastra cada série completa. O app só
+// calcula os tempos, só diminui o volume e só tira material por segurança (Etapa 2). Enquanto ele não
+// disser que terminou, os treinos continuam com a biblioteca atual.
+
+const BLOCO_VAZIO = { repeticoes: '', distancia: '', modo: '', nado: 'crawl', descanso: '' }
+const NOVA = { partes: [], tipo: '', vezes: 1, intervaloSeries: '', intervaloDegraus: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
+
+const paraEnvio = (f) => ({
+    ...f,
+    vezes: Number(f.vezes),
+    intervaloSeries: f.intervaloSeries === '' ? null : Number(f.intervaloSeries),
+    intervaloDegraus: f.intervaloDegraus === '' ? null : Number(f.intervaloDegraus),
+    blocos: f.blocos.map((b) => ({ ...b, repeticoes: Number(b.repeticoes), distancia: Number(b.distancia), descanso: b.descanso === '' ? null : Number(b.descanso) })),
+})
+
+const doServidor = (s) => ({
+    id: s.id, partes: s.partes ?? [s.parte], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloDegraus: s.intervaloDegraus ?? '',
+    piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
+    blocos: s.blocos.map((b) => ({ ...b, descanso: b.descanso ?? '' })), variacoes: s.variacoes,
+})
+
+export const SeriesAdmin = () => {
+    const [dados, setDados] = useState(null)
+    const [filtro, setFiltro] = useState('')
+    const [editando, setEditando] = useState(null) // formulário aberto (nova ou existente)
+    const [erro, setErro] = useState('')
+
+    const carregar = () => api('/admin/series').then(setDados).catch((err) => setErro(err.message))
+    useEffect(() => {
+        carregar()
+    }, [])
+
+    if (!dados) return erro ? <p className={styles.erro} role='alert'>{erro}</p> : <p>Carregando…</p>
+    const nomeDa = Object.fromEntries(dados.opcoes.partes)
+    const tipoDa = Object.fromEntries(dados.opcoes.tipos)
+    const lista = dados.series.filter((s) => !filtro || (s.partes ?? [s.parte]).includes(filtro))
+
+    const ativar = async (s) => {
+        await api(`/admin/series/${s.id}`, { method: 'PATCH', body: { ativa: !s.ativa } }).catch((err) => setErro(err.message))
+        carregar()
+    }
+    const apagar = async (s) => {
+        if (!window.confirm('Apagar esta série? (para só tirar dos treinos, use "Desativar")')) return
+        await api(`/admin/series/${s.id}`, { method: 'DELETE' }).catch((err) => setErro(err.message))
+        carregar()
+    }
+
+    if (editando) {
+        return <FormDaSerie opcoes={dados.opcoes} inicial={editando} onCancelar={() => setEditando(null)} onSalvo={() => { setEditando(null); carregar() }} />
+    }
+    return (
+        <section className={styles.bloco}>
+            <div className={styles.topoSeries}>
+                <h3>Biblioteca nova ({dados.series.length} {dados.series.length === 1 ? 'série' : 'séries'})</h3>
+                <button type='button' className={styles.botao} onClick={() => setEditando(NOVA)}>Nova série</button>
+            </div>
+            <p className={styles.vazio}>Os treinos ainda usam a biblioteca atual. A troca acontece quando você disser que esta terminou.</p>
+            {erro && <p className={styles.erro} role='alert'>{erro}</p>}
+            <label className={styles.campo}>
+                Parte do treino
+                <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+                    <option value=''>Todas</option>
+                    {dados.opcoes.partes.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                </select>
+            </label>
+            {lista.length === 0 && <p className={styles.vazio}>Nenhuma série aqui ainda.</p>}
+            <ul className={styles.lista}>
+                {lista.map((s) => (
+                    <li key={s.id} className={s.ativa ? '' : styles.inativa}>
+                        <p className={styles.quem}>
+                            nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]} · {s.metros} m
+                            {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
+                        </p>
+                        <pre className={styles.texto}>{s.texto}</pre>
+                        {s.variacoes.length > 1 && <p className={styles.vazio}>{s.variacoes.length} variações de equipamento</p>}
+                        {s.observacao && <p>{s.observacao}</p>}
+                        <div className={styles.acoes}>
+                            <button type='button' onClick={() => setEditando(doServidor(s))}>Editar</button>
+                            <button type='button' onClick={() => ativar(s)}>{s.ativa ? 'Desativar' : 'Ativar'}</button>
+                            <button type='button' className={styles.excluir} onClick={() => apagar(s)}>Apagar</button>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    )
+}
+
+const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
+    const [f, setF] = useState(inicial)
+    const [conferencia, setConferencia] = useState(null)
+    const [erro, setErro] = useState('')
+    const [salvando, setSalvando] = useState(false)
+    const espera = useRef(null)
+    const muda = (campo, valor) => setF((x) => ({ ...x, [campo]: valor }))
+    const envio = useMemo(() => paraEnvio(f), [f])
+
+    // Enquanto escreve: confere (erros, texto, metros e séries iguais), sem salvar
+    useEffect(() => {
+        clearTimeout(espera.current)
+        espera.current = setTimeout(() => {
+            api('/admin/series/conferir', { method: 'POST', body: envio }).then(setConferencia).catch(() => {})
+        }, 400)
+        return () => clearTimeout(espera.current)
+    }, [envio])
+
+    const mudaBloco = (i, campo, valor) => setF((x) => ({ ...x, blocos: x.blocos.map((b, k) => (k === i ? { ...b, [campo]: valor } : b)) }))
+    const addBloco = () => setF((x) => ({
+        ...x, blocos: [...x.blocos, { ...BLOCO_VAZIO, modo: x.blocos.at(-1)?.modo ?? '', nado: x.blocos.at(-1)?.nado ?? 'crawl' }],
+        variacoes: x.variacoes.map((v) => ({ equipamentos: [...v.equipamentos, []] })),
+    }))
+    const tiraBloco = (i) => setF((x) => ({
+        ...x, blocos: x.blocos.filter((_, k) => k !== i), variacoes: x.variacoes.map((v) => ({ equipamentos: v.equipamentos.filter((_, k) => k !== i) })),
+    }))
+    const trocaEquip = (vi, bi, eq) => setF((x) => ({
+        ...x,
+        variacoes: x.variacoes.map((v, k) => (k !== vi ? v : {
+            equipamentos: x.blocos.map((_, b) => {
+                const atual = v.equipamentos[b] ?? []
+                if (b !== bi) return atual
+                return atual.includes(eq) ? atual.filter((e) => e !== eq) : [...atual, eq]
+            }),
+        })),
+    }))
+    const addVariacao = () => setF((x) => ({ ...x, variacoes: [...x.variacoes, { equipamentos: x.blocos.map(() => []) }] }))
+    const tiraVariacao = (vi) => setF((x) => ({ ...x, variacoes: x.variacoes.filter((_, k) => k !== vi) }))
+    const trocaParte = (p) => muda('partes', f.partes.includes(p) ? f.partes.filter((x) => x !== p) : [...f.partes, p])
+
+    const salvar = async () => {
+        setSalvando(true)
+        setErro('')
+        try {
+            await api(f.id ? `/admin/series/${f.id}` : '/admin/series', { method: f.id ? 'PUT' : 'POST', body: envio })
+            onSalvo()
+        } catch (err) {
+            setErro(err.message)
+        } finally {
+            setSalvando(false)
+        }
+    }
+
+    const iguais = conferencia?.iguais ?? []
+    return (
+        <section className={styles.bloco}>
+            <h3>{f.id ? `Editar a série nº ${f.id}` : 'Nova série'}</h3>
+
+            <fieldset className={styles.grupo}>
+                <legend>Rótulo: onde a série entra (uma ou mais partes)</legend>
+                <div className={styles.opcoes}>
+                    {opcoes.partes.map(([v, n]) => (
+                        <label key={v} className={styles.marca}><input type='checkbox' checked={f.partes.includes(v)} onChange={() => trocaParte(v)} /> {n}</label>
+                    ))}
+                </div>
+            </fieldset>
+
+            <div className={styles.linha}>
+                <label className={styles.campo}>Tipo
+                    <select value={f.tipo} onChange={(e) => muda('tipo', e.target.value)}>
+                        <option value=''>Escolha</option>
+                        {opcoes.tipos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                    </select>
+                </label>
+                <label className={styles.campo}>Nº de séries
+                    <input type='number' min='1' max='20' value={f.vezes} onChange={(e) => muda('vezes', e.target.value)} />
+                </label>
+                <label className={styles.campo}>Intervalo entre as séries (seg, opcional)
+                    <input type='number' min='5' value={f.intervaloSeries} onChange={(e) => muda('intervaloSeries', e.target.value)} />
+                </label>
+            </div>
+
+            <div className={styles.opcoes}>
+                <label className={styles.marca}><input type='checkbox' checked={f.piramide} onChange={(e) => muda('piramide', e.target.checked)} /> Pirâmide</label>
+                <label className={styles.marca}><input type='checkbox' checked={f.fixa} onChange={(e) => muda('fixa', e.target.checked)} /> Série fixa (não reduzir)</label>
+                <label className={styles.marca}><input type='checkbox' checked={f.parametro} onChange={(e) => muda('parametro', e.target.checked)} /> Parâmetro de evolução</label>
+            </div>
+            {f.piramide && (
+                <label className={styles.campo}>Intervalo entre os degraus (seg, opcional)
+                    <input type='number' min='5' value={f.intervaloDegraus} onChange={(e) => muda('intervaloDegraus', e.target.value)} />
+                </label>
+            )}
+
+            <fieldset className={styles.grupo}>
+                <legend>{f.piramide ? 'Degraus (na ordem)' : 'Blocos'}</legend>
+                {f.blocos.map((b, i) => (
+                    <div key={i} className={styles.blocoSerie}>
+                        <span className={styles.numero}>{i + 1}</span>
+                        <label className={styles.campo}>Repetições<input type='number' min='1' value={b.repeticoes} onChange={(e) => mudaBloco(i, 'repeticoes', e.target.value)} /></label>
+                        <label className={styles.campo}>Metragem (m)<input type='number' min='25' step='25' value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>
+                        <label className={styles.campo}>Modo
+                            <select value={b.modo} onChange={(e) => mudaBloco(i, 'modo', e.target.value)}>
+                                {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                            </select>
+                        </label>
+                        <label className={styles.campo}>Nado
+                            <select value={b.nado} onChange={(e) => mudaBloco(i, 'nado', e.target.value)}>
+                                {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                            </select>
+                        </label>
+                        <label className={styles.campo}>Descanso (seg, opcional)<input type='number' min='5' value={b.descanso} onChange={(e) => mudaBloco(i, 'descanso', e.target.value)} /></label>
+                        {f.blocos.length > 1 && <button type='button' className={styles.excluir} onClick={() => tiraBloco(i)} aria-label={`Tirar o bloco ${i + 1}`}>Tirar</button>}
+                    </div>
+                ))}
+                <button type='button' onClick={addBloco}>+ {f.piramide ? 'Degrau' : 'Bloco'}</button>
+            </fieldset>
+
+            <fieldset className={styles.grupo}>
+                <legend>Equipamento (cada variação é uma opção da mesma série)</legend>
+                {f.variacoes.map((v, vi) => (
+                    <div key={vi} className={styles.variacao}>
+                        <p className={styles.quem}>Variação {vi + 1}{vi === 0 ? ' (principal)' : ''}
+                            {vi > 0 && <button type='button' className={styles.excluir} onClick={() => tiraVariacao(vi)}>Tirar</button>}
+                        </p>
+                        {f.blocos.map((_, bi) => (
+                            <div key={bi} className={styles.opcoes}>
+                                <span className={styles.numero}>{bi + 1}</span>
+                                {opcoes.equipamentos.map(([eq, n]) => (
+                                    <label key={eq} className={styles.marca}>
+                                        <input type='checkbox' checked={(v.equipamentos[bi] ?? []).includes(eq)} onChange={() => trocaEquip(vi, bi, eq)} /> {n}
+                                    </label>
+                                ))}
+                            </div>
+                        ))}
+                    </div>
+                ))}
+                <button type='button' onClick={addVariacao}>+ Variação de equipamento</button>
+            </fieldset>
+
+            <label className={styles.campo}>Observação (opcional)
+                <input maxLength={300} value={f.observacao} onChange={(e) => muda('observacao', e.target.value)} />
+            </label>
+
+            <div className={styles.previa}>
+                <p className={styles.quem}>Como fica{conferencia?.metros ? ` · ${conferencia.metros} m` : ''}</p>
+                {conferencia?.texto && <pre className={styles.texto}>{conferencia.texto}</pre>}
+                {iguais.length > 0 && (
+                    <p className={styles.aviso} role='alert'>Atenção: igual à série nº {iguais.map((s) => s.id).join(', nº ')} já cadastrada.</p>
+                )}
+                {conferencia?.erros?.length > 0 && <ul className={styles.pendencias}>{conferencia.erros.map((e) => <li key={e}>{e}</li>)}</ul>}
+            </div>
+            {erro && <p className={styles.erro} role='alert'>{erro}</p>}
+            <div className={styles.acoes}>
+                <button type='button' className={styles.botao} onClick={salvar} disabled={salvando || iguais.length > 0 || conferencia?.erros?.length > 0}>{salvando ? 'Salvando…' : 'Salvar série'}</button>
+                <button type='button' onClick={onCancelar}>Cancelar</button>
+            </div>
+        </section>
+    )
+}

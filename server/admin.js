@@ -2,6 +2,7 @@
 // cadastro. Vê as mensagens de suporte e as contagens; exclui a conta a pedido do atleta (DEC-L36).
 // Privacidade (LGPD, item 4): só nome, email, contagens e suporte; nada de anamnese, lesões ou PAR-Q.
 import { HttpError, readJson, sendJson } from './http.js'
+import { OPCOES, assinatura, metrosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
 
 export function createAdminRoutes({ db, requireUser, adminEmails = [] }) {
   const admins = new Set(adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
@@ -31,8 +32,81 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [] }) {
   const deleteSupport = db.prepare('DELETE FROM support_messages WHERE user_id = ?')
   const deleteUser = db.prepare('DELETE FROM users WHERE id = ?')
 
+  // ---------- Biblioteca nova de séries ----------
+  const listSeries = db.prepare('SELECT * FROM series_library ORDER BY parte, id DESC')
+  const findSerie = db.prepare('SELECT * FROM series_library WHERE id = ?')
+  const sameSignature = db.prepare('SELECT * FROM series_library WHERE assinatura = ? AND id != ?')
+  const insertSerie = db.prepare('INSERT INTO series_library (parte, tipo, dados, assinatura, ativa, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)')
+  // (a coluna 'parte' guarda os rótulos separados por vírgula, para o gerador filtrar)
+  const updateSerie = db.prepare('UPDATE series_library SET parte = ?, tipo = ?, dados = ?, assinatura = ?, updated_at = ? WHERE id = ?')
+  const setAtiva = db.prepare('UPDATE series_library SET ativa = ?, updated_at = ? WHERE id = ?')
+  const deleteSerie = db.prepare('DELETE FROM series_library WHERE id = ?')
+  const publica = (row) => {
+    const serie = JSON.parse(row.dados)
+    return { id: row.id, ativa: row.ativa === 1, ...serie, metros: metrosDaSerie(serie), texto: textoDaSerie(serie), atualizadaEm: row.updated_at }
+  }
+  const iguais = (serie, id = 0) => sameSignature.all(assinatura(serie), id).map((r) => ({ id: r.id, parte: r.parte, texto: textoDaSerie(JSON.parse(r.dados)) }))
+  const lerSerie = async (req) => {
+    const { serie, erros } = validarSerie(await readJson(req))
+    if (erros) throw new HttpError(400, erros.join(' '))
+    return serie
+  }
+
   return {
     isAdmin,
+
+    // GET /api/admin/series -> a biblioteca nova inteira e as opções do formulário
+    listarSeries(req, res) {
+      requireAdmin(req)
+      sendJson(res, 200, { series: listSeries.all().map(publica), opcoes: OPCOES })
+    },
+
+    // POST /api/admin/series/conferir -> enquanto o treinador escreve: erros e séries iguais (sem salvar)
+    async conferirSerie(req, res) {
+      requireAdmin(req)
+      const body = await readJson(req)
+      const { serie, erros } = validarSerie(body)
+      sendJson(res, 200, { erros: erros ?? [], iguais: serie ? iguais(serie, Number(body.id) || 0) : [], texto: serie ? textoDaSerie(serie) : null, metros: serie ? metrosDaSerie(serie) : null })
+    },
+
+    // POST /api/admin/series -> cadastra (série igual a outra não entra)
+    async criarSerie(req, res) {
+      requireAdmin(req)
+      const serie = await lerSerie(req)
+      const repetidas = iguais(serie)
+      if (repetidas.length) throw new HttpError(409, `Essa série é igual a outra já cadastrada (nº ${repetidas[0].id}).`, {}, 'SERIE_IGUAL')
+      const agora = new Date().toISOString()
+      const id = Number(insertSerie.run(serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), agora, agora).lastInsertRowid)
+      sendJson(res, 201, { serie: publica(findSerie.get(id)) })
+    },
+
+    // PUT /api/admin/series/:id -> edita
+    async editarSerie(req, res, { id }) {
+      requireAdmin(req)
+      const row = findSerie.get(Number(id))
+      if (!row) throw new HttpError(404, 'Série não encontrada.')
+      const serie = await lerSerie(req)
+      const repetidas = iguais(serie, row.id)
+      if (repetidas.length) throw new HttpError(409, `Essa série é igual a outra já cadastrada (nº ${repetidas[0].id}).`, {}, 'SERIE_IGUAL')
+      updateSerie.run(serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), new Date().toISOString(), row.id)
+      sendJson(res, 200, { serie: publica(findSerie.get(row.id)) })
+    },
+
+    // PATCH /api/admin/series/:id { ativa } -> ativa ou desativa (sem apagar)
+    async ativarSerie(req, res, { id }) {
+      requireAdmin(req)
+      const { ativa } = await readJson(req)
+      if (typeof ativa !== 'boolean') throw new HttpError(400, 'Diga se a série fica ativa.')
+      if (setAtiva.run(Number(ativa), new Date().toISOString(), Number(id)).changes === 0) throw new HttpError(404, 'Série não encontrada.')
+      sendJson(res, 200, { serie: publica(findSerie.get(Number(id))) })
+    },
+
+    // DELETE /api/admin/series/:id -> apaga
+    apagarSerie(req, res, { id }) {
+      requireAdmin(req)
+      if (deleteSerie.run(Number(id)).changes === 0) throw new HttpError(404, 'Série não encontrada.')
+      sendJson(res, 200, { ok: true })
+    },
 
     // GET /api/admin/resumo -> contagens
     resumo(req, res) {

@@ -1,0 +1,117 @@
+// Biblioteca nova de séries (usuário, 2026-12-01): o treinador cadastra cada série completa no painel do
+// administrador e o app usa só essas séries (Etapa 2), sem inventar: só calcula os tempos, só diminui o
+// volume (nunca aumenta) e só tira material por segurança. Enquanto o treinador não disser que terminou,
+// a biblioteca atual continua valendo (Etapa 3 liga a troca). Ver `_reversa_sdd/forward/biblioteca-nova.md`.
+
+export const OPCOES = {
+  partes: [
+    ['aquecimento', 'Aquecimento'], ['velocidade', 'Velocidade'], ['solto', 'Solto'],
+    ['principal', 'Série principal'], ['perna', 'Perna'], ['soltura', 'Soltura'],
+  ],
+  tipos: [
+    ['aerobica', 'Aeróbica'], ['resistencia', 'Resistência'], ['velocidade', 'Velocidade'],
+    ['muscular', 'Muscular'], ['tecnica', 'Técnica'], ['recuperacao', 'Recuperação'],
+  ],
+  modos: [
+    ['', '(sem modo)'], ['A1', 'A1'], ['A2', 'A2'], ['A3', 'A3'],
+    ['5 AC', '5 AC'], ['10 AC', '10 AC'], ['15 AC', '15 AC'], ['20 AC', '20 AC'], ['30 AC', '30 AC'],
+    ['NEG', 'NEG'], ['POS', 'POS'], ['sai/che', 'Saída e chegada'], ['forte', 'Forte'], ['solto', 'Solto'],
+  ],
+  nados: [
+    ['crawl', 'Crawl'], ['costas', 'Costas'], ['peito', 'Peito'], ['borboleta', 'Borboleta'], ['medley', 'Medley'],
+    ['livre', 'Livre'], ['melhor_estilo', 'Melhor estilo'], ['estilo_da_prova', 'Estilo da prova'],
+  ],
+  equipamentos: [
+    ['pe_de_pato', 'Pé de pato'], ['palmar', 'Palmar'], ['pull_buoy', 'Pull buoy (boia)'], ['prancha', 'Prancha'],
+    ['paraquedas', 'Paraquedas'], ['elastico', 'Elástico'], ['snorkel', 'Snorkel'],
+  ],
+}
+const valores = (lista) => new Set(lista.map(([v]) => v))
+const PARTES = valores(OPCOES.partes)
+const TIPOS = valores(OPCOES.tipos)
+const MODOS = valores(OPCOES.modos)
+const NADOS = valores(OPCOES.nados)
+const EQUIPAMENTOS = valores(OPCOES.equipamentos)
+
+const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
+const segundosOuNulo = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
+
+// Valida e normaliza o que veio do formulário. Devolve { serie } ou { erros: [...] }
+export function validarSerie(entrada) {
+  const erros = []
+  const e = entrada ?? {}
+  // Rótulo (usuário, 2026-12-01): a parte do treino onde a série entra; uma ou mais (ex.: solto e soltura)
+  const partes = [...new Set((Array.isArray(e.partes) ? e.partes : e.parte ? [e.parte] : []).filter((p) => PARTES.has(p)))]
+  if (partes.length === 0) erros.push('Escolha a parte do treino (rótulo).')
+  if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
+  const vezes = Number(e.vezes ?? 1)
+  if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
+  const intervaloSeries = segundosOuNulo(e.intervaloSeries)
+  const intervaloDegraus = segundosOuNulo(e.intervaloDegraus)
+  for (const [nome, v] of [['entre as séries', intervaloSeries], ['entre os degraus', intervaloDegraus]]) {
+    if (v !== null && !inteiro(v, 5, 1800)) erros.push(`Intervalo ${nome}: em segundos, de 5 a 1800 (ou vazio).`)
+  }
+  const blocos = Array.isArray(e.blocos) ? e.blocos.map((b) => ({
+    repeticoes: Number(b?.repeticoes), distancia: Number(b?.distancia), modo: b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
+  })) : []
+  if (blocos.length === 0) erros.push('Coloque pelo menos um bloco.')
+  if (blocos.length > 12) erros.push('No máximo 12 blocos.')
+  blocos.forEach((b, i) => {
+    const n = `Bloco ${i + 1}`
+    if (!inteiro(b.repeticoes, 1, 50)) erros.push(`${n}: repetições de 1 a 50.`)
+    if (!inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) erros.push(`${n}: metragem em múltiplos de 25 m (25 a 3000).`)
+    if (!MODOS.has(b.modo)) erros.push(`${n}: modo inválido.`)
+    if (!NADOS.has(b.nado)) erros.push(`${n}: escolha o nado.`)
+    if (b.descanso !== null && !inteiro(b.descanso, 5, 600)) erros.push(`${n}: descanso em segundos, de 5 a 600 (ou vazio).`)
+  })
+  const piramide = Boolean(e.piramide)
+  if (piramide) {
+    if (blocos.length < 2) erros.push('Pirâmide: no mínimo 2 degraus.')
+    const metros = new Set(blocos.map((b) => b.repeticoes * b.distancia))
+    if (metros.size > 1) erros.push('Pirâmide: todos os degraus precisam ter a mesma metragem (repetições × metragem).')
+  }
+  // Variações de equipamento: cada uma com o material de cada bloco (a 1ª é a principal)
+  const variacoes = (Array.isArray(e.variacoes) && e.variacoes.length ? e.variacoes : [{ equipamentos: blocos.map(() => []) }]).map((v) => ({
+    equipamentos: blocos.map((_, i) => [...new Set((v?.equipamentos?.[i] ?? []).filter((x) => EQUIPAMENTOS.has(x)))].sort()),
+  }))
+  if (variacoes.length > 8) erros.push('No máximo 8 variações de equipamento.')
+  const chaves = variacoes.map((v) => JSON.stringify(v.equipamentos))
+  if (new Set(chaves).size !== chaves.length) erros.push('Há variações de equipamento repetidas.')
+  const observacao = typeof e.observacao === 'string' ? e.observacao.trim().slice(0, 300) : ''
+  if (erros.length) return { erros }
+  return {
+    serie: {
+      partes, parte: partes[0], tipo: e.tipo, vezes, intervaloSeries, intervaloDegraus: piramide ? intervaloDegraus : null,
+      piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro), observacao, blocos, variacoes,
+    },
+  }
+}
+
+// Assinatura para achar série igual (DEC do usuário, 2026-12-01): a estrutura (séries, blocos com
+// repetições, metragem, modo e nado) e as variações de equipamento, sem a ordem das variações
+export function assinatura(serie) {
+  return JSON.stringify({
+    vezes: serie.vezes,
+    blocos: serie.blocos.map((b) => [b.repeticoes, b.distancia, b.modo, b.nado]),
+    variacoes: serie.variacoes.map((v) => JSON.stringify(v.equipamentos)).sort(),
+  })
+}
+
+const NOME = (lista) => Object.fromEntries(lista)
+const MODO = NOME(OPCOES.modos)
+const NADO = NOME(OPCOES.nados)
+const EQUIP = { pe_de_pato: 'PÉ', palmar: 'PALM', pull_buoy: 'BOIA', prancha: 'PRANCHA', paraquedas: 'PARAQ', elastico: 'ELÁST', snorkel: 'SNORKEL' }
+const tempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}'${s % 60 ? `${String(s % 60).padStart(2, '0')}"` : ''}` : `${s}"`)
+
+// Texto da série (como o treinador vê na lista), com a 1ª variação de equipamento
+export function textoDaSerie(serie, variacao = 0) {
+  const eq = serie.variacoes[variacao]?.equipamentos ?? []
+  const linhas = serie.blocos.map((b, i) => [
+    `${b.repeticoes} x ${b.distancia} m`, b.modo ? MODO[b.modo] : null, NADO[b.nado]?.toLowerCase(),
+    eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null, b.descanso ? `D${tempo(b.descanso)}` : null,
+  ].filter(Boolean).join(' · '))
+  const cabeca = [serie.vezes > 1 ? `(${serie.vezes}x)` : null, serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)} de intervalo` : null].filter(Boolean).join(' ')
+  return [cabeca, ...linhas, serie.piramide && serie.intervaloDegraus ? `${tempo(serie.intervaloDegraus)} entre os degraus` : null].filter(Boolean).join('\n')
+}
+
+export const metrosDaSerie = (serie) => serie.vezes * serie.blocos.reduce((t, b) => t + b.repeticoes * b.distancia, 0)
