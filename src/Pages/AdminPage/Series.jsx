@@ -231,7 +231,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                 {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                             </select>
                         </label>
-                        <label className={styles.campo}>Descanso (seg, opcional)<input type='number' min='5' value={b.descanso} onChange={(e) => mudaBloco(i, 'descanso', e.target.value)} /></label>
+                        <label className={styles.campo}>Descanso entre as repetições (seg, opcional)<input type='number' min='5' value={b.descanso} onChange={(e) => mudaBloco(i, 'descanso', e.target.value)} /></label>
                         {f.blocos.length > 1 && <button type='button' className={styles.excluir} onClick={() => tiraBloco(i)} aria-label={`Tirar o bloco ${i + 1}`}>Tirar</button>}
                     </div>
                 ))}

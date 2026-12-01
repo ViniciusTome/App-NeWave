@@ -9,7 +9,7 @@
 - **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
 - **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
 - **Nº de séries** e **intervalo entre as séries** (opcional).
-- **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
+- **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
 - **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem).
 - **Intervalo entre os blocos** (opcional, usuário 2026-12-01): o descanso entre um estímulo e outro (ex.: entre o 1×400 e o 2×200), em qualquer série com 2 blocos ou mais, pirâmide ou não.
 - **Série fixa:** o app nunca diminui; entra inteira ou ele escolhe outra (ex.: 1×200 · 2×100 · 1×200 · 2×100). **Parâmetro de evolução:** pode repetir na periodização.
