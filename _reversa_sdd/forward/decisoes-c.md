@@ -98,4 +98,4 @@
 - **Recém-promovido:** sem velocidade na Acumulação (os 10% vão para a principal); na Transição, velocidade "forte, sem ir ao máximo", com descanso de 30 a 40" (C18, C19).
 - **Experiente:** velocidade como antes. Sem aviso ao atleta quando vira experiente (pedido do usuário).
 - Configuração: `series/regras.json → saidas.velocidade.descansoDoRecemPromovido` e `saidas.intermediarioExperiente.semanasNoNivel`.
-- **Em aberto:** a exceção do dia de recuperação da DEC-L26 item 6 (até 25% da série em A3 para avançado e experiente) ainda não está no app, nem para o avançado.
+- **Dia de recuperação (DEC-L26 item 6, usuário 2026-12-01):** feito. No treino depois de um com A3 (quando o "A3 seguido" não vale), o avançado e o intermediário experiente podem ter A3 em até 25% da metragem da série (acima disso, o A3 que passa vira A2; nunca a série toda e nunca AC de 10" ou menos); esse pouco de A3 não pede outra recuperação. Iniciante e recém-promovido: nenhum A3. O dia de saúde continua sem A3.

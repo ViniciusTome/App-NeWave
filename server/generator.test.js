@@ -332,17 +332,33 @@ test('A3 sem pé de pato: quem não é avançado não recebe; com pé de pato, s
   assert.ok(comA3 > 0)
 })
 
-test('recuperação: depois de um treino com A3, o próximo dentro de 48 h não tem A3', () => {
+test('recuperação: depois de um treino com A3, o próximo dentro de 48 h não tem A3 (avançado: até 25% da série, DEC-L26 item 6)', () => {
+  const pesado = (t) => t.partes.some((p) => p.intensidades?.valores.some((v) => v === 'A3' || /^([5-9]|10) AC$/.test(v)))
+  // Intermediário (não experiente): nenhum A3 no dia de recuperação
   for (let seed = 1; seed <= 8; seed++) {
-    const treinos = gerar(diario, seed)
+    const treinos = gerar({ ...diario, level: 'intermediario', time400: { hundredths: 40000 } }, seed)
     for (let i = 1; i < treinos.length; i++) {
-      const pesado = (t) => t.partes.some((p) => p.intensidades?.valores.some((v) => v === 'A3' || /^([5-9]|10) AC$/.test(v)))
-      if (pesado(treinos[i - 1])) {
-        const temA3 = treinos[i].partes.some((p) => p.intensidades?.valores.includes('A3'))
-        assert.ok(!temA3, `${treinos[i - 1].date} e ${treinos[i].date} com A3`)
+      if (pesado(treinos[i - 1]) && treinos[i].plano.recuperacao) {
+        assert.ok(!treinos[i].partes.some((p) => p.intensidades?.valores.includes('A3')), `${treinos[i - 1].date} e ${treinos[i].date} com A3`)
       }
     }
   }
+  // Avançado: no dia de recuperação, A3 só em até 25% da série (e nunca a série toda nem AC de 10 ou menos)
+  let parciais = 0
+  for (let seed = 1; seed <= 8; seed++) {
+    const treinos = gerar(diario, seed)
+    for (const t of treinos.filter((x) => x.plano.recuperacao)) {
+      for (const p of t.partes.filter((x) => x.intensidades)) {
+        const { unidade, valores } = p.intensidades
+        assert.ok(!valores.some((v) => /^([5-9]|10) AC$/.test(v)), `${t.date}: ${valores}`)
+        if (!valores.includes('A3')) continue
+        parciais++
+        assert.notEqual(unidade, 'serie_toda', `${t.date}: a série toda em A3`)
+        if (unidade !== 'bloco') assert.ok(valores.filter((v) => v === 'A3').length / valores.length <= 0.25, `${t.date}: ${valores}`)
+      }
+    }
+  }
+  assert.ok(parciais > 0, 'o pouco de A3 aparece no dia de recuperação do avançado')
 })
 
 test('séries simples: um ritmo por repetição ou um ritmo só; 400 m quase sempre 30 AC c/PÉ + PALM', () => {

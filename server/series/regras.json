@@ -126,7 +126,7 @@
       "descanso": [0, 30],
       "recuperacaoHoras": [12, 24]
     },
-    "A3": {
+    "A3": { "_comentarioParcial": "DEC-L26 item 6: no dia de recuperação, avançado e intermediário experiente com A3 em até 'parcialNaRecuperacao' da metragem da série.", "parcialNaRecuperacao": 0.25,
       "esforco": { "iniciante": [80, 85], "avancado": [85, 85] },
       "descanso": [0, 60],
       "recuperacaoHoras": [24, 48],

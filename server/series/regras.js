@@ -1114,6 +1114,8 @@ export function drawIntensities(rules, serie, variation, athlete, {
     const a3 = rules.intensidades?.A3?.material
     const opcoesA3 = (a3?.opcoes ?? [['pe_de_pato']]).filter((o) => o.every((m) => has.has(m)))
     const podeA3 = !proibidas.includes('A3') && (opcoesA3.length > 0 || a3?.semMaterialSo?.includes(athlete.level))
+    // Dia de recuperação do avançado e do intermediário experiente (DEC-L26 item 6): A3 em até 25% da metragem
+    const a3Parcial = proibidas.includes('A3parcial')
 
     // Ritmo próprio da distância nas séries simples (ex.: 400 = 30 AC c/PÉ + PALM,
     // a série toda num ritmo só)
@@ -1138,7 +1140,7 @@ export function drawIntensities(rules, serie, variation, athlete, {
     if (proibidas.includes('AC')) delete tipos.AC
     // AC pela distância (DEC-L26): a escada da maior repetição; sem A3, o AC de 10" ou menos conta como
     // A3 e sai. Sem degrau que sirva (ex.: 400 m fora do avançado), sem AC.
-    const escadaAC = escadaDoAC(regra, Math.max(...todasAsDistancias), athlete.level).filter((x) => podeA3 || x > 10)
+    const escadaAC = escadaDoAC(regra, Math.max(...todasAsDistancias), athlete.level).filter((x) => (podeA3 && !a3Parcial) || x > 10)
     if (escadaAC.length === 0) delete tipos.AC
     const tipo = pickWeighted(tipos, random)
 
@@ -1155,7 +1157,7 @@ export function drawIntensities(rules, serie, variation, athlete, {
         if (repeticoesLongas || ritmoUnico) {
             // Muitas repetições (ou ritmo único): a série toda numa intensidade
             unidade = 'serie_toda'
-            const opcoes = podeA3 ? ['A1', 'A2', 'A3'] : ['A1', 'A2']
+            const opcoes = podeA3 && !a3Parcial ? ['A1', 'A2', 'A3'] : ['A1', 'A2']
             valores = [opcoes[Math.floor(random() * opcoes.length)]]
         } else {
             const padroes = regra.padroes.filter((p) => p.length === n && (podeA3 || !p.includes('A3')))
@@ -1189,6 +1191,19 @@ export function drawIntensities(rules, serie, variation, athlete, {
         // NEG, POS ou saída e chegada: a série toda
         unidade = 'serie_toda'
         valores = [tipo === 'saiChe' ? 'sai/che' : tipo]
+    }
+
+    // A3 parcial (DEC-L26 item 6): acima de 25% da metragem, o A3 que passa vira A2 (a série fica dentro do limite)
+    if (a3Parcial && valores.includes('A3')) {
+        const limite = rules.intensidades?.A3?.parcialNaRecuperacao ?? 0.25
+        const pesos = unidade === 'bloco' ? serie.blocos.map((b) => (b.repeticoes ?? 1) * b.distancia) : valores.map(() => 1)
+        const total = pesos.reduce((a, b) => a + b, 0)
+        if (unidade === 'serie_toda') valores = valores.map((v) => (v === 'A3' ? 'A2' : v))
+        const parte = () => valores.reduce((t, v, i) => t + (v === 'A3' ? pesos[i] : 0), 0) / total
+        while (parte() > limite + 1e-9) {
+            const i = valores.lastIndexOf('A3')
+            valores = valores.map((v, k) => (k === i ? 'A2' : v))
+        }
     }
 
     // Tudo igual em todas as séries: vale para a série toda
