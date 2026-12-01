@@ -23,7 +23,8 @@ export const OPCOES = {
   ],
   nados: [
     ['crawl', 'Crawl'], ['costas', 'Costas'], ['peito', 'Peito'], ['borboleta', 'Borboleta'], ['medley', 'Medley'],
-    ['livre', 'Livre'], ['melhor_estilo', 'Melhor estilo'], ['estilo_da_prova', 'Estilo da prova'],
+    ['livre', 'Livre'], ['melhor_estilo', 'Melhor estilo'], ['segundo_estilo', '2º estilo'], ['pior_estilo', 'Pior estilo'],
+    ['estilo_da_prova', 'Estilo da prova'],
   ],
   equipamentos: [
     ['pe_de_pato', 'Pé de pato'], ['palmar', 'Palmar'], ['pull_buoy', 'Pull buoy (boia)'], ['prancha', 'Prancha'],
@@ -41,6 +42,11 @@ const EQUIPAMENTOS = valores(OPCOES.equipamentos)
 
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
 const segundosOuNulo = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
+
+// Troca de nado dentro da repetição (usuário, 2026-12-01): ex.: ida borboleta e volta crawl (a cada 25 m),
+// ou medley trocando a cada 25, 50 ou 100 m. { aCada, nados: [2 a 4 nados, na ordem] }; o 1º vira o 'nado'
+const TROCAS = [25, 50, 100]
+const trocaDe = (t) => (t && Number(t.aCada) ? { aCada: Number(t.aCada), nados: Array.isArray(t.nados) ? t.nados : [] } : null)
 
 // Valida e normaliza o que veio do formulário. Devolve { serie } ou { erros: [...] }
 export function validarSerie(entrada) {
@@ -62,6 +68,7 @@ export function validarSerie(entrada) {
   const intervaloComum = segundosOuNulo(e.intervaloBlocos ?? e.intervaloDegraus)
   const blocos = Array.isArray(e.blocos) ? e.blocos.map((b, i, todos) => ({
     repeticoes: Number(b?.repeticoes), distancia: Number(b?.distancia), modo: b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
+    troca: trocaDe(b?.troca),
     intervaloDepois: i < todos.length - 1 ? segundosOuNulo(b?.intervaloDepois !== undefined ? b.intervaloDepois : intervaloComum) : null,
   })) : []
   if (blocos.length === 0) erros.push('Coloque pelo menos um bloco.')
@@ -71,6 +78,13 @@ export function validarSerie(entrada) {
     if (!inteiro(b.repeticoes, 1, 50)) erros.push(`${n}: repetições de 1 a 50.`)
     if (!inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) erros.push(`${n}: metragem em múltiplos de 25 m (25 a 3000).`)
     if (!MODOS.has(b.modo)) erros.push(`${n}: modo inválido.`)
+    if (b.troca) {
+      const t = b.troca
+      if (!TROCAS.includes(t.aCada)) erros.push(`${n}: troca de nado a cada 25, 50 ou 100 m.`)
+      else if (b.distancia % t.aCada !== 0 || b.distancia <= t.aCada) erros.push(`${n}: para trocar a cada ${t.aCada} m, a metragem tem que ser maior e múltipla de ${t.aCada}.`)
+      if (t.nados.length < 2 || t.nados.length > 4 || t.nados.some((x) => !NADOS.has(x) || x === 'medley')) erros.push(`${n}: na troca de nado, escolha de 2 a 4 nados.`)
+      else b.nado = t.nados[0]
+    }
     if (!NADOS.has(b.nado)) erros.push(`${n}: escolha o nado.`)
     if (b.descanso !== null && !inteiro(b.descanso, 5, 600)) erros.push(`${n}: descanso em segundos, de 5 a 600 (ou vazio).`)
     if (b.intervaloDepois !== null && !inteiro(b.intervaloDepois, 5, 1800)) erros.push(`${n}: intervalo depois do bloco em segundos, de 5 a 1800 (ou vazio).`)
@@ -120,7 +134,7 @@ export function assinatura(serie) {
   return JSON.stringify({
     objetivo: serie.objetivo ?? 'treino',
     vezes: serie.vezes,
-    blocos: serie.blocos.map((b) => [b.repeticoes, b.distancia, b.modo, b.nado]),
+    blocos: serie.blocos.map((b) => [b.repeticoes, b.distancia, b.modo, b.nado, b.troca ?? null]),
     variacoes: serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])).sort(),
   })
 }
@@ -134,6 +148,12 @@ const tempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}'${s % 60 ? `${String(s % 
 // Texto da série (como o treinador vê na lista), com a 1ª variação de equipamento
 const comMaterial = (lista) => (lista?.length ? `c/${lista.map((x) => EQUIP[x]).join(' + ')}` : 'nadando')
 
+// Ida borboleta, volta crawl (a cada 25 m com 2 nados); senão: borboleta/costas/peito/crawl a cada 50 m
+const textoDaTroca = (t) => {
+  const n = t.nados.map((x) => NADO[x]?.toLowerCase())
+  return t.aCada === 25 && n.length === 2 ? `ida ${n[0]}, volta ${n[1]}` : `${n.join('/')} trocando a cada ${t.aCada} m`
+}
+
 export function textoDaSerie(serie, variacao = 0) {
   const v = serie.variacoes[variacao] ?? {}
   const eq = v.porSerie ? [] : v.equipamentos ?? []
@@ -145,7 +165,7 @@ export function textoDaSerie(serie, variacao = 0) {
   const antigo = serie.intervaloBlocos ?? serie.intervaloDegraus ?? null
   const linhas = serie.blocos.flatMap((b, i) => {
     const linha = [
-      `${b.repeticoes} x ${b.distancia} m`, b.modo ? MODO[b.modo] : null, NADO[b.nado]?.toLowerCase(),
+      `${b.repeticoes} x ${b.distancia} m`, b.modo ? MODO[b.modo] : null, b.troca ? textoDaTroca(b.troca) : NADO[b.nado]?.toLowerCase(),
       porRep[i] ? porRep[i].map((m, r) => `${r + 1}º ${comMaterial(m)}`).join(', ') : eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null,
       b.descanso ? `D${tempo(b.descanso)}` : null,
     ].filter(Boolean).join(' · ')

@@ -259,6 +259,21 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   } })).body
   assert.equal(intervalos.erros.length, 0)
   assert.match(intervalos.texto, /1 x 400 m · A1 · crawl\n2 x 200 m · A1 · crawl\n {2}c\/1' de intervalo\n4 x 100 m/)
+  // Troca de nado: ida borboleta e volta crawl; medley a cada 50 m; 2º estilo e pior estilo
+  const troca = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1,
+    blocos: [
+      { repeticoes: 4, distancia: 50, modo: 'A1', nado: 'crawl', troca: { aCada: 25, nados: ['borboleta', 'crawl'] } },
+      { repeticoes: 2, distancia: 200, modo: '', nado: 'crawl', troca: { aCada: 50, nados: ['borboleta', 'costas', 'peito', 'crawl'] } },
+      { repeticoes: 2, distancia: 100, modo: '', nado: 'segundo_estilo' }, { repeticoes: 2, distancia: 100, modo: '', nado: 'pior_estilo' },
+    ],
+  } })).body
+  assert.equal(troca.erros.length, 0, JSON.stringify(troca.erros))
+  assert.match(troca.texto, /4 x 50 m · A1 · ida borboleta, volta crawl\n2 x 200 m · borboleta\/costas\/peito\/crawl trocando a cada 50 m\n2 x 100 m · 2º estilo\n2 x 100 m · pior estilo/)
+  const trocaRuim = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1, blocos: [{ repeticoes: 4, distancia: 50, modo: '', nado: 'crawl', troca: { aCada: 50, nados: ['borboleta', 'crawl'] } }],
+  } })).body
+  assert.match(trocaRuim.erros.join(' '), /maior e múltipla de 50/)
   // Saúde e emagrecimento é outra biblioteca: a mesma estrutura para saúde não é "igual"
   const daSaude = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: { ...girando, objetivo: 'saude' } })
   assert.equal(daSaude.status, 201)
