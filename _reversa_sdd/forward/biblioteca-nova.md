@@ -38,6 +38,19 @@
 - **Série fixa:** inteira ou nenhuma. Nada cabe: outra série; caso raro, o treino fica um pouco mais curto (as séries têm pelo menos 1.600 m).
 - **Variações:** sorteia entre as que o atleta pode fazer (material que ele tem); série + variação não se repete na mesma periodização até acabarem as outras (a de parâmetro de evolução pode repetir).
 - **Parâmetro de evolução** (usuário, 2026-12-01): o treinador marca quantas séries quiser. Na 1ª vez da periodização, o gerador escolhe uma das marcadas que sirva ao atleta (material e volume; se precisar, diminui); nas vezes seguintes (a cada 4 semanas; 3 no iniciante), o atleta repete exatamente a mesma série, do mesmo tamanho, para a comparação valer (DEC-C51). Na próxima periodização, pode ser outra.
+- **Fases no sorteio** (usuário, 2026-12-01; pesos iniciais, podem mudar): quanto maior o peso, mais chance.
+
+  | Série | Transição, dia leve (depois de treino forte) | Transição, outros dias | Acumulação | Realização |
+  |---|---|---|---|---|
+  | Marcada para a fase | 3 | 3 | 3 | 3 |
+  | Sem fase marcada | 2 | 2 | 2 | 2 |
+  | Só Acumulação, aeróbica | **3** | 1 | — | não entra |
+  | Só Acumulação, outros tipos | ⚠️ perguntar ao usuário | ⚠️ perguntar | — | não entra |
+  | Marcada para outra fase (demais casos) | não entra | não entra | não entra | não entra |
+
+  - Séries sem A1/A2/A3 o treinador marca como aeróbicas (ritmo base A1).
+  - **Realização fica só com as dela** (é uma semana só; não compensa gastar um dia com série de outra fase).
+  - ⚠️ **Antes de fazer a Etapa 2, perguntar ao usuário** se as séries só de Acumulação que não são aeróbicas entram na Transição (com chance pequena) ou nunca.
 - **Material:** o app só tira por segurança (ex.: lesão no ombro → sem palmar; peito com palmar + boia no máximo 25 m); nunca acrescenta.
 
 ## Etapas
