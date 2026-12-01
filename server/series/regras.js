@@ -1255,7 +1255,10 @@ export function recoveryWaived(rules, athlete) {
 
 // ---------- Ritmos pelos testes de 50, 100, 200 e 400 m (DEC-L32 + DEC-L25) ----------
 
-const avancadoNosRitmos = (nivel) => nivel === 'avancado' || nivel === 'elite'
+// Tabela da estimativa: Elite, avançado ou os outros (usuário, 2026-12-01: o Elite separado do avançado)
+// (e o Intermediário 3 com a dele: +30 do 200 para o 400)
+const tabelaDaEstimativa = (cfg, nivel) => (nivel === 'elite' ? cfg.elite ?? cfg.avancado : nivel === 'avancado' ? cfg.avancado
+    : nivel === 'intermediario3' ? cfg.intermediario3 ?? cfg.outros : cfg.outros)
 
 // Estima o tempo de outra distância pelo teste (DEC-L32 item 2): sobe dobrando + a diferença do nível;
 // desce tirando a diferença e dividindo por 2. Do 400 não se estima para baixo. Segundos (ou null).
@@ -1263,7 +1266,7 @@ export function estimarDistancia(rules, nivel, de, segundos, para) {
     const cfg = rules.ritmos?.estimativa
     if (!cfg || !segundos || de === para) return de === para ? segundos : null
     if (de === 400 && para < 400) return null
-    const dif = cfg[avancadoNosRitmos(nivel) ? 'avancado' : 'outros']
+    const dif = tabelaDaEstimativa(cfg, nivel)
     const ordem = [50, 100, 200, 400]
     let i = ordem.indexOf(de)
     const fim = ordem.indexOf(para)

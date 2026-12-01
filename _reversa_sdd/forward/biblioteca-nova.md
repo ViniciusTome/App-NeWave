@@ -1,0 +1,46 @@
+# Forward · Biblioteca nova de séries (usuário, 2026-12-01)
+
+> O treinador cadastra as séries completas no painel do administrador e o app passa a usar só elas.
+> A biblioteca atual continua valendo até o treinador dizer que a nova terminou.
+
+## Cadastro (painel do administrador → aba "Séries")
+
+- **Para quem** (usuário, 2026-12-01): treinamento e condicionamento, ou saúde e emagrecimento (séries diferentes; o aviso de série igual compara dentro do mesmo grupo).
+- **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
+- **Fases** (usuário, 2026-12-01): Acumulação, Transição e/ou Realização em que a série é usada **com prioridade** (uma ou mais; nenhuma marcada = qualquer fase).
+- **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
+- **Nº de séries** e **intervalo entre as séries** (opcional).
+- **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
+- **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem).
+- **Intervalo entre os blocos de repetições** (opcional, usuário 2026-12-01): o descanso entre um estímulo e outro (ex.: entre o 1×400 e o 2×200), em qualquer série com 2 blocos ou mais, pirâmide ou não.
+- **Série fixa:** o app nunca diminui; entra inteira ou ele escolhe outra (ex.: 1×200 · 2×100 · 1×200 · 2×100). **Parâmetro de evolução:** pode repetir na periodização.
+- **Variações de equipamento:** na mesma série, cada variação com o material de cada bloco.
+- **Equipamento diferente em cada série** (usuário, 2026-12-01): com 2 séries ou mais, o material de cada bloco em cada série. Ex.: (3x) 1×200 · 2×100 · 4×50 → 1ª: 200 c/PÉ · 100 c/PALM · 50 nadando; 2ª: 200 nadando · 100 c/PÉ · 50 c/PALM; 3ª: 200 c/PALM · 100 nadando · 50 c/PÉ.
+- **Aviso de série igual:** enquanto escreve, o app compara a estrutura (séries, blocos com repetições, metragem, modo, nado e as variações de equipamento) com as já cadastradas e avisa; série igual não é salva.
+- Ativar/desativar sem apagar; editar; apagar.
+
+## Onde as séries ficam
+
+- No banco do computador onde o painel está aberto (`server/data/newave.db`, que não vai para o GitHub) **e** no arquivo do projeto **`server/series/biblioteca-nova.json`**, atualizado a cada mudança.
+- O treinador sobe para o GitHub só esse arquivo. Com o banco vazio (outro computador), o app carrega as séries dele.
+- Administrador: a conta cujo e-mail está em `ADMIN_EMAILS` na configuração do servidor (ex.: `ADMIN_EMAILS=seu-email npm run server`).
+
+## Regras do gerador (Etapa 2, ainda não feita)
+
+- **Volume:** o que o treinador escreve é o máximo; o app só diminui, nunca aumenta.
+- **Tempos:** o app calcula a saída/descanso pelos tempos do atleta (ou usa o descanso escrito).
+- **Bloco sem modo** (usuário, 2026-12-01): vale como **A1** para o tempo: a saída é a do A1 do atleta naquela distância (com descanso escrito, vale o descanso; atleta sem tempos: só o descanso, o escrito ou o padrão do nível e da distância). O card **não mostra o modo**: só aparece o modo que foi cadastrado na série (ex.: "4 x 100 m · CR · a/c 1'50"").
+- **Série comum:** pode diminuir o número de séries e as repetições.
+- **Pirâmide:** tira degraus inteiros do fim, até o meio (ou até 2 degraus); último recurso: volta à original e corta pela metade (repetições, se todas pares; senão, a metragem, nunca abaixo de 25 m); depois, tira do fim de novo até o meio.
+- **Série fixa:** inteira ou nenhuma. Nada cabe: outra série; caso raro, o treino fica um pouco mais curto (as séries têm pelo menos 1.600 m).
+- **Variações:** sorteia entre as que o atleta pode fazer (material que ele tem); série + variação não se repete na mesma periodização até acabarem as outras (a de parâmetro de evolução pode repetir).
+- **Parâmetro de evolução** (usuário, 2026-12-01): o treinador marca quantas séries quiser. Na 1ª vez da periodização, o gerador escolhe uma das marcadas que sirva ao atleta (material e volume; se precisar, diminui); nas vezes seguintes (a cada 4 semanas; 3 no iniciante), o atleta repete exatamente a mesma série, do mesmo tamanho, para a comparação valer (DEC-C51). Na próxima periodização, pode ser outra.
+- **Material:** o app só tira por segurança (ex.: lesão no ombro → sem palmar; peito com palmar + boia no máximo 25 m); nunca acrescenta.
+
+## Etapas
+
+| Etapa | Conteúdo | Situação |
+|---|---|---|
+| 1 | Cadastro no painel do administrador (este documento) | feita |
+| 2 | Gerador com a biblioteca nova e as regras acima, desligado | a fazer |
+| 3 | Troca para a biblioteca nova, quando o treinador disser que terminou | a fazer |

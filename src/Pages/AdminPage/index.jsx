@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { Aside } from '../../components/Aside'
 import { useAuth } from '../../hooks/useAuth'
 import { api } from '../../services/api'
+import { SeriesAdmin } from './Series'
 import styles from './admin.module.css'
 
 const data = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '')
@@ -16,6 +17,7 @@ export const AdminPage = () => {
     const [mensagens, setMensagens] = useState([])
     const [busca, setBusca] = useState('')
     const [erro, setErro] = useState('')
+    const [aba, setAba] = useState('painel') // painel | series
 
     const carregar = useCallback(async (termo = '') => {
         try {
@@ -53,6 +55,11 @@ export const AdminPage = () => {
             <Aside />
             <div className={styles.pagina}>
                 <h2 className={styles.titulo}>Administração</h2>
+                <div className={styles.abas}>
+                    <button type='button' aria-pressed={aba === 'painel'} onClick={() => setAba('painel')}>Painel</button>
+                    <button type='button' aria-pressed={aba === 'series'} onClick={() => setAba('series')}>Séries</button>
+                </div>
+                {aba === 'series' ? <SeriesAdmin /> : <>
                 {erro && <p className={styles.erro} role='alert'>{erro}</p>}
                 {resumo && (
                     <div className={styles.numeros}>
@@ -96,6 +103,7 @@ export const AdminPage = () => {
                         ))}
                     </ul>
                 </section>
+                </>}
             </div>
         </div>
     )

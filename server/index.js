@@ -60,6 +60,9 @@ const app = createApp({
   trustProxyHops: Number(process.env.TRUST_PROXY ?? 0),
   // Administradores (DEC-L45): emails separados por vírgula
   adminEmails: (process.env.ADMIN_EMAILS ?? '').split(','),
+  // Biblioteca nova de séries (usuário, 2026-12-01): o painel grava também neste arquivo do projeto, para
+  // o treinador subir para o GitHub; com o banco vazio, as séries são carregadas dele
+  bibliotecaNovaPath: process.env.BIBLIOTECA_NOVA ?? fileURLToPath(new URL('./series/biblioteca-nova.json', import.meta.url)),
 })
 
 app.server.listen(port, host, () => {
