@@ -28,7 +28,7 @@
 
 - **Volume:** o que o treinador escreve é o máximo; o app só diminui, nunca aumenta.
 - **Tempos:** o app calcula a saída/descanso pelos tempos do atleta (ou usa o descanso escrito).
-- **Bloco sem modo** (usuário, 2026-12-01): vale como **A1** para o tempo: a saída é a do A1 do atleta naquela distância (com descanso escrito, vale o descanso; sem tempos, "ritmo leve" por extenso). A decidir: se o card mostra "A1" escrito ou só a saída.
+- **Bloco sem modo** (usuário, 2026-12-01): vale como **A1** para o tempo: a saída é a do A1 do atleta naquela distância (com descanso escrito, vale o descanso; sem tempos, "ritmo leve" por extenso). O card **não mostra o modo**: só aparece o modo que foi cadastrado na série (ex.: "4 x 100 m · CR · a/c 1'50"").
 - **Série comum:** pode diminuir o número de séries e as repetições.
 - **Pirâmide:** tira degraus inteiros do fim, até o meio (ou até 2 degraus); último recurso: volta à original e corta pela metade (repetições, se todas pares; senão, a metragem, nunca abaixo de 25 m); depois, tira do fim de novo até o meio.
 - **Série fixa:** inteira ou nenhuma. Nada cabe: outra série; caso raro, o treino fica um pouco mais curto (as séries têm pelo menos 1.600 m).
