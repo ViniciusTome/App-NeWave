@@ -71,6 +71,8 @@ export function validarSerie(entrada) {
   if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
   const fases = [...new Set((Array.isArray(e.fases) ? e.fases : []).filter((f) => FASES.has(f)))]
   const niveis = OPCOES.niveis.map(([v]) => v).filter((v) => Array.isArray(e.niveis) && e.niveis.includes(v))
+  // Metragem livre, de 5 em 5 m (usuário, 2026-12-01): séries para provas de 50 ou 100 m, ou de velocidade
+  const livre = metragemLivre(e)
   const provas = [...new Set((Array.isArray(e.provas) ? e.provas : []).filter((p) => PROVAS.has(p)))]
   const vezes = Number(e.vezes ?? 1)
   if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
@@ -94,7 +96,9 @@ export function validarSerie(entrada) {
     if (b.tempo !== null) {
       if (!inteiro(b.tempo, 30, 3600)) erros.push(`${n}: tempo de 30 segundos a 60 minutos.`)
       b.troca = null // troca de nado só com metragem
-    } else if (!inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) erros.push(`${n}: metragem em múltiplos de 25 m (25 a 3000).`)
+    } else if (livre ? !inteiro(b.distancia, 5, 3000) || b.distancia % 5 !== 0 : !inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) {
+      erros.push(livre ? `${n}: metragem de 5 em 5 m (5 a 3000).` : `${n}: metragem em múltiplos de 25 m (25 a 3000).`)
+    }
     if (!MODOS.has(b.modo)) erros.push(`${n}: modo inválido.`)
     // Alternando a cada repetição (usuário, 2026-12-01): ex.: 6 x 50, 1 de 5 AC e 1 de NEG, alternando até
     // fechar; ou 1 de borboleta e 1 de crawl 5 AC. A sequência (2 a 6) se repete; o 1º vira modo e nado
@@ -169,6 +173,9 @@ export function validarSerie(entrada) {
 // Assinatura para achar série igual (DEC do usuário, 2026-12-01): a estrutura (séries, blocos com
 // repetições, metragem, modo e nado) e as variações de equipamento, sem a ordem das variações. Para quem
 // fica fora: a série igual é procurada entre as que têm algum 'para quem' em comum (objetivosDa)
+export const metragemLivre = (e) => (Array.isArray(e?.provas) && e.provas.some((p) => p === '50' || p === '100')) ||
+  e?.tipo === 'velocidade' || (Array.isArray(e?.partes) && e.partes.includes('velocidade'))
+
 export const objetivosDa = (serie) => serie.objetivos ?? [serie.objetivo ?? 'treino']
 
 export function assinatura(serie) {

@@ -120,6 +120,8 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     const espera = useRef(null)
     const muda = (campo, valor) => setF((x) => ({ ...x, [campo]: valor }))
     const envio = useMemo(() => paraEnvio(f), [f])
+    // Metragem de 5 em 5 m: provas de 50 ou 100 m, ou série de velocidade
+    const livre = f.provas.some((p) => p === '50' || p === '100') || f.tipo === 'velocidade' || f.partes.includes('velocidade')
 
     // Enquanto escreve: confere (erros, texto, metros e séries iguais), sem salvar
     useEffect(() => {
@@ -308,7 +310,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                         </label>
                         {b.porTempo
                             ? <label className={styles.campo}>Tempo (min)<input type='number' min='0.5' step='0.5' value={b.minutos} onChange={(e) => mudaBloco(i, 'minutos', e.target.value)} /></label>
-                            : <label className={styles.campo}>Metragem (m)<input type='number' min='25' step='25' value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
+                            : <label className={styles.campo}>Metragem (m)<input type='number' min={livre ? 5 : 25} step={livre ? 5 : 25} value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
                         {!b.alterna && <label className={styles.campo}>Modo
                             <select value={b.modo} onChange={(e) => mudaBloco(i, 'modo', e.target.value)}>
                                 {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
