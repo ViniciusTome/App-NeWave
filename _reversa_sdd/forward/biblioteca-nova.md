@@ -51,6 +51,7 @@
   - Séries sem A1/A2/A3 o treinador marca como aeróbicas (ritmo base A1).
   - **Realização fica só com as dela** (é uma semana só; não compensa gastar um dia com série de outra fase).
   - ⚠️ **Antes de fazer a Etapa 2, perguntar ao usuário** se as séries só de Acumulação que não são aeróbicas entram na Transição (com chance pequena) ou nunca.
+- **Para provas de** (usuário, 2026-12-01; campo a criar na Etapa 2): 50, 100, 200, 400 ou mais, qualquer. Quem compete recebe só as séries da distância da prova-alvo (ou "qualquer"); no **condicionamento (sem competição), todas valem**. Ex.: séries de velocidade para 50 e 100.
 - **Material:** o app só tira por segurança (ex.: lesão no ombro → sem palmar; peito com palmar + boia no máximo 25 m); nunca acrescenta.
 
 ## Etapas
