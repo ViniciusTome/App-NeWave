@@ -542,6 +542,8 @@ export function createApp({
     ['PATCH', '/api/preparations/current', athlete.changeModel],
     ['POST', '/api/preparations/current/simulation', athlete.requestSimulation],
     ['GET', '/api/health', athlete.getHealth],
+    ['GET', '/api/level-suggestion', athlete.getLevelSuggestion],
+    ['POST', '/api/level-suggestion', athlete.answerLevelSuggestion],
     ['POST', '/api/health', athlete.reportHealth],
     ['POST', '/api/health/:id/insist', athlete.insistHealth],
     ['POST', '/api/health/:id/resolve', athlete.resolveHealthReport],

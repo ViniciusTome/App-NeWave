@@ -129,6 +129,11 @@ export function computeLevel(profile, time400, opcoes = {}) {
   // Elite: Avançado 2 + tempo de elite em alguma distância
   if (i === idx('avancado2') && pontuados.some((p) => p.elite)) i = idx('elite')
 
+  // Reclassificação (DEC-C42, C57): subir de subnível só quando o atleta aceita a sugestão. `teto` = o
+  // subnível confirmado; o calculado acima dele é a evidência (fica em `semTeto`)
+  const semTeto = SUBLEVELS[i]
+  if (opcoes.teto && idx(opcoes.teto) >= 0 && i > idx(opcoes.teto)) i = idx(opcoes.teto)
+
   // Parada (DEC-L21 item 1): de 1 a 6 meses, readaptação; 6 meses a 1 ano, readaptação e um
   // subnível abaixo; mais de 1 ano, dois abaixo (piso no Iniciante 1; o Elite desce a partir do Avançado 2)
   const returning = READAPTACAO.includes(profile.recentBreak)
@@ -145,6 +150,11 @@ export function computeLevel(profile, time400, opcoes = {}) {
     // Intermediário 1 substitui o "recém-intermediário" (descanso por intensidade, como o iniciante)
     recemIntermediario: subnivel === 'intermediario1',
     nivelAntesDaParada: levelOfSublevel(antesDaParada),
+    // (para a reclassificação: o subnível antes da parada, o calculado sem o teto e os pontos)
+    subnivelAntesDaParada: antesDaParada,
+    semTeto,
+    pontos: points,
+    pontosMaximos: max,
   }
 }
 
@@ -752,12 +762,116 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     ? { ...parq, venceEm: maisDias(parq.data, parqValidade()), emDia: parqEmDia(parq, today) }
     : { sim: null, data: null, venceEm: null, emDia: false })
 
+  // ---------- Reclassificação de nível (DEC-C42 a C45, C56, C57) ----------
+  const findLevelState = db.prepare('SELECT * FROM level_state WHERE user_id = ?')
+  const upsertLevelState = db.prepare(`
+    INSERT INTO level_state (user_id, confirmado, evidencia_desde, updated_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id) DO UPDATE SET confirmado = excluded.confirmado, evidencia_desde = excluded.evidencia_desde, updated_at = excluded.updated_at
+  `)
+
+  // O subnível confirmado é o teto do calculado: a 1ª classificação (anamnese) já vale; subir depois só
+  // com o aceite do atleta. Descer pela anamnese (o que ele mesmo informou) vale na hora; pela parada,
+  // a DEC-L21 continua (o confirmado é o de antes da parada, e a volta até ele não precisa de aceite).
+  function confirmedLevel(userId, semTeto, hoje) {
+    const estado = findLevelState.get(userId)
+    const agora = new Date().toISOString()
+    if (!estado?.confirmado) {
+      upsertLevelState.run(userId, semTeto, null, agora)
+      return semTeto
+    }
+    const acima = SUBLEVELS.indexOf(semTeto) > SUBLEVELS.indexOf(estado.confirmado)
+    if (acima && !estado.evidencia_desde) upsertLevelState.run(userId, estado.confirmado, hoje, agora)
+    else if (!acima && SUBLEVELS.indexOf(semTeto) < SUBLEVELS.indexOf(estado.confirmado)) upsertLevelState.run(userId, semTeto, null, agora)
+    else if (!acima && estado.evidencia_desde) upsertLevelState.run(userId, estado.confirmado, null, agora)
+    return SUBLEVELS.indexOf(semTeto) < SUBLEVELS.indexOf(estado.confirmado) ? semTeto : estado.confirmado
+  }
+
+  const SUBNIVEL_NOME = {
+    iniciante1: 'Iniciante 1', iniciante2: 'Iniciante 2', intermediario1: 'Intermediário 1', intermediario2: 'Intermediário 2',
+    intermediario3: 'Intermediário 3', avancado1: 'Avançado 1', avancado2: 'Avançado 2', elite: 'Elite',
+  }
+  const setLevelState = (userId, campos) => {
+    const atual = findLevelState.get(userId) ?? {}
+    const novo = { ...atual, ...campos }
+    db.prepare(`
+      INSERT INTO level_state (user_id, confirmado, evidencia_desde, recusas, recusado, recusado_em, preferencia, preferencia_em, anterior, aceito_em, estabiliza_ate, revertido_em, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET confirmado = excluded.confirmado, evidencia_desde = excluded.evidencia_desde, recusas = excluded.recusas,
+        recusado = excluded.recusado, recusado_em = excluded.recusado_em, preferencia = excluded.preferencia, preferencia_em = excluded.preferencia_em,
+        anterior = excluded.anterior, aceito_em = excluded.aceito_em, estabiliza_ate = excluded.estabiliza_ate, revertido_em = excluded.revertido_em,
+        updated_at = excluded.updated_at
+    `).run(userId, novo.confirmado ?? null, novo.evidencia_desde ?? null, novo.recusas ?? 0, novo.recusado ?? null, novo.recusado_em ?? null,
+      novo.preferencia ?? null, novo.preferencia_em ?? null, novo.anterior ?? null, novo.aceito_em ?? null, novo.estabiliza_ate ?? null,
+      novo.revertido_em ?? null, new Date().toISOString())
+  }
+  const latestTestDate = db.prepare('SELECT MAX(date) AS date FROM tests WHERE user_id = ?')
+  const ratedSince = db.prepare(`
+    SELECT difficulty, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND completed_at >= ? AND difficulty IS NOT NULL
+    ORDER BY completed_at DESC LIMIT 3
+  `)
+
+  // Sugestão de subnível (DEC-C42 a C45, C56, C57): o que mostrar agora ao atleta
+  function levelSuggestion(userId, today) {
+    const cfg = rules?.reclassificacao ?? {}
+    let { profile, level } = profileResponse(userId)
+    if (!profile || !level) return null
+    let estado = findLevelState.get(userId)
+    if (!estado) return null
+    // Estabilização depois do aceite (C57): 3 treinos seguidos pesados voltam ao subnível anterior
+    if (estado.estabiliza_ate) {
+      const pesadoAPartirDe = rules?.feedback?.pesadoAPartirDe?.[level.level] ?? rules?.feedback?.pesadoAPartirDe?.padrao ?? 8
+      const ultimos = ratedSince.all(userId, estado.aceito_em)
+      if (ultimos.length === 3 && ultimos.every((t) => t.difficulty >= pesadoAPartirDe) && estado.anterior) {
+        setLevelState(userId, { confirmado: estado.anterior, estabiliza_ate: null, revertido_em: today, evidencia_desde: null, recusado: estado.confirmado, recusado_em: today })
+        try {
+          buildPeriodization(userId, today, 'Nível novo pesado demais: volta ao subnível anterior')
+        } catch {
+          // (sem preparação: fica para o próximo "Gerar treinos")
+        }
+        ;({ level } = profileResponse(userId))
+        estado = findLevelState.get(userId)
+      } else if (today > estado.estabiliza_ate) {
+        setLevelState(userId, { estabiliza_ate: null, anterior: null })
+        estado = findLevelState.get(userId)
+      }
+    }
+    if (estado.revertido_em && diasEntre(estado.revertido_em, today) <= 7) {
+      return { modo: 'revertido', atual: { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] } }
+    }
+    if (estado.estabiliza_ate) return { modo: 'estabilizando', atual: { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] }, ate: estado.estabiliza_ate }
+    const semTeto = level.semTeto
+    if (!semTeto || SUBLEVELS.indexOf(semTeto) <= SUBLEVELS.indexOf(estado.confirmado)) return null
+    const de = { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] }
+    const para = { id: semTeto, nome: SUBNIVEL_NOME[semTeto] }
+    // Preferência "manter" (C43, C47): não sugere até perguntar de novo
+    if (estado.preferencia === 'manter' && diasEntre(estado.preferencia_em, today) < (cfg.perguntarDeNovoEmDias ?? 84)) return null
+    if ((estado.recusas ?? 0) >= (cfg.recusasParaPerguntar ?? 2)) return { modo: 'perguntar', de, para }
+    // Recusou: só com evidência nova (subnível acima do recusado) ou depois de um tempo
+    if (estado.recusado && SUBLEVELS.indexOf(semTeto) <= SUBLEVELS.indexOf(estado.recusado) &&
+      diasEntre(estado.recusado_em, today) < (cfg.sugerirDeNovoEmDias ?? 56)) return null
+    // Melhora que se repete (C45, C57) ou teste novo (C56)
+    const teste = latestTestDate.get(userId)?.date
+    const testeNovo = Boolean(teste && estado.evidencia_desde && teste >= estado.evidencia_desde)
+    if (!testeNovo && diasEntre(estado.evidencia_desde ?? today, today) < (cfg.acompanhamentoEmDias ?? 28)) return null
+    // Competição: na Realização só registra e sugere depois (C42)
+    const prep = findCurrentPreparation.get(userId)
+    if (prep?.goal === 'competir' && prep.status === 'ativa' && parsePlan(nextPlan.get(userId, today)?.plan)?.fase === 'realizacao') return null
+    const motivos = [
+      `Pontos de nível: ${level.pontos ?? '?'} de ${level.pontosMaximos ?? '?'}`,
+      ...(testeNovo ? ['Seu teste mais recente mostrou um tempo de outro nível'] : [`A evolução se manteve por ${cfg.acompanhamentoEmDias ?? 28} dias ou mais`]),
+    ]
+    return { modo: 'sugerir', de, para, motivos }
+  }
+
   function profileResponse(userId) {
     const row = findProfile.get(userId)
     const profile = row ? publicProfile(row) : null
     const time400 = time400Of(userId, profile)
     const recuperados = profile ? recuperadosDe(userId, profile, readaptationRow.get(userId), new Date().toISOString().slice(0, 10)) : 0
-    const calculado = profile ? computeLevel(profile, time400, { recuperados, tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) }) : null
+    const opcoesDoNivel = profile ? { recuperados, tests: levelTests.all(userId).map((t) => ({ distance: t.distance, stroke: t.stroke, hundredths: t.time_hundredths, poolLength: t.pool_length })), provaAlvo: targetDistanceOf(userId) } : null
+    const livre = profile ? computeLevel(profile, time400, opcoesDoNivel) : null
+    const teto = livre ? confirmedLevel(userId, livre.subnivelAntesDaParada, new Date().toISOString().slice(0, 10)) : null
+    const calculado = livre ? { ...computeLevel(profile, time400, { ...opcoesDoNivel, teto }), semTeto: livre.subnivelAntesDaParada } : null
     // Em readaptação: pela anamnese ou pelas faltas, até o app ver que terminou (DEC-L21). O
     // subnível perdido na parada não volta sozinho (volta por teste).
     // Sem o 400 m: o estimado pelo 200, 100 ou 50 m de crawl (DEC-L32 item 2) para os ritmos (o nível
@@ -1655,6 +1769,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const now = new Date().toISOString()
       const anterior = findProfile.get(user.id)
       const antes = anterior?.reported_400_hundredths ?? null
+      // Anamnese nova ou editada pelo atleta (DEC-C89): o nível é recalculado pelo que ele informou, sem
+      // pedir aceite (a reclassificação por evolução, DEC-C42, é a dos testes e dos treinos)
+      db.prepare('DELETE FROM level_state WHERE user_id = ?').run(user.id)
       upsertProfile.run(
         user.id,
         profile.swimmingSince,
@@ -2155,6 +2272,43 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         }
       }
       sendJson(res, 200, { relato: healthResponse(findHealth.get(r.id, user.id)), estado: healthState(user.id, today)?.modo ?? null })
+    },
+
+    // GET /api/level-suggestion -> sugestão de subnível (ou a estabilização/volta depois do aceite)
+    getLevelSuggestion(req, res) {
+      const user = requireUser(req)
+      sendJson(res, 200, { sugestao: levelSuggestion(user.id, readToday(req)) })
+    },
+
+    // POST /api/level-suggestion { acao: 'aceitar' | 'recusar' | 'evoluir' | 'manter' }
+    async answerLevelSuggestion(req, res) {
+      const user = requireUser(req)
+      const today = readToday(req)
+      const { acao } = await readJson(req)
+      const sugestao = levelSuggestion(user.id, today)
+      if (!sugestao || !['sugerir', 'perguntar'].includes(sugestao.modo)) throw new HttpError(409, 'Não há sugestão de nível agora.')
+      const estado = findLevelState.get(user.id)
+      if (acao === 'aceitar' && sugestao.modo === 'sugerir') {
+        setLevelState(user.id, {
+          anterior: estado.confirmado, confirmado: sugestao.para.id, aceito_em: new Date().toISOString(), evidencia_desde: null,
+          estabiliza_ate: maisDias(today, rules?.reclassificacao?.estabilizacaoEmDias ?? 14), recusas: 0, recusado: null, revertido_em: null,
+        })
+        try {
+          buildPeriodization(user.id, today, `Novo nível aceito: ${sugestao.para.nome}`)
+        } catch {
+          // (sem preparação: fica para o próximo "Gerar treinos")
+        }
+      } else if (acao === 'recusar' && sugestao.modo === 'sugerir') {
+        setLevelState(user.id, { recusas: (estado.recusas ?? 0) + 1, recusado: sugestao.para.id, recusado_em: today })
+      } else if (acao === 'evoluir' && sugestao.modo === 'perguntar') {
+        // Quer evoluir: a próxima sugestão já pode aparecer
+        setLevelState(user.id, { preferencia: 'evoluir', preferencia_em: today, recusas: 0, recusado: null, recusado_em: null, evidencia_desde: maisDias(today, -(rules?.reclassificacao?.acompanhamentoEmDias ?? 28)) })
+      } else if (acao === 'manter' && sugestao.modo === 'perguntar') {
+        setLevelState(user.id, { preferencia: 'manter', preferencia_em: today, recusas: 0 })
+      } else {
+        throw new HttpError(400, 'Resposta inválida.')
+      }
+      sendJson(res, 200, { sugestao: levelSuggestion(user.id, today), level: profileResponse(user.id).level })
     },
 
     // POST /api/block-reviews/:id/seen -> o atleta fechou o resumo do bloco

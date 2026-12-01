@@ -282,6 +282,14 @@
     "aumentoPorTreino": 0.02,
     "fatorMaximo": 1
   },
+  "reclassificacao": {
+    "_comentario": "DEC-C42 a C45, C56, C57 (usuário, 2026-11-30: aplicar). O app sugere subir de subnível e o atleta decide. Evidência = o subnível calculado (pontos da DEC-L04) acima do confirmado por 'acompanhamentoEmDias' (melhora que se repete); teste novo com o nível acima sugere na hora (C56). Competição: na Realização só espera (sugere depois). Recusou: só sugere de novo com evidência nova ou depois de 'sugerirDeNovoEmDias'; com 'recusasParaPerguntar' recusas, pergunta se quer evoluir ou manter ('manter' vale por 'perguntarDeNovoEmDias'). Aceitou: 'estabilizacaoEmDias' dias de estabilização; 3 treinos seguidos pesados nesse período voltam ao subnível anterior.",
+    "acompanhamentoEmDias": 28,
+    "sugerirDeNovoEmDias": 56,
+    "recusasParaPerguntar": 2,
+    "perguntarDeNovoEmDias": 84,
+    "estabilizacaoEmDias": 14
+  },
   "saudeDoAtleta": {
     "_comentario": "DEC-C34, C64 a C66 (usuário, 2026-11-30: aplicar). Leve: os próximos 'treinosLeves' treinos ficam um degrau mais leves (perto da prova, 'provaEmDias' dias ou menos: o treino fica normal, com aviso). Importante: o app recomenda não treinar e procurar avaliação; os treinos dos próximos 'diasDePausa' dias ficam só A1 e sem velocidade até ele confirmar que está bem (treinando ou não). Volta: os 'treinosDeVolta' primeiros treinos um degrau mais leves. Recorrente: 'recorrenteCom' relatos do mesmo tipo (ou do mesmo local) em 'recorrenteEmDias' dias. Voltou: novo relato até 'voltouEmDias' dias depois de resolver um importante.",
     "tipos": {

@@ -399,6 +399,26 @@ export function openDatabase(path) {
     )
   `)
 
+  // Reclassificação de nível (DEC-C42 a C45, C56, C57): o subnível confirmado (teto do calculado), desde
+  // quando há evidência de subir, recusas, preferência (evoluir/manter) e a estabilização depois do aceite
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS level_state (
+      user_id          INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      confirmado       TEXT,
+      evidencia_desde  TEXT,
+      recusas          INTEGER NOT NULL DEFAULT 0,
+      recusado         TEXT,
+      recusado_em      TEXT,
+      preferencia      TEXT,
+      preferencia_em   TEXT,
+      anterior         TEXT,
+      aceito_em        TEXT,
+      estabiliza_ate   TEXT,
+      revertido_em     TEXT,
+      updated_at       TEXT NOT NULL
+    )
+  `)
+
   // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
   db.exec(`
     CREATE TABLE IF NOT EXISTS rate_limits (

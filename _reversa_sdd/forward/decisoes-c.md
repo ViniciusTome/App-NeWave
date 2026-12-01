@@ -24,3 +24,14 @@
 - **Volta (C66):** "Já estou bem" → os 3 próximos treinos um degrau mais leves; sintoma de novo até 14 dias depois volta como importante, com aviso.
 - **Histórico (C65):** os relatos ficam guardados; o mesmo tipo (ou o mesmo local) 2 vezes em 90 dias é recorrente e o app recomenda investigar.
 - Configuração: `series/regras.json → saudeDoAtleta`. Código: `athlete.js` (healthState, applyHealthRestrictions), `/api/health`.
+
+## Tema 3 · Reclassificação de nível (C42 a C45, C56, C57) · feito
+
+- **O app sugere, o atleta decide (C42):** o subnível calculado pelos pontos da DEC-L04 é a evidência; subir só com o aceite. O confirmado é o teto do calculado.
+  - A 1ª classificação (anamnese) já vale. A anamnese editada pelo atleta recalcula na hora (C89).
+  - Descer pela parada continua automático (DEC-L21); a volta até o subnível de antes da parada não precisa de aceite.
+- **Quando sugere (C45, C56, C57):** a evolução se mantém por 28 dias (melhora que se repete) ou um teste novo mostra o nível acima. Competição: na Realização espera e sugere depois. O card explica os motivos (pontos e o que mudou).
+- **Recusa (C43):** mantém o nível; só sugere de novo com evidência nova ou depois de 8 semanas. Com 2 recusas, pergunta "evoluir ou manter?"; "manter" vale por 12 semanas (C47).
+- **Estabilização (C57):** 14 dias depois do aceite; 3 treinos seguidos pesados nesse período voltam ao subnível anterior, com aviso.
+- **C44:** os critérios principais (sem parar e tempos) e o tempo nadando já estão nos pontos; técnica, frequência e regularidade ficam como complementares (não entram no cálculo).
+- Configuração: `series/regras.json → reclassificacao`. Código: `athlete.js` (level_state, levelSuggestion), `/api/level-suggestion`.

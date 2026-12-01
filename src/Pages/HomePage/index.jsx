@@ -6,6 +6,7 @@ import { Aside } from '../../components/Aside'
 import { PendingTrainings } from '../../components/PendingTrainings'
 import { ProvaPassou } from '../../components/ProvaPassou'
 import { SaudeDoAtleta } from '../../components/SaudeDoAtleta'
+import { NivelSugerido } from '../../components/NivelSugerido'
 
 export const HomePage = () => {
     return (
@@ -13,6 +14,7 @@ export const HomePage = () => {
                 <Aside/>
             <Main>
                 <SaudeDoAtleta />
+                <NivelSugerido />
                 <ProvaPassou />
                 <Carousel />
                 <Dashboard />

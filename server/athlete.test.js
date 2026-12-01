@@ -273,7 +273,8 @@ test('cálculo do nível: subníveis pelos pontos, tabela de tempos, requisitos,
   assert.equal(sub({ ...base, continuousDistance: 'ate_50' }, null, { provaAlvo: 50 }), 'iniciante2')
   assert.equal(sub(base, null, { provaAlvo: 50 }), 'intermediario3')
   // Parado há mais de 6 meses: um subnível abaixo (do Elite, Avançado 1), em readaptação; piso no Iniciante 1
-  assert.deepEqual(computeLevel({ ...base, recentBreak: 'mais_6m' }, t400(4)), {
+  const { pontos: _p, pontosMaximos: _m, semTeto: _s, subnivelAntesDaParada: _a, ...comParada6m } = computeLevel({ ...base, recentBreak: 'mais_6m' }, t400(4))
+  assert.deepEqual(comParada6m, {
     level: 'avancado', subnivel: 'avancado1', returning: true, recemIntermediario: false, nivelAntesDaParada: 'avancado',
   })
   assert.equal(sub({ ...base, recentBreak: 'mais_6m', continuousDistance: 'ate_50' }, t400(4)), 'iniciante1')
@@ -1635,6 +1636,58 @@ test('saúde do atleta (DEC-C34, C64 a C66): leve adapta; importante recomenda p
   assert.equal(r.body.relato.voltou, true)
   assert.equal(r.body.relato.recorrente, true)
   assert.equal(r.body.relato.gravidade, 'importante')
+  db.close()
+})
+
+test('reclassificação (DEC-C42 a C45, C56, C57): sugere subir, o atleta decide; recusas; evoluir ou manter; estabilização', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions', 'tests']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: 'mais_5a', continuousDistance: 'mais_2000', reported400Hundredths: 30000 })
+  const nivel = async () => (await api('/api/athlete-profile', { cookie })).body.level.subnivel
+  const calculado = await nivel()
+  assert.equal(calculado, 'avancado2')
+  // O app viu evolução, mas o confirmado é mais baixo: o nível não sobe sozinho
+  const estado = (campos) => db.prepare(`UPDATE level_state SET ${Object.keys(campos).map((k) => `${k} = ?`).join(', ')} WHERE user_id = ?`).run(...Object.values(campos), user.id)
+  // (o tempo da anamnese é antigo: a evidência vem da evolução, não de um teste novo)
+  db.prepare('UPDATE tests SET date = ? WHERE user_id = ?').run(daysFromToday(-60), user.id)
+  estado({ confirmado: 'intermediario3', evidencia_desde: daysFromToday(-5) })
+  assert.equal(await nivel(), 'intermediario3')
+  const sug = async () => (await api('/api/level-suggestion', { cookie })).body.sugestao
+  assert.equal(await sug(), null, 'acompanhando: a melhora precisa se repetir')
+  estado({ evidencia_desde: daysFromToday(-30) })
+  let s = await sug()
+  assert.equal(s.modo, 'sugerir')
+  assert.equal(s.para.id, 'avancado2')
+  assert.ok(s.motivos.length > 0)
+  // Recusa: mantém e não sugere de novo sem evidência nova
+  assert.equal((await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'recusar' } })).status, 200)
+  assert.equal(await sug(), null)
+  assert.equal(await nivel(), 'intermediario3')
+  // 2 recusas: pergunta se quer evoluir ou manter
+  estado({ recusado: null, recusas: 2 })
+  assert.equal((await sug()).modo, 'perguntar')
+  await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'manter' } })
+  assert.equal(await sug(), null)
+  // Quer evoluir: aceita a sugestão; estabilização de 2 semanas
+  estado({ preferencia: null, recusas: 2 })
+  await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'evoluir' } })
+  assert.equal((await sug()).modo, 'sugerir')
+  const r = await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'aceitar' } })
+  assert.equal(r.body.level.subnivel, 'avancado2')
+  assert.equal(r.body.sugestao.modo, 'estabilizando')
+  // 3 treinos seguidos pesados na estabilização: volta ao anterior
+  for (let i = 1; i <= 3; i++) {
+    db.prepare("INSERT INTO trainings (user_id, date, title, created_at, completed_at, difficulty, parts) VALUES (?, ?, 'T', 'x', ?, 9, '[]')")
+      .run(user.id, daysFromToday(-i), new Date(Date.now() + i * 1000).toISOString())
+  }
+  assert.equal((await sug()).modo, 'revertido')
+  assert.equal(await nivel(), 'intermediario3')
+  // Anamnese editada pelo atleta: recalcula sem pedir aceite (DEC-C89)
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: 'mais_5a', continuousDistance: 'mais_2000', reported400Hundredths: 30000 })
+  assert.equal(await nivel(), 'avancado2')
   db.close()
 })
 
