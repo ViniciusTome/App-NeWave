@@ -64,8 +64,10 @@ export function validarSerie(entrada) {
   // Rótulo (usuário, 2026-12-01): a parte do treino onde a série entra; uma ou mais (ex.: solto e soltura)
   const partes = [...new Set((Array.isArray(e.partes) ? e.partes : e.parte ? [e.parte] : []).filter((p) => PARTES.has(p)))]
   if (partes.length === 0) erros.push('Escolha a parte do treino (rótulo).')
-  const objetivo = e.objetivo ?? 'treino'
-  if (!OBJETIVOS.has(objetivo)) erros.push('Escolha para quem é a série.')
+  // Para quem (usuário, 2026-12-01): um ou os dois (a mesma série serve para treino e para saúde)
+  const pedidos = Array.isArray(e.objetivos) ? e.objetivos : [e.objetivo ?? 'treino']
+  const objetivos = OPCOES.objetivos.map(([v]) => v).filter((v) => pedidos.includes(v))
+  if (objetivos.length === 0 || pedidos.some((v) => !OBJETIVOS.has(v))) erros.push('Escolha para quem é a série.')
   if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
   const fases = [...new Set((Array.isArray(e.fases) ? e.fases : []).filter((f) => FASES.has(f)))]
   const niveis = OPCOES.niveis.map(([v]) => v).filter((v) => Array.isArray(e.niveis) && e.niveis.includes(v))
@@ -156,17 +158,19 @@ export function validarSerie(entrada) {
   if (erros.length) return { erros }
   return {
     serie: {
-      objetivo, partes, parte: partes[0], fases, provas, niveis, tipo: e.tipo, vezes, intervaloSeries,
+      objetivos, partes, parte: partes[0], fases, provas, niveis, tipo: e.tipo, vezes, intervaloSeries,
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro), observacao, blocos, variacoes,
     },
   }
 }
 
 // Assinatura para achar série igual (DEC do usuário, 2026-12-01): a estrutura (séries, blocos com
-// repetições, metragem, modo e nado) e as variações de equipamento, sem a ordem das variações
+// repetições, metragem, modo e nado) e as variações de equipamento, sem a ordem das variações. Para quem
+// fica fora: a série igual é procurada entre as que têm algum 'para quem' em comum (objetivosDa)
+export const objetivosDa = (serie) => serie.objetivos ?? [serie.objetivo ?? 'treino']
+
 export function assinatura(serie) {
   return JSON.stringify({
-    objetivo: serie.objetivo ?? 'treino',
     vezes: serie.vezes,
     blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, b.modo, b.nado, b.troca ?? null, b.alterna ?? null]),
     variacoes: serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])).sort(),

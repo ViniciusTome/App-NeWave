@@ -3,7 +3,7 @@
 // Privacidade (LGPD, item 4): só nome, email, contagens e suporte; nada de anamnese, lesões ou PAR-Q.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { HttpError, readJson, sendJson } from './http.js'
-import { OPCOES, assinatura, metrosDaSerie, minutosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
+import { OPCOES, assinatura, objetivosDa, metrosDaSerie, minutosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
 
 export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotecaNovaPath = null }) {
   const admins = new Set(adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
@@ -46,7 +46,8 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
     const serie = JSON.parse(row.dados)
     return { id: row.id, ativa: row.ativa === 1, ...serie, metros: metrosDaSerie(serie), minutos: minutosDaSerie(serie), texto: textoDaSerie(serie), atualizadaEm: row.updated_at }
   }
-  const iguais = (serie, id = 0) => sameSignature.all(assinatura(serie), id).map((r) => ({ id: r.id, parte: r.parte, texto: textoDaSerie(JSON.parse(r.dados)) }))
+  const iguais = (serie, id = 0) => sameSignature.all(assinatura(serie), id)
+    .filter((r) => objetivosDa(JSON.parse(r.dados)).some((o) => objetivosDa(serie).includes(o))).map((r) => ({ id: r.id, parte: r.parte, texto: textoDaSerie(JSON.parse(r.dados)) }))
   // Arquivo do projeto (server/series/biblioteca-nova.json): atualizado a cada mudança; com o banco vazio,
   // as séries vêm dele (outro computador, ou o banco apagado)
   const gravarArquivo = () => {
@@ -65,6 +66,12 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
     } catch (err) {
       console.error('Biblioteca nova: não deu para ler', bibliotecaNovaPath, err.message)
     }
+  }
+
+  // A assinatura mudou (2026-12-01: "para quem" saiu dela): recalcula as já gravadas
+  for (const r of db.prepare('SELECT id, dados, assinatura FROM series_library').all()) {
+    const nova = assinatura(JSON.parse(r.dados))
+    if (nova !== r.assinatura) db.prepare('UPDATE series_library SET assinatura = ? WHERE id = ?').run(nova, r.id)
   }
 
   const lerSerie = async (req) => {

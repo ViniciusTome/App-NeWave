@@ -9,7 +9,7 @@ import styles from './admin.module.css'
 const BLOCO_VAZIO = { repeticoes: '', porTempo: false, minutos: '', distancia: '', modo: '', nado: 'crawl', troca: null, descanso: '', intervaloDepois: '' }
 const medidaDo = (b) => (b.porTempo ? (b.minutos ? `${b.minutos}'` : '?') : b.distancia || '?')
 const MEDLEY = ['borboleta', 'costas', 'peito', 'crawl']
-const NOVA = { objetivo: 'treino', partes: [], fases: [], provas: [], niveis: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
+const NOVA = { objetivos: ['treino'], partes: [], fases: [], provas: [], niveis: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
 const paraEnvio = (f) => ({
     ...f,
@@ -24,7 +24,7 @@ const paraEnvio = (f) => ({
 })
 
 const doServidor = (s) => ({
-    id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', 
+    id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', 
     piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
         ...b, descanso: b.descanso ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
@@ -51,7 +51,7 @@ export const SeriesAdmin = () => {
     const faseDa = Object.fromEntries(dados.opcoes.fases ?? [])
     const provaDa = Object.fromEntries(dados.opcoes.provas ?? [])
     const nivelDa = Object.fromEntries(dados.opcoes.niveis ?? [])
-    const lista = dados.series.filter((s) => (s.objetivo ?? 'treino') === objetivo && (!filtro || (s.partes ?? [s.parte]).includes(filtro)))
+    const lista = dados.series.filter((s) => (s.objetivos ?? [s.objetivo ?? 'treino']).includes(objetivo) && (!filtro || (s.partes ?? [s.parte]).includes(filtro)))
 
     const ativar = async (s) => {
         await api(`/admin/series/${s.id}`, { method: 'PATCH', body: { ativa: !s.ativa } }).catch((err) => setErro(err.message))
@@ -70,7 +70,7 @@ export const SeriesAdmin = () => {
         <section className={styles.bloco}>
             <div className={styles.topoSeries}>
                 <h3>Biblioteca nova ({dados.series.length} {dados.series.length === 1 ? 'série' : 'séries'} no total)</h3>
-                <button type='button' className={styles.botao} onClick={() => setEditando({ ...NOVA, objetivo })}>Nova série</button>
+                <button type='button' className={styles.botao} onClick={() => setEditando({ ...NOVA, objetivos: [objetivo] })}>Nova série</button>
             </div>
             <p className={styles.vazio}>Os treinos ainda usam a biblioteca atual. A troca acontece quando você disser que esta terminou.</p>
             {erro && <p className={styles.erro} role='alert'>{erro}</p>}
@@ -231,7 +231,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                 <legend>Para quem</legend>
                 <div className={styles.opcoes}>
                     {opcoes.objetivos.map(([v, n]) => (
-                        <label key={v} className={styles.marca}><input type='radio' name='objetivo' checked={f.objetivo === v} onChange={() => muda('objetivo', v)} /> {n}</label>
+                        <label key={v} className={styles.marca}><input type='checkbox' checked={f.objetivos.includes(v)} onChange={() => muda('objetivos', f.objetivos.includes(v) ? f.objetivos.filter((x) => x !== v) : [...f.objetivos, v])} /> {n}</label>
                     ))}
                 </div>
             </fieldset>

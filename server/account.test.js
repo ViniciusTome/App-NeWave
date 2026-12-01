@@ -302,9 +302,17 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   // Saúde e emagrecimento é outra biblioteca: a mesma estrutura para saúde não é "igual"
   const daSaude = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: { ...girando, objetivo: 'saude' } })
   assert.equal(daSaude.status, 201)
-  assert.equal(daSaude.body.serie.objetivo, 'saude')
-  assert.equal(criada.body.serie.objetivo, 'treino')
+  assert.deepEqual(daSaude.body.serie.objetivos, ['saude'])
+  assert.deepEqual(criada.body.serie.objetivos, ['treino'])
+  // Para os dois: a mesma estrutura já existe para saúde, então é "igual"
+  const dosDois = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: { ...girando, objetivos: ['saude', 'treino'] } })).body
+  assert.equal(dosDois.erros.length, 0)
+  assert.equal(dosDois.iguais.length, 2)
   await chamar(`/api/admin/series/${daSaude.body.serie.id}`, { method: 'DELETE', cookie: chefe })
+  const ambos = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: { ...girando, vezes: 2, variacoes: [{ equipamentos: [[], [], []] }], objetivos: ['saude', 'treino'] } })
+  assert.equal(ambos.status, 201, JSON.stringify(ambos.body))
+  assert.deepEqual(ambos.body.serie.objetivos, ['treino', 'saude'])
+  await chamar(`/api/admin/series/${ambos.body.serie.id}`, { method: 'DELETE', cookie: chefe })
   await app2.close()
   // O arquivo do projeto acompanha o banco; outro computador (banco vazio) carrega as séries dele
   const { readFileSync } = await import('node:fs')

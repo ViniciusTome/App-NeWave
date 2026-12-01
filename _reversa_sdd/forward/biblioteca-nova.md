@@ -5,7 +5,7 @@
 
 ## Cadastro (painel do administrador → aba "Séries")
 
-- **Para quem** (usuário, 2026-12-01): treinamento e condicionamento, ou saúde e emagrecimento (séries diferentes; o aviso de série igual compara dentro do mesmo grupo).
+- **Para quem** (usuário, 2026-12-01): treinamento e condicionamento, saúde e emagrecimento, **ou os dois** (a mesma série serve para os dois, sem repetir o cadastro). A série aparece na aba de cada grupo marcado; o aviso de série igual compara com as que têm algum grupo em comum.
 - **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
 - **Fases** (usuário, 2026-12-01): Acumulação, Transição e/ou Realização em que a série é usada **com prioridade** (uma ou mais; nenhuma marcada = qualquer fase).
 - **Para provas de** (usuário, 2026-12-01): 50, 100, 200, 400 ou mais (uma ou mais; nenhuma = qualquer). Ex.: séries de velocidade para 50 e 100.
