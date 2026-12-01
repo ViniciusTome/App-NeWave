@@ -467,14 +467,18 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
             <div className={styles.previa}>
                 <p className={styles.quem}>Como fica{conferencia?.metros ? ` · ${conferencia.metros} m` : ''}{conferencia?.minutos ? ` · ${conferencia.minutos} min` : ''}</p>
                 {conferencia?.texto && <pre className={styles.texto}>{conferencia.texto}</pre>}
-                {iguais.length > 0 && (
-                    <p className={styles.aviso} role='alert'>Atenção: igual à série nº {iguais.map((s) => s.id).join(', nº ')} já cadastrada.</p>
-                )}
+                {iguais.map((s) => (
+                    <p key={s.id} className={styles.aviso} role='alert'>
+                        {s.nivel === 3 ? `Idêntica à série nº ${s.id} (não dá para salvar).`
+                            : s.nivel === 2 ? `Igual à série nº ${s.id}, só muda o equipamento (pode pôr como variação dela).`
+                                : `Parecida com a série nº ${s.id}: mesma série, modo diferente.`}
+                    </p>
+                ))}
                 {conferencia?.erros?.length > 0 && <ul className={styles.pendencias}>{conferencia.erros.map((e) => <li key={e}>{e}</li>)}</ul>}
             </div>
             {erro && <p className={styles.erro} role='alert'>{erro}</p>}
             <div className={styles.acoes}>
-                <button type='button' className={styles.botao} onClick={salvar} disabled={salvando || iguais.length > 0 || conferencia?.erros?.length > 0}>{salvando ? 'Salvando…' : 'Salvar série'}</button>
+                <button type='button' className={styles.botao} onClick={salvar} disabled={salvando || iguais.some((s) => s.nivel === 3) || conferencia?.erros?.length > 0}>{salvando ? 'Salvando…' : 'Salvar série'}</button>
                 <button type='button' onClick={onCancelar}>Cancelar</button>
             </div>
         </section>

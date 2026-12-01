@@ -3,7 +3,7 @@
 // Privacidade (LGPD, item 4): só nome, email, contagens e suporte; nada de anamnese, lesões ou PAR-Q.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { HttpError, readJson, sendJson } from './http.js'
-import { OPCOES, assinatura, objetivosDa, metrosDaSerie, minutosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
+import { OPCOES, assinatura, objetivosDa, parecenca, metrosDaSerie, minutosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
 
 export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotecaNovaPath = null }) {
   const admins = new Set(adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
@@ -47,7 +47,11 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
     return { id: row.id, ativa: row.ativa === 1, ...serie, metros: metrosDaSerie(serie), minutos: minutosDaSerie(serie), texto: textoDaSerie(serie), atualizadaEm: row.updated_at }
   }
   const iguais = (serie, id = 0) => sameSignature.all(assinatura(serie), id)
-    .filter((r) => objetivosDa(JSON.parse(r.dados)).some((o) => objetivosDa(serie).includes(o))).map((r) => ({ id: r.id, parte: r.parte, texto: textoDaSerie(JSON.parse(r.dados)) }))
+    .map((r) => ({ r, outra: JSON.parse(r.dados) }))
+    .filter(({ outra }) => objetivosDa(outra).some((o) => objetivosDa(serie).includes(o)))
+    .map(({ r, outra }) => ({ id: r.id, parte: r.parte, nivel: parecenca(serie, outra), texto: textoDaSerie(outra) }))
+    .sort((x, y) => y.nivel - x.nivel)
+  const identicas = (serie, id) => iguais(serie, id).filter((x) => x.nivel === 3)
   // Arquivo do projeto (server/series/biblioteca-nova.json): atualizado a cada mudança; com o banco vazio,
   // as séries vêm dele (outro computador, ou o banco apagado)
   const gravarArquivo = () => {
@@ -101,8 +105,8 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
     async criarSerie(req, res) {
       requireAdmin(req)
       const serie = await lerSerie(req)
-      const repetidas = iguais(serie)
-      if (repetidas.length) throw new HttpError(409, `Essa série é igual a outra já cadastrada (nº ${repetidas[0].id}).`, {}, 'SERIE_IGUAL')
+      const repetidas = identicas(serie)
+      if (repetidas.length) throw new HttpError(409, `Essa série é idêntica a outra já cadastrada (nº ${repetidas[0].id}).`, {}, 'SERIE_IGUAL')
       const agora = new Date().toISOString()
       const id = Number(insertSerie.run(serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), agora, agora).lastInsertRowid)
       gravarArquivo()
@@ -115,8 +119,8 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
       const row = findSerie.get(Number(id))
       if (!row) throw new HttpError(404, 'Série não encontrada.')
       const serie = await lerSerie(req)
-      const repetidas = iguais(serie, row.id)
-      if (repetidas.length) throw new HttpError(409, `Essa série é igual a outra já cadastrada (nº ${repetidas[0].id}).`, {}, 'SERIE_IGUAL')
+      const repetidas = identicas(serie, row.id)
+      if (repetidas.length) throw new HttpError(409, `Essa série é idêntica a outra já cadastrada (nº ${repetidas[0].id}).`, {}, 'SERIE_IGUAL')
       updateSerie.run(serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), new Date().toISOString(), row.id)
       gravarArquivo()
       sendJson(res, 200, { serie: publica(findSerie.get(row.id)) })
