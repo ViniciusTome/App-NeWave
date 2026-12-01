@@ -136,8 +136,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     perguntar ao usuário se entram na Transição (chance pequena) ou nunca. Ver
     `_reversa_sdd/forward/biblioteca-nova.md`, "Fases no sorteio".
 
-20. **Biblioteca nova: séries para provas de 50 e 100** (usuário, 2026-12-01). Junto com a Etapa 2: campo novo
-    no cadastro **"Para provas de"** (50, 100, 200, 400 ou mais, qualquer). Quem compete recebe só as séries da
+20. **Biblioteca nova: séries para provas de 50 e 100** (usuário, 2026-12-01). Campo **"Para provas de"** já no
+    cadastro (2026-12-01); falta o gerador usar (Etapa 2) (50, 100, 200, 400 ou mais, qualquer). Quem compete recebe só as séries da
     distância da prova-alvo (ou "qualquer"). **Condicionamento (sem competição): todas as séries valem.**
     Até lá, cadastrar com fase, tipo velocidade e rótulo principal.
 

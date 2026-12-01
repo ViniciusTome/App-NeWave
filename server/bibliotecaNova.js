@@ -8,6 +8,9 @@ export const OPCOES = {
   objetivos: [['treino', 'Treinamento e condicionamento'], ['saude', 'Saúde e emagrecimento']],
   // Fases onde a série é usada com prioridade (usuário, 2026-12-01); nenhuma marcada = qualquer fase
   fases: [['acumulacao', 'Acumulação'], ['transicao', 'Transição'], ['realizacao', 'Realização']],
+  // Para provas de (usuário, 2026-12-01): quem compete recebe só as da distância da prova-alvo; nenhuma = qualquer.
+  // No condicionamento (sem competição), todas valem
+  provas: [['50', '50 m'], ['100', '100 m'], ['200', '200 m'], ['400+', '400 m ou mais']],
   partes: [
     ['aquecimento', 'Aquecimento'], ['velocidade', 'Velocidade'], ['solto', 'Solto'],
     ['principal', 'Série principal'], ['perna', 'Perna'], ['soltura', 'Soltura'],
@@ -35,6 +38,7 @@ const valores = (lista) => new Set(lista.map(([v]) => v))
 const OBJETIVOS = valores(OPCOES.objetivos)
 const PARTES = valores(OPCOES.partes)
 const FASES = valores(OPCOES.fases)
+const PROVAS = valores(OPCOES.provas)
 const TIPOS = valores(OPCOES.tipos)
 const MODOS = valores(OPCOES.modos)
 const NADOS = valores(OPCOES.nados)
@@ -59,6 +63,7 @@ export function validarSerie(entrada) {
   if (!OBJETIVOS.has(objetivo)) erros.push('Escolha para quem é a série.')
   if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
   const fases = [...new Set((Array.isArray(e.fases) ? e.fases : []).filter((f) => FASES.has(f)))]
+  const provas = [...new Set((Array.isArray(e.provas) ? e.provas : []).filter((p) => PROVAS.has(p)))]
   const vezes = Number(e.vezes ?? 1)
   if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
   const intervaloSeries = segundosOuNulo(e.intervaloSeries)
@@ -122,7 +127,7 @@ export function validarSerie(entrada) {
   if (erros.length) return { erros }
   return {
     serie: {
-      objetivo, partes, parte: partes[0], fases, tipo: e.tipo, vezes, intervaloSeries,
+      objetivo, partes, parte: partes[0], fases, provas, tipo: e.tipo, vezes, intervaloSeries,
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro), observacao, blocos, variacoes,
     },
   }

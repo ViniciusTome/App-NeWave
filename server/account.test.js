@@ -259,6 +259,12 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   } })).body
   assert.equal(intervalos.erros.length, 0)
   assert.match(intervalos.texto, /1 x 400 m · A1 · crawl\n2 x 200 m · A1 · crawl\n {2}c\/1' de intervalo\n4 x 100 m/)
+  // Para provas de: guarda só as válidas; nenhuma = qualquer
+  const deVelocidade = (await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'velocidade', vezes: 1, provas: ['50', '100', 'x'], blocos: [{ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl' }],
+  } })).body
+  assert.deepEqual(deVelocidade.serie?.provas, ['50', '100'])
+  await chamar(`/api/admin/series/${deVelocidade.serie.id}`, { method: 'DELETE', cookie: chefe })
   // Troca de nado: ida borboleta e volta crawl; medley a cada 50 m; 2º estilo e pior estilo
   const troca = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
     partes: ['principal'], tipo: 'aerobica', vezes: 1,
