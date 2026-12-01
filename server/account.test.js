@@ -261,10 +261,29 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.match(intervalos.texto, /1 x 400 m · A1 · crawl\n2 x 200 m · A1 · crawl\n {2}c\/1' de intervalo\n4 x 100 m/)
   // Para provas de: guarda só as válidas; nenhuma = qualquer
   const deVelocidade = (await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: {
-    partes: ['principal'], tipo: 'velocidade', vezes: 1, provas: ['50', '100', 'x'], blocos: [{ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl' }],
+    partes: ['principal'], tipo: 'velocidade', vezes: 1, provas: ['50', '100', 'x'], niveis: ['elite', 'avancado1', 'nada'], blocos: [{ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl' }],
   } })).body
   assert.deepEqual(deVelocidade.serie?.provas, ['50', '100'])
+  assert.deepEqual(deVelocidade.serie.niveis, ['avancado1', 'elite'])
   await chamar(`/api/admin/series/${deVelocidade.serie.id}`, { method: 'DELETE', cookie: chefe })
+  // Estímulo por tempo: 3 x 5' (minutos no lugar dos metros)
+  const porTempo = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 1, blocos: [{ repeticoes: 3, tempo: 300, modo: 'A1', nado: 'crawl', descanso: 30 }, { repeticoes: 4, distancia: 50, modo: '', nado: 'crawl' }],
+  } })).body
+  assert.equal(porTempo.erros.length, 0, JSON.stringify(porTempo.erros))
+  assert.match(porTempo.texto, /3 x 5' · A1 · crawl · D30"\n4 x 50 m/)
+  assert.equal(porTempo.metros, 200)
+  assert.equal(porTempo.minutos, 15)
+  // Alternando a cada repetição: 1 de 5 AC e 1 de NEG; 1 de borboleta e 1 de crawl 5 AC
+  const alterna = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['principal'], tipo: 'aerobica', vezes: 3, blocos: [
+      { repeticoes: 6, distancia: 50, nado: 'crawl', alterna: [{ modo: '5 AC', nado: 'crawl' }, { modo: 'NEG', nado: 'crawl' }] },
+      { repeticoes: 6, distancia: 50, nado: 'crawl', alterna: [{ modo: '', nado: 'borboleta' }, { modo: '5 AC', nado: 'crawl' }] },
+      { repeticoes: 4, distancia: 50, nado: 'crawl', alterna: [{ modo: 'A1', nado: 'crawl', troca: { aCada: 25, nados: ['borboleta', 'crawl'] } }, { modo: 'NEG', nado: 'crawl' }] },
+    ],
+  } })).body
+  assert.equal(alterna.erros.length, 0, JSON.stringify(alterna.erros))
+  assert.match(alterna.texto, /\(3x\)\n6 x 50 m · alternando 5 AC \/ NEG · crawl\n6 x 50 m · alternando borboleta \/ 5 AC crawl\n4 x 50 m · alternando A1 ida borboleta, volta crawl \/ NEG crawl/)
   // Troca de nado: ida borboleta e volta crawl; medley a cada 50 m; 2º estilo e pior estilo
   const troca = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
     partes: ['principal'], tipo: 'aerobica', vezes: 1,

@@ -6,25 +6,28 @@ import styles from './admin.module.css'
 // calcula os tempos, só diminui o volume e só tira material por segurança (Etapa 2). Enquanto ele não
 // disser que terminou, os treinos continuam com a biblioteca atual.
 
-const BLOCO_VAZIO = { repeticoes: '', distancia: '', modo: '', nado: 'crawl', troca: null, descanso: '', intervaloDepois: '' }
+const BLOCO_VAZIO = { repeticoes: '', porTempo: false, minutos: '', distancia: '', modo: '', nado: 'crawl', troca: null, descanso: '', intervaloDepois: '' }
+const medidaDo = (b) => (b.porTempo ? (b.minutos ? `${b.minutos}'` : '?') : b.distancia || '?')
 const MEDLEY = ['borboleta', 'costas', 'peito', 'crawl']
-const NOVA = { objetivo: 'treino', partes: [], fases: [], provas: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
+const NOVA = { objetivo: 'treino', partes: [], fases: [], provas: [], niveis: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
 const paraEnvio = (f) => ({
     ...f,
     vezes: Number(f.vezes),
     intervaloSeries: f.intervaloSeries === '' ? null : Number(f.intervaloSeries),
     blocos: f.blocos.map((b) => ({
-        ...b, repeticoes: Number(b.repeticoes), distancia: Number(b.distancia), descanso: b.descanso === '' ? null : Number(b.descanso),
+        ...b, repeticoes: Number(b.repeticoes), distancia: b.porTempo ? null : Number(b.distancia),
+        troca: b.porTempo ? null : b.troca ?? null,
+        tempo: b.porTempo ? Math.round(Number(String(b.minutos).replace(',', '.')) * 60) : null, descanso: b.descanso === '' ? null : Number(b.descanso),
         intervaloDepois: b.intervaloDepois === '' || b.intervaloDepois === undefined ? null : Number(b.intervaloDepois),
     })),
 })
 
 const doServidor = (s) => ({
-    id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', 
+    id: s.id, objetivo: s.objetivo ?? 'treino', partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', 
     piramide: s.piramide, fixa: s.fixa, parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
-        ...b, descanso: b.descanso ?? '',
+        ...b, descanso: b.descanso ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
         intervaloDepois: b.intervaloDepois ?? (i < s.blocos.length - 1 ? s.intervaloBlocos ?? s.intervaloDegraus ?? '' : ''),
     })),
     variacoes: s.variacoes,
@@ -47,6 +50,7 @@ export const SeriesAdmin = () => {
     const tipoDa = Object.fromEntries(dados.opcoes.tipos)
     const faseDa = Object.fromEntries(dados.opcoes.fases ?? [])
     const provaDa = Object.fromEntries(dados.opcoes.provas ?? [])
+    const nivelDa = Object.fromEntries(dados.opcoes.niveis ?? [])
     const lista = dados.series.filter((s) => (s.objetivo ?? 'treino') === objetivo && (!filtro || (s.partes ?? [s.parte]).includes(filtro)))
 
     const ativar = async (s) => {
@@ -87,8 +91,9 @@ export const SeriesAdmin = () => {
                 {lista.map((s) => (
                     <li key={s.id} className={s.ativa ? '' : styles.inativa}>
                         <p className={styles.quem}>
-                            nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]} · {s.metros} m
+                            nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]}{s.metros ? ` · ${s.metros} m` : ''}{s.minutos ? ` · ${s.minutos} min` : ''}
                             {s.fases?.length ? ` · ${s.fases.map((x) => faseDa[x]).join(' + ')}` : ''}
+                            {s.niveis?.length ? ` · ${s.niveis.map((x) => nivelDa[x]).join(', ')}` : ''}
                             {s.provas?.length ? ` · provas de ${s.provas.map((x) => provaDa[x]).join(' + ')}` : ''}
                             {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
                         </p>
@@ -130,6 +135,9 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     const mudaTroca = (i, aCada) => setF((x) => ({
         ...x, blocos: x.blocos.map((b, k) => (k !== i ? b : !aCada ? { ...b, troca: null }
             : { ...b, troca: { aCada: Number(aCada), nados: b.troca?.nados ?? [b.nado === 'medley' ? 'borboleta' : b.nado, 'crawl'] } })),
+    }))
+    const mudaAlterna = (i, k, campo, valor) => setF((x) => ({
+        ...x, blocos: x.blocos.map((b, j) => (j !== i ? b : { ...b, alterna: b.alterna.map((y, m) => (m === k ? { ...y, [campo]: valor } : y)) })),
     }))
     const mudaNadoDaTroca = (i, k, nado) => setF((x) => ({
         ...x, blocos: x.blocos.map((b, j) => {
@@ -197,6 +205,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     }))
     const tiraVariacao = (vi) => setF((x) => ({ ...x, variacoes: x.variacoes.filter((_, k) => k !== vi) }))
     const trocaParte = (p) => muda('partes', f.partes.includes(p) ? f.partes.filter((x) => x !== p) : [...f.partes, p])
+    const trocaNivel = (p) => muda('niveis', f.niveis.includes(p) ? f.niveis.filter((x) => x !== p) : [...f.niveis, p])
     const trocaProva = (p) => muda('provas', f.provas.includes(p) ? f.provas.filter((x) => x !== p) : [...f.provas, p])
     const trocaFase = (p) => muda('fases', f.fases.includes(p) ? f.fases.filter((x) => x !== p) : [...f.fases, p])
 
@@ -246,6 +255,15 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
             </fieldset>
 
             <fieldset className={styles.grupo}>
+                <legend>Níveis (um ou mais; nenhum = todos os níveis)</legend>
+                <div className={styles.opcoes}>
+                    {(opcoes.niveis ?? []).map(([v, n]) => (
+                        <label key={v} className={styles.marca}><input type='checkbox' checked={f.niveis.includes(v)} onChange={() => trocaNivel(v)} /> {n}</label>
+                    ))}
+                </div>
+            </fieldset>
+
+            <fieldset className={styles.grupo}>
                 <legend>Para provas de (uma ou mais; nenhuma = qualquer prova; no condicionamento todas valem)</legend>
                 <div className={styles.opcoes}>
                     {(opcoes.provas ?? []).map(([v, n]) => (
@@ -281,19 +299,28 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                     <div key={i} className={styles.blocoSerie}>
                         <span className={styles.numero}>{i + 1}</span>
                         <label className={styles.campo}>Repetições<input type='number' min='1' value={b.repeticoes} onChange={(e) => mudaBloco(i, 'repeticoes', e.target.value)} /></label>
-                        <label className={styles.campo}>Metragem (m)<input type='number' min='25' step='25' value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>
-                        <label className={styles.campo}>Modo
+                        <label className={styles.campo}>Por
+                            <select value={b.porTempo ? 'tempo' : 'metros'} onChange={(e) => mudaBloco(i, 'porTempo', e.target.value === 'tempo')}>
+                                <option value='metros'>Metragem</option>
+                                <option value='tempo'>Tempo</option>
+                            </select>
+                        </label>
+                        {b.porTempo
+                            ? <label className={styles.campo}>Tempo (min)<input type='number' min='0.5' step='0.5' value={b.minutos} onChange={(e) => mudaBloco(i, 'minutos', e.target.value)} /></label>
+                            : <label className={styles.campo}>Metragem (m)<input type='number' min='25' step='25' value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
+                        {!b.alterna && <label className={styles.campo}>Modo
                             <select value={b.modo} onChange={(e) => mudaBloco(i, 'modo', e.target.value)}>
                                 {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                             </select>
-                        </label>
-                        {!b.troca && (
+                        </label>}
+                        {(!b.troca || b.porTempo) && !b.alterna && (
                             <label className={styles.campo}>Nado
                                 <select value={b.nado} onChange={(e) => mudaBloco(i, 'nado', e.target.value)}>
                                     {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                                 </select>
                             </label>
                         )}
+                        {!b.porTempo && !b.alterna && (
                         <label className={styles.campo}>Troca de nado a cada
                             <select value={b.troca?.aCada ?? ''} onChange={(e) => mudaTroca(i, e.target.value)}>
                                 <option value=''>Não troca</option>
@@ -302,7 +329,8 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                 <option value='100'>100 m</option>
                             </select>
                         </label>
-                        {b.troca && (
+                        )}
+                        {b.troca && !b.porTempo && !b.alterna && (
                             <div className={`${styles.campo} ${styles.intervaloDepois}`}>
                                 <span>Nados, na ordem da troca</span>
                                 <div className={styles.trocaNados}>
@@ -317,6 +345,50 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                 </div>
                             </div>
                         )}
+                        <div className={`${styles.campo} ${styles.intervaloDepois}`}>
+                            <label className={styles.marca}>
+                                <input type='checkbox' checked={Boolean(b.alterna)} onChange={(e) => mudaBloco(i, 'alterna', e.target.checked ? [{ modo: b.modo, nado: b.nado === 'medley' ? 'crawl' : b.nado }, { modo: b.modo, nado: b.nado === 'medley' ? 'crawl' : b.nado }] : null)} /> Alternar modo e nado a cada repetição (ex.: 1 de 5 AC, 1 de NEG)
+                            </label>
+                            {b.alterna && (
+                                <>
+                                    {b.alterna.map((x, k) => (
+                                        <div key={k} className={styles.trocaNados}>
+                                            <span className={styles.numero}>{k + 1}ª</span>
+                                            <select aria-label={`Modo da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.modo} onChange={(e) => mudaAlterna(i, k, 'modo', e.target.value)}>
+                                                {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                            </select>
+                                            {!x.troca && (
+                                                <select aria-label={`Nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.nado} onChange={(e) => mudaAlterna(i, k, 'nado', e.target.value)}>
+                                                    {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                                </select>
+                                            )}
+                                            {!b.porTempo && (
+                                                <select aria-label={`Troca de nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.troca?.aCada ?? ''}
+                                                    onChange={(e) => mudaAlterna(i, k, 'troca', e.target.value ? { aCada: Number(e.target.value), nados: x.troca?.nados ?? [x.nado === 'medley' ? 'borboleta' : x.nado, 'crawl'] } : null)}>
+                                                    <option value=''>Sem troca</option>
+                                                    <option value='25'>Ida e volta (25 m)</option>
+                                                    <option value='50'>Troca a cada 50 m</option>
+                                                    <option value='100'>Troca a cada 100 m</option>
+                                                </select>
+                                            )}
+                                            {x.troca && !b.porTempo && x.troca.nados.map((nd, m) => (
+                                                <select key={m} aria-label={`${m + 1}º nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={nd}
+                                                    onChange={(e) => mudaAlterna(i, k, 'troca', { ...x.troca, nados: x.troca.nados.map((y, z) => (z === m ? e.target.value : y)) })}>
+                                                    {opcoes.nados.filter(([v]) => v !== 'medley').map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                                </select>
+                                            ))}
+                                            {x.troca && !b.porTempo && x.troca.nados.length < 4 && <button type='button' onClick={() => mudaAlterna(i, k, 'troca', { ...x.troca, nados: [...x.troca.nados, 'crawl'] })}>+ Nado</button>}
+                                            {x.troca && !b.porTempo && x.troca.nados.length > 2 && <button type='button' onClick={() => mudaAlterna(i, k, 'troca', { ...x.troca, nados: x.troca.nados.slice(0, -1) })}>− Nado</button>}
+                                        </div>
+                                    ))}
+                                    <div className={styles.trocaNados}>
+                                        {b.alterna.length < 6 && <button type='button' onClick={() => mudaBloco(i, 'alterna', [...b.alterna, { ...b.alterna.at(-1) }])}>+ Repetição</button>}
+                                        {b.alterna.length > 2 && <button type='button' onClick={() => mudaBloco(i, 'alterna', b.alterna.slice(0, -1))}>− Repetição</button>}
+                                    </div>
+                                    <small>A sequência se repete até fechar as repetições do bloco.</small>
+                                </>
+                            )}
+                        </div>
                         <label className={styles.campo}>Descanso entre as repetições (seg, opcional)<input type='number' min='5' value={b.descanso} onChange={(e) => mudaBloco(i, 'descanso', e.target.value)} /></label>
                         {f.blocos.length > 1 && <button type='button' className={styles.excluir} onClick={() => tiraBloco(i)} aria-label={`Tirar o bloco ${i + 1}`}>Tirar</button>}
                         {i < f.blocos.length - 1 && (
@@ -352,7 +424,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                         <div key={bi} className={styles.variacao}>
                                             {!porRep && (
                                                 <div className={styles.opcoes}>
-                                                    <span className={styles.numero}>{b.repeticoes || '?'}×{b.distancia || '?'}</span>
+                                                    <span className={styles.numero}>{b.repeticoes || '?'}×{medidaDo(b)}</span>
                                                     {opcoes.equipamentos.map(([eq, n]) => (
                                                         <label key={eq} className={styles.marca}>
                                                             <input type='checkbox' checked={atual.includes(eq)} onChange={() => trocaEquip(vi, bi, eq, si)} /> {n}
@@ -362,12 +434,12 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                             )}
                                             {si === null && reps > 1 && reps <= 20 && (
                                                 <label className={styles.marca}>
-                                                    <input type='checkbox' checked={Boolean(porRep)} onChange={(e) => trocaPorRepeticao(vi, bi, e.target.checked)} /> Material diferente em cada repetição ({b.repeticoes}×{b.distancia || '?'})
+                                                    <input type='checkbox' checked={Boolean(porRep)} onChange={(e) => trocaPorRepeticao(vi, bi, e.target.checked)} /> Material diferente em cada repetição ({b.repeticoes}×{medidaDo(b)})
                                                 </label>
                                             )}
                                             {porRep && porRep.map((m, r) => (
                                                 <div key={r} className={styles.opcoes}>
-                                                    <span className={styles.numero}>{r + 1}º {b.distancia || '?'}</span>
+                                                    <span className={styles.numero}>{r + 1}º {medidaDo(b)}</span>
                                                     {opcoes.equipamentos.map(([eq, n]) => (
                                                         <label key={eq} className={styles.marca}>
                                                             <input type='checkbox' checked={m.includes(eq)} onChange={() => trocaEquipRep(vi, bi, r, eq)} /> {n}
@@ -390,7 +462,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
             </label>
 
             <div className={styles.previa}>
-                <p className={styles.quem}>Como fica{conferencia?.metros ? ` · ${conferencia.metros} m` : ''}</p>
+                <p className={styles.quem}>Como fica{conferencia?.metros ? ` · ${conferencia.metros} m` : ''}{conferencia?.minutos ? ` · ${conferencia.minutos} min` : ''}</p>
                 {conferencia?.texto && <pre className={styles.texto}>{conferencia.texto}</pre>}
                 {iguais.length > 0 && (
                     <p className={styles.aviso} role='alert'>Atenção: igual à série nº {iguais.map((s) => s.id).join(', nº ')} já cadastrada.</p>

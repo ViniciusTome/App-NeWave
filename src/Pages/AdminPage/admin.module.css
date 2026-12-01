@@ -324,3 +324,6 @@
 
 .trocaNados { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .trocaNados select { flex: 1 1 8rem; }
+
+.blocoSerie > .campo .marca input[type="checkbox"] { width: auto; flex: none; padding: 0; }
+.blocoSerie > .campo .marca { color: #fff; font-size: 14px; }

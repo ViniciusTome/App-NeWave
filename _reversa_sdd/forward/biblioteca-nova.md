@@ -9,15 +9,18 @@
 - **Rótulo:** a parte do treino onde a série entra (aquecimento, velocidade, solto, principal, perna, soltura); uma ou mais (ex.: solto e soltura).
 - **Fases** (usuário, 2026-12-01): Acumulação, Transição e/ou Realização em que a série é usada **com prioridade** (uma ou mais; nenhuma marcada = qualquer fase).
 - **Para provas de** (usuário, 2026-12-01): 50, 100, 200, 400 ou mais (uma ou mais; nenhuma = qualquer). Ex.: séries de velocidade para 50 e 100.
+- **Níveis** (usuário, 2026-12-01): Iniciante 1 e 2, Intermediário 1, 2 e 3, Avançado 1 e 2, Elite (um ou mais; nenhum = todos). Na Etapa 2, o atleta só recebe séries do subnível dele (ou sem nível marcado).
 - **Tipo:** aeróbica, resistência, velocidade, muscular, técnica, recuperação.
 - **Nº de séries** e **intervalo entre as séries** (opcional).
 - **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
+- **Por tempo** (usuário, 2026-12-01): o bloco pode ser por tempo em vez de metragem (ex.: 3 x 5' · A1 · D30"); a pirâmide compara repetições × tempo. Troca de nado só com metragem. A lista mostra metros e minutos.
 - **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem).
 - **Intervalo entre os blocos de repetições** (opcional, usuário 2026-12-01): um para cada troca de bloco ("Intervalo até o bloco N"); vazio = sem intervalo. Ex.: 1×400 → 2×200 sem intervalo; 2×200 → 4×100 com 1'.
 - **Série fixa:** o app nunca diminui; entra inteira ou ele escolhe outra (ex.: 1×200 · 2×100 · 1×200 · 2×100). **Parâmetro de evolução:** pode repetir na periodização.
 - **Variações de equipamento:** na mesma série, cada variação com o material de cada bloco.
 - **Nado** (usuário, 2026-12-01): além de crawl, costas, peito, borboleta, medley, livre, melhor estilo e estilo da prova, também **2º estilo** e **pior estilo** (o app troca pelo estilo do atleta).
 - **Troca de nado na repetição** (usuário, 2026-12-01): a cada 25 m (ida e volta), 50 m ou 100 m, com 2 a 4 nados na ordem. Ex.: 4 x 50 ida borboleta, volta crawl; 2 x 200 medley (borboleta/costas/peito/crawl) trocando a cada 50 m. A metragem tem que ser maior e múltipla da troca.
+- **Alternando a cada repetição** (usuário, 2026-12-01): no bloco, uma sequência de 2 a 6 repetições, cada uma com modo e nado; ela se repete até fechar o bloco. Ex.: (3x) 6 x 50 alternando 5 AC / NEG · crawl; 6 x 50 alternando borboleta / 5 AC crawl. Cada repetição da sequência também pode ter troca de nado (ex.: 4 x 50 alternando A1 ida borboleta, volta crawl / NEG crawl).
 - **Material diferente em cada repetição** (usuário, 2026-12-01): num bloco com 2 repetições ou mais, o material de cada repetição, sem pirâmide. Ex.: 2 x 800 → 1º c/PÉ, 2º c/PÉ + PALM.
 - **Equipamento diferente em cada série** (usuário, 2026-12-01): com 2 séries ou mais, o material de cada bloco em cada série. Ex.: (3x) 1×200 · 2×100 · 4×50 → 1ª: 200 c/PÉ · 100 c/PALM · 50 nadando; 2ª: 200 nadando · 100 c/PÉ · 50 c/PALM; 3ª: 200 c/PALM · 100 nadando · 50 c/PÉ.
 - **Aviso de série igual:** enquanto escreve, o app compara a estrutura (séries, blocos com repetições, metragem, modo, nado e as variações de equipamento) com as já cadastradas e avisa; série igual não é salva.
@@ -53,6 +56,7 @@
   - **Realização fica só com as dela** (é uma semana só; não compensa gastar um dia com série de outra fase).
   - ⚠️ **Antes de fazer a Etapa 2, perguntar ao usuário** se as séries só de Acumulação que não são aeróbicas entram na Transição (com chance pequena) ou nunca.
 - **Para provas de** (usuário, 2026-12-01; campo já no cadastro): 50, 100, 200, 400 ou mais, qualquer. Quem compete recebe só as séries da distância da prova-alvo (ou "qualquer"); no **condicionamento (sem competição), todas valem**. Ex.: séries de velocidade para 50 e 100.
+- **Séries por tempo** (usuário, 2026-12-01): valem também para **quem compete**, principalmente na **iniciação** (não só saúde e condicionamento).
 - **Material:** o app só tira por segurança (ex.: lesão no ombro → sem palmar; peito com palmar + boia no máximo 25 m); nunca acrescenta.
 
 ## Etapas
