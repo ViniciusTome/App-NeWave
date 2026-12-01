@@ -111,22 +111,38 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     const mudaBloco = (i, campo, valor) => setF((x) => ({ ...x, blocos: x.blocos.map((b, k) => (k === i ? { ...b, [campo]: valor } : b)) }))
     const addBloco = () => setF((x) => ({
         ...x, blocos: [...x.blocos, { ...BLOCO_VAZIO, modo: x.blocos.at(-1)?.modo ?? '', nado: x.blocos.at(-1)?.nado ?? 'crawl' }],
-        variacoes: x.variacoes.map((v) => ({ equipamentos: [...v.equipamentos, []] })),
+        variacoes: x.variacoes.map((v) => (v.porSerie ? { porSerie: v.porSerie.map((s) => [...s, []]) } : { equipamentos: [...(v.equipamentos ?? []), []] })),
     }))
     const tiraBloco = (i) => setF((x) => ({
-        ...x, blocos: x.blocos.filter((_, k) => k !== i), variacoes: x.variacoes.map((v) => ({ equipamentos: v.equipamentos.filter((_, k) => k !== i) })),
+        ...x, blocos: x.blocos.filter((_, k) => k !== i),
+        variacoes: x.variacoes.map((v) => (v.porSerie ? { porSerie: v.porSerie.map((s) => s.filter((_, k) => k !== i)) } : { equipamentos: (v.equipamentos ?? []).filter((_, k) => k !== i) })),
     }))
-    const trocaEquip = (vi, bi, eq) => setF((x) => ({
+    // Material de um bloco: na variação vi, série si (com material diferente em cada série) ou em todas
+    const alterna = (lista = [], eq) => (lista.includes(eq) ? lista.filter((e) => e !== eq) : [...lista, eq])
+    const trocaEquip = (vi, bi, eq, si = null) => setF((x) => ({
         ...x,
-        variacoes: x.variacoes.map((v, k) => (k !== vi ? v : {
-            equipamentos: x.blocos.map((_, b) => {
-                const atual = v.equipamentos[b] ?? []
-                if (b !== bi) return atual
-                return atual.includes(eq) ? atual.filter((e) => e !== eq) : [...atual, eq]
-            }),
-        })),
+        variacoes: x.variacoes.map((v, k) => {
+            if (k !== vi) return v
+            if (si !== null) {
+                return { porSerie: Array.from({ length: Number(x.vezes) }, (_, sk) => x.blocos.map((_, b) => (sk === si && b === bi ? alterna(v.porSerie?.[sk]?.[b], eq) : v.porSerie?.[sk]?.[b] ?? []))) }
+            }
+            return { equipamentos: x.blocos.map((_, b) => (b === bi ? alterna(v.equipamentos?.[b], eq) : v.equipamentos?.[b] ?? [])) }
+        }),
     }))
-    const addVariacao = () => setF((x) => ({ ...x, variacoes: [...x.variacoes, { equipamentos: x.blocos.map(() => []) }] }))
+    // Equipamento diferente em cada série (usuário, 2026-12-01): liga copiando o material para cada série
+    const porSerie = f.variacoes.some((v) => v.porSerie)
+    const trocaPorSerie = (ligar) => setF((x) => ({
+        ...x,
+        variacoes: x.variacoes.map((v) => (ligar
+            ? { porSerie: Array.from({ length: Number(x.vezes) }, () => x.blocos.map((_, b) => [...(v.equipamentos?.[b] ?? [])])) }
+            : { equipamentos: x.blocos.map((_, b) => [...(v.porSerie?.[0]?.[b] ?? [])]) })),
+    }))
+    const addVariacao = () => setF((x) => ({
+        ...x,
+        variacoes: [...x.variacoes, porSerie
+            ? { porSerie: Array.from({ length: Number(x.vezes) }, () => x.blocos.map(() => [])) }
+            : { equipamentos: x.blocos.map(() => []) }],
+    }))
     const tiraVariacao = (vi) => setF((x) => ({ ...x, variacoes: x.variacoes.filter((_, k) => k !== vi) }))
     const trocaParte = (p) => muda('partes', f.partes.includes(p) ? f.partes.filter((x) => x !== p) : [...f.partes, p])
 
@@ -209,19 +225,32 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
 
             <fieldset className={styles.grupo}>
                 <legend>Equipamento (cada variação é uma opção da mesma série)</legend>
+                {Number(f.vezes) > 1 && (
+                    <label className={styles.marca}>
+                        <input type='checkbox' checked={porSerie} onChange={(e) => trocaPorSerie(e.target.checked)} /> Equipamento diferente em cada série
+                    </label>
+                )}
                 {f.variacoes.map((v, vi) => (
                     <div key={vi} className={styles.variacao}>
                         <p className={styles.quem}>Variação {vi + 1}{vi === 0 ? ' (principal)' : ''}
                             {vi > 0 && <button type='button' className={styles.excluir} onClick={() => tiraVariacao(vi)}>Tirar</button>}
                         </p>
-                        {f.blocos.map((_, bi) => (
-                            <div key={bi} className={styles.opcoes}>
-                                <span className={styles.numero}>{bi + 1}</span>
-                                {opcoes.equipamentos.map(([eq, n]) => (
-                                    <label key={eq} className={styles.marca}>
-                                        <input type='checkbox' checked={(v.equipamentos[bi] ?? []).includes(eq)} onChange={() => trocaEquip(vi, bi, eq)} /> {n}
-                                    </label>
-                                ))}
+                        {(v.porSerie && Number(f.vezes) > 1 ? Array.from({ length: Number(f.vezes) }, (_, si) => si) : [null]).map((si) => (
+                            <div key={si ?? 'todas'} className={styles.variacao}>
+                                {si !== null && <p className={styles.quem}>{si + 1}ª série</p>}
+                                {f.blocos.map((b, bi) => {
+                                    const atual = (si !== null ? v.porSerie?.[si]?.[bi] : v.equipamentos?.[bi]) ?? []
+                                    return (
+                                        <div key={bi} className={styles.opcoes}>
+                                            <span className={styles.numero}>{b.repeticoes || '?'}×{b.distancia || '?'}</span>
+                                            {opcoes.equipamentos.map(([eq, n]) => (
+                                                <label key={eq} className={styles.marca}>
+                                                    <input type='checkbox' checked={atual.includes(eq)} onChange={() => trocaEquip(vi, bi, eq, si)} /> {n}
+                                                </label>
+                                            ))}
+                                        </div>
+                                    )
+                                })}
                             </div>
                         ))}
                     </div>

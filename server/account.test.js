@@ -227,6 +227,19 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   assert.equal((await chamar(`/api/admin/series/${outra.body.serie.id}`, { method: 'PATCH', cookie: chefe, body: { ativa: false } })).body.serie.ativa, false)
   assert.equal((await chamar(`/api/admin/series/${outra.body.serie.id}`, { method: 'DELETE', cookie: chefe })).status, 200)
   assert.equal((await chamar('/api/admin/series', { cookie: chefe })).body.series.length, 1)
+  // Equipamento diferente em cada série (usuário, 2026-12-01): (3x) 1×200 · 2×100 · 4×50, o material girando
+  const girando = {
+    partes: ['principal'], tipo: 'muscular', vezes: 3,
+    blocos: [{ repeticoes: 1, distancia: 200, modo: 'A1', nado: 'crawl' }, { repeticoes: 2, distancia: 100, modo: 'A1', nado: 'crawl' }, { repeticoes: 4, distancia: 50, modo: 'A1', nado: 'crawl' }],
+    variacoes: [{ porSerie: [[['pe_de_pato'], ['palmar'], []], [[], ['pe_de_pato'], ['palmar']], [['palmar'], [], ['pe_de_pato']]] }],
+  }
+  const g = await chamar('/api/admin/series', { method: 'POST', cookie: chefe, body: girando })
+  assert.equal(g.status, 201, JSON.stringify(g.body))
+  assert.match(g.body.serie.texto, /1ª série: 200 c\/PÉ · 100 c\/PALM · 50 nadando\n2ª série: 200 nadando · 100 c\/PÉ · 50 c\/PALM\n3ª série: 200 c\/PALM · 100 nadando · 50 c\/PÉ/)
+  // A mesma estrutura com o material em outra ordem não é igual
+  const outraOrdem = { ...girando, variacoes: [{ porSerie: [girando.variacoes[0].porSerie[1], girando.variacoes[0].porSerie[0], girando.variacoes[0].porSerie[2]] }] }
+  assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: outraOrdem })).body.iguais.length, 0)
+  assert.equal((await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: girando })).body.iguais.length, 1)
   await app2.close()
   rmSync(d, { recursive: true, force: true })
 })

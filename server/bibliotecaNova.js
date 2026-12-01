@@ -70,12 +70,16 @@ export function validarSerie(entrada) {
     const metros = new Set(blocos.map((b) => b.repeticoes * b.distancia))
     if (metros.size > 1) erros.push('Pirâmide: todos os degraus precisam ter a mesma metragem (repetições × metragem).')
   }
-  // Variações de equipamento: cada uma com o material de cada bloco (a 1ª é a principal)
-  const variacoes = (Array.isArray(e.variacoes) && e.variacoes.length ? e.variacoes : [{ equipamentos: blocos.map(() => []) }]).map((v) => ({
-    equipamentos: blocos.map((_, i) => [...new Set((v?.equipamentos?.[i] ?? []).filter((x) => EQUIPAMENTOS.has(x)))].sort()),
-  }))
+  // Variações de equipamento: cada uma com o material de cada bloco (a 1ª é a principal). Com
+  // 'porSerie' (usuário, 2026-12-01), o material de cada bloco em cada série (1ª, 2ª, 3ª...)
+  const limpa = (lista) => [...new Set((lista ?? []).filter((x) => EQUIPAMENTOS.has(x)))].sort()
+  const variacoes = (Array.isArray(e.variacoes) && e.variacoes.length ? e.variacoes : [{ equipamentos: blocos.map(() => []) }]).map((v) => (
+    Array.isArray(v?.porSerie) && vezes > 1
+      ? { porSerie: Array.from({ length: vezes }, (_, k) => blocos.map((_, i) => limpa(v.porSerie[k]?.[i]))) }
+      : { equipamentos: blocos.map((_, i) => limpa(v?.equipamentos?.[i] ?? v?.porSerie?.[0]?.[i])) }
+  ))
   if (variacoes.length > 8) erros.push('No máximo 8 variações de equipamento.')
-  const chaves = variacoes.map((v) => JSON.stringify(v.equipamentos))
+  const chaves = variacoes.map((v) => JSON.stringify(v.porSerie ?? v.equipamentos))
   if (new Set(chaves).size !== chaves.length) erros.push('Há variações de equipamento repetidas.')
   const observacao = typeof e.observacao === 'string' ? e.observacao.trim().slice(0, 300) : ''
   if (erros.length) return { erros }
@@ -93,7 +97,7 @@ export function assinatura(serie) {
   return JSON.stringify({
     vezes: serie.vezes,
     blocos: serie.blocos.map((b) => [b.repeticoes, b.distancia, b.modo, b.nado]),
-    variacoes: serie.variacoes.map((v) => JSON.stringify(v.equipamentos)).sort(),
+    variacoes: serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? v.equipamentos)).sort(),
   })
 }
 
@@ -104,14 +108,21 @@ const EQUIP = { pe_de_pato: 'PÉ', palmar: 'PALM', pull_buoy: 'BOIA', prancha: '
 const tempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}'${s % 60 ? `${String(s % 60).padStart(2, '0')}"` : ''}` : `${s}"`)
 
 // Texto da série (como o treinador vê na lista), com a 1ª variação de equipamento
+const comMaterial = (lista) => (lista?.length ? `c/${lista.map((x) => EQUIP[x]).join(' + ')}` : 'nadando')
+
 export function textoDaSerie(serie, variacao = 0) {
-  const eq = serie.variacoes[variacao]?.equipamentos ?? []
+  const v = serie.variacoes[variacao] ?? {}
+  const eq = v.porSerie ? [] : v.equipamentos ?? []
+  // Material diferente em cada série: uma linha por série (1ª série: 200 c/PÉ · 100 c/PALM · 50 nadando)
+  const porSerie = v.porSerie
+    ? v.porSerie.map((blocos, k) => `${k + 1}ª série: ${blocos.map((m, i) => `${serie.blocos[i].distancia} ${comMaterial(m)}`).join(' · ')}`)
+    : []
   const linhas = serie.blocos.map((b, i) => [
     `${b.repeticoes} x ${b.distancia} m`, b.modo ? MODO[b.modo] : null, NADO[b.nado]?.toLowerCase(),
     eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null, b.descanso ? `D${tempo(b.descanso)}` : null,
   ].filter(Boolean).join(' · '))
   const cabeca = [serie.vezes > 1 ? `(${serie.vezes}x)` : null, serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)} de intervalo` : null].filter(Boolean).join(' ')
-  return [cabeca, ...linhas, serie.piramide && serie.intervaloDegraus ? `${tempo(serie.intervaloDegraus)} entre os degraus` : null].filter(Boolean).join('\n')
+  return [cabeca, ...linhas, ...porSerie, serie.piramide && serie.intervaloDegraus ? `${tempo(serie.intervaloDegraus)} entre os degraus` : null].filter(Boolean).join('\n')
 }
 
 export const metrosDaSerie = (serie) => serie.vezes * serie.blocos.reduce((t, b) => t + b.repeticoes * b.distancia, 0)
