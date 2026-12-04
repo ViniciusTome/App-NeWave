@@ -204,8 +204,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     alternar o nado a cada repetição. Ex.: 4 x 4 x 75, na 1ª série crawl / estilo / crawl / estilo; em outra,
     medley / estilo.
 
-26. **Modo dividido dentro da repetição** (usuário, 2026-12-04; discutir e fazer amanhã). Ex.: 4 x 4 x 75, uma
-    sequência por repetição: 50 nadando + 25 forte; 25 nadando + 25 forte + 25 nadando; 25 forte + 50 nadando;
-    75 forte. Vale para qualquer nado e também para saúde e emagrecimento; o usuário quer liberdade na metragem.
+26. **Modo dividido dentro da repetição** (usuário, 2026-12-04; discutir e fazer amanhã). Ex.: dentro da MESMA
+    série de 4 x 75, cada repetição dividida de um jeito: 1ª 50 nadando + 25 forte; 2ª 25 nadando + 25 forte + 25 nadando;
+    3ª 25 forte + 50 nadando; 4ª 75 forte. (Repetindo nas 4 séries do 4 x 4 x 75; também deve dar para mudar por série.) Vale para qualquer nado e também para saúde e emagrecimento; o usuário quer liberdade na metragem.
     Ideia: cada repetição em trechos (metros + modo, e talvez nado), como a troca de nado, mas para o modo,
     combinando com o "alternar a cada repetição".
