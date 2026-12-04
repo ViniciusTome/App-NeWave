@@ -9,6 +9,16 @@ if (major < 22 || (major === 22 && minor < 13)) {
   process.exit(1)
 }
 
+// Configuração local (usuário, 2026-12-04): o arquivo .env.local na pasta do projeto, se existir
+// (ex.: ADMIN_EMAILS e ADMIN_PASSWORD). Fica só no seu computador: o .gitignore não deixa ele ir pro GitHub.
+// O que já vier do terminal vale mais que o arquivo
+const { existsSync } = await import('node:fs')
+const envLocal = fileURLToPath(new URL('../.env.local', import.meta.url))
+if (existsSync(envLocal)) {
+  process.loadEnvFile(envLocal)
+  console.log('Configuração lida de .env.local')
+}
+
 const { createApp } = await import('./app.js')
 const { createConsoleMailer, createResendMailer } = await import('./mailer.js')
 const { loadLibrary } = await import('./series/index.js')
@@ -60,6 +70,8 @@ const app = createApp({
   trustProxyHops: Number(process.env.TRUST_PROXY ?? 0),
   // Administradores (DEC-L45): emails separados por vírgula
   adminEmails: (process.env.ADMIN_EMAILS ?? '').split(','),
+  adminPassword: process.env.ADMIN_PASSWORD ?? null,
+  adminName: process.env.ADMIN_NAME ?? 'Administrador',
   // Biblioteca nova de séries (usuário, 2026-12-01): o painel grava também neste arquivo do projeto, para
   // o treinador subir para o GitHub; com o banco vazio, as séries são carregadas dele
   bibliotecaNovaPath: process.env.BIBLIOTECA_NOVA ?? fileURLToPath(new URL('./series/biblioteca-nova.json', import.meta.url)),

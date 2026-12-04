@@ -82,6 +82,10 @@ export function createApp({
   requireEmailConfirmation = false,
   // Administradores (DEC-L45): os emails definidos na configuração do servidor (ADMIN_EMAILS)
   adminEmails = [],
+  // Conta do administrador pronta (usuário, 2026-12-04): com a senha (ADMIN_PASSWORD), o 1º email de
+  // ADMIN_EMAILS ganha a conta ao iniciar, se ainda não existir (email confirmado, tutorial já visto)
+  adminPassword = null,
+  adminName = 'Administrador',
   // Biblioteca nova de séries: o arquivo do projeto onde o painel grava as séries (null = só no banco)
   bibliotecaNovaPath = null,
 }) {
@@ -604,8 +608,28 @@ export function createApp({
     }
   })
 
+  // Cria a conta do administrador, se configurada e ainda não existir (a senha só vem da configuração
+  // local do servidor, nunca do repositório)
+  const emailDoAdmin = (adminEmails.find((e) => e && e.trim()) ?? '').trim().toLowerCase()
+  const adminPronto = (async () => {
+    if (!adminPassword || !emailDoAdmin || findUserByEmail.get(emailDoAdmin)) return false
+    if (!isValidPassword(adminPassword)) {
+      console.warn('ADMIN_PASSWORD precisa ter de 8 a 128 caracteres: a conta do administrador não foi criada.')
+      return false
+    }
+    const agora = new Date().toISOString()
+    const id = insertUser.run(adminName, emailDoAdmin, await hashPassword(adminPassword), agora, agora).lastInsertRowid
+    db.prepare('UPDATE users SET email_confirmed_at = ?, tutorial_seen_at = ? WHERE id = ?').run(agora, agora, id)
+    console.log(`Conta do administrador criada: ${emailDoAdmin}`)
+    return true
+  })().catch((err) => {
+    console.error('Não deu para criar a conta do administrador:', err.message)
+    return false
+  })
+
   return {
     server,
+    adminPronto,
     async close() {
       registerLimiter.close()
       googleLimiter.close()

@@ -40,6 +40,9 @@
 - No banco do computador onde o painel está aberto (`server/data/newave.db`, que não vai para o GitHub) **e** no arquivo do projeto **`server/series/biblioteca-nova.json`**, atualizado a cada mudança.
 - O treinador sobe para o GitHub só esse arquivo. Com o banco vazio (outro computador), o app carrega as séries dele.
 - Administrador: a conta cujo e-mail está em `ADMIN_EMAILS` na configuração do servidor (ex.: `ADMIN_EMAILS=seu-email npm run server`).
+  - **Conta do admin pronta** (usuário, 2026-12-04): com `ADMIN_PASSWORD`, o servidor cria a conta do 1º e-mail de `ADMIN_EMAILS` ao iniciar, se ainda não existir. A conta já sai com o e-mail confirmado e o tutorial visto; o nome vem de `ADMIN_NAME`. Se a conta já existe, nada muda, nem a senha.
+  - O servidor lê `.env.local` na pasta do projeto, se existir; o modelo é `.env.local.example`. Esse arquivo fica só no computador, porque o `.gitignore` não deixa ele subir. O que vier do terminal vale mais que o arquivo.
+  - Na conta de admin, o tutorial não abre sozinho; continua disponível pelo "Ver o tutorial".
 
 ## Regras do gerador (Etapa 2, ainda não feita)
 
