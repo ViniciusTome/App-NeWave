@@ -157,6 +157,14 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     completa para outro nível (ex.: 4 × 4 × 50 da iniciação), usar a série completa (de iniciação) no lugar da
     cortada, no condicionamento. Discutir antes de implementar (Etapa 2).
 
+24. **Biblioteca nova, Etapa 2: versões de nado e tempo de espera** (usuário, 2026-12-04; aprovado, fazer na
+    Etapa 2). Detalhes em `_reversa_sdd/forward/biblioteca-nova.md` ("Versões de nado" e "Tempo de espera").
+    Perguntar ao usuário antes de fazer:
+    - se cada versão pode ter o próprio equipamento, fase e nível, ou só muda o nado;
+    - se a espera conta em semanas ou em treinos;
+    - se o iniciante tem prazo menor;
+    - se a espera vale também para aquecimento e velocidade.
+
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
 

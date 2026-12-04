@@ -53,6 +53,14 @@
 - **Pirâmide:** tira degraus inteiros do fim, até o meio (ou até 2 degraus); último recurso: volta à original e corta pela metade (repetições, se todas pares; senão, a metragem, nunca abaixo de 25 m); depois, tira do fim de novo até o meio.
 - **Série fixa:** inteira ou nenhuma. Nada cabe: outra série; caso raro, o treino fica um pouco mais curto (as séries têm pelo menos 1.600 m).
 - **Variações:** sorteia entre as que o atleta pode fazer (material que ele tem); série + variação não se repete na mesma periodização até acabarem as outras (a de parâmetro de evolução pode repetir).
+- **Versões de nado** (usuário, 2026-12-04; Etapa 2, jeito 1): a mesma série pode ter várias versões de nado, criadas no mesmo formulário com "+ Versão". Exemplos: só crawl, só estilo, alternando crawl / estilo ou crawl / estilo / 2º estilo, a cada repetição ou a cada série. Fica um número só na lista, e editar a metragem ou o modo muda todas as versões. O gerador escolhe uma versão que o atleta consegue nadar (só crawl → versão de crawl; sem 2º estilo → sem as versões que usam o 2º estilo). As séries de hoje viram séries com uma versão (a atual).
+  - Na biblioteca de hoje: 9 séries são iguais em tudo menos no nado (70/71/72, 52/53, 92/93, 102/107) e virariam 4. Se cada versão puder ter o próprio equipamento, fase e nível, 27 séries virariam 11 (ex.: 69–74, 39/58/59).
+  - O que não se repete passa a ser **série + versão + equipamento**; depois de usar uma versão, o gerador prefere outras séries antes de outra versão da mesma.
+- **Tempo de espera** (usuário, 2026-12-04; Etapa 2): uma série usada volta ao sorteio depois de um tempo, mesmo que ainda existam séries que nunca foram usadas. Isso evita que uma série boa fique meses parada numa biblioteca grande.
+  - Mesma série e mesma versão: espera **4 semanas**. Mesma série com outra versão de nado: **2 semanas**.
+  - Passada a espera: peso **1**, contra **3** das nunca usadas na periodização; se for a que melhor cabe (tempo, volume, material), fica com o peso normal.
+  - Nunca a mesma série duas vezes na mesma semana. O parâmetro de evolução segue a regra dele, sem espera.
+  - A confirmar na Etapa 2: contar em semanas ou em treinos (quem treina 5×/semana gasta séries mais rápido); prazo menor para o iniciante (3 semanas?); se vale para aquecimento e velocidade (poucas séries: sem opção, usa a que esperou mais) ou só para a principal.
 - **Parâmetro de evolução** (usuário, 2026-12-01): o treinador marca quantas séries quiser. Na 1ª vez da periodização, o gerador escolhe uma das marcadas que sirva ao atleta (material e volume; se precisar, diminui); nas vezes seguintes (a cada 4 semanas; 3 no iniciante), o atleta repete exatamente a mesma série, do mesmo tamanho, para a comparação valer (DEC-C51). Na próxima periodização, pode ser outra.
 - **Fases no sorteio** (usuário, 2026-12-01; pesos iniciais, podem mudar): quanto maior o peso, mais chance.
 
