@@ -235,6 +235,8 @@ export const profileSummary = (profile, time400) => [
     ['Nada sem parar', labelOf(CONTINUOUS_DISTANCE, profile.continuousDistance)],
     ['Estilos', labelsOf(STROKES, profile.strokes)],
     ['Melhor estilo', bestStrokeText(profile)],
+    ...(profile.secondStroke ? [['Segundo estilo', labelOf(STROKES, profile.secondStroke)]] : []),
+    ...(profile.worstStroke ? [['Pior estilo', labelOf(STROKES, profile.worstStroke)]] : []),
     ['Dias de treino', labelsOf(WEEK_DAYS, profile.trainingDays)],
     ['Tempo por treino', labelOf(SESSION_MINUTES, profile.sessionMinutes)],
     ['Piscina onde treina', labelOf(POOL_LENGTH, profile.poolLength)],

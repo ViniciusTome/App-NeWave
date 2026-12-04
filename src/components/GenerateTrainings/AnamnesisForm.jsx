@@ -63,6 +63,7 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
         continuousDistance: profile?.continuousDistance ?? null,
         strokes: profile?.strokes ?? [],
         bestStroke: profile?.bestStroke ?? null,
+        secondStroke: profile?.secondStroke ?? null,
         trainingDays: profile?.trainingDays ?? [],
         sessionMinutes: profile?.sessionMinutes ?? null,
         poolLength: profile?.poolLength ?? null,
@@ -107,6 +108,13 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
 
     // Melhor estilo: só entre borboleta, costas e peito que o atleta marcou
     const bestStrokeOptions = STROKES.filter((s) => s.value !== 'crawl' && answers.strokes.includes(s.value))
+    // Segundo estilo (2026-12-04): só pergunta a quem nada os três (medley); com dois, é o que não é o melhor.
+    // O que sobra é o pior estilo
+    const secondStrokeOptions = bestStrokeOptions.length === 3 && answers.bestStroke ? bestStrokeOptions.filter((s) => s.value !== answers.bestStroke) : []
+    const setBestStroke = (bestStroke) => {
+        setAnswers((current) => ({ ...current, bestStroke, secondStroke: current.secondStroke === bestStroke ? null : current.secondStroke }))
+        setError('')
+    }
     // "Medley" marca (ou desmarca) os quatro estilos; desmarcar um deles tira o medley
     const quatro = STROKES.map((s) => s.value)
     const temMedley = quatro.every((s) => answers.strokes.includes(s))
@@ -121,8 +129,9 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
         setAnswers((current) => ({
             ...current,
             strokes,
-            // Se desmarcou o estilo que era o melhor, a resposta deixa de valer
+            // Se desmarcou o estilo que era o melhor (ou o segundo), a resposta deixa de valer
             bestStroke: strokes.includes(current.bestStroke) ? current.bestStroke : null,
+            secondStroke: strokes.includes(current.secondStroke) && strokes.includes(current.bestStroke) ? current.secondStroke : null,
         }))
         setError('')
     }
@@ -135,7 +144,8 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
                 !answers.swimmingSince || !answers.recentBreak || !answers.continuousDistance
                     ? 'Responda as três primeiras perguntas.'
                     : answers.strokes.length === 0 ? 'Escolha pelo menos um estilo.'
-                        : bestStrokeOptions.length > 0 && !answers.bestStroke ? 'Escolha o seu melhor estilo.' : '',
+                        : bestStrokeOptions.length > 0 && !answers.bestStroke ? 'Escolha o seu melhor estilo.'
+                            : secondStrokeOptions.length > 0 && !answers.secondStroke ? 'Escolha o seu segundo estilo.' : '',
             fields: (
                 <>
                     <ChoiceGroup label='Há quanto tempo você nada?' options={SWIMMING_SINCE}
@@ -150,7 +160,12 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
                     {bestStrokeOptions.length > 0 && (
                         <ChoiceGroup label='Qual é o seu melhor estilo?'
                             hint='Sem contar o crawl: o estilo em que você é mais rápido.'
-                            options={bestStrokeOptions} value={answers.bestStroke} onChange={set('bestStroke')} />
+                            options={bestStrokeOptions} value={answers.bestStroke} onChange={setBestStroke} />
+                    )}
+                    {secondStrokeOptions.length > 0 && (
+                        <ChoiceGroup label='E o seu segundo estilo?'
+                            hint='Sem contar o crawl: o que vem depois do melhor.'
+                            options={secondStrokeOptions} value={answers.secondStroke} onChange={set('secondStroke')} />
                     )}
                 </>
             ),
@@ -327,6 +342,7 @@ export const AnamnesisForm = ({ profile, time400, informedTimes = [], onSaved, o
                     continuousDistance: answers.continuousDistance,
                     strokes: answers.strokes,
                     bestStroke: bestStrokeOptions.length > 0 ? answers.bestStroke : null,
+                    secondStroke: secondStrokeOptions.length > 0 ? answers.secondStroke : null,
                     trainingDays: answers.trainingDays,
                     sessionMinutes: answers.sessionMinutes,
                     poolLength: answers.poolLength,

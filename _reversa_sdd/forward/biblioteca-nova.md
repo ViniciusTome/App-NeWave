@@ -14,7 +14,7 @@
 - **Nº de séries** e **intervalo entre as séries** (opcional).
 - **Blocos ou degraus:** repetições, metragem (múltiplos de 25), modo, nado e **descanso entre as repetições** (opcional: preenchido, o app usa; vazio, o app calcula pelos tempos do atleta).
 - **Por tempo** (usuário, 2026-12-01): o bloco pode ser por tempo em vez de metragem (ex.: 3 x 5' · A1 · D30"); a pirâmide compara repetições × tempo. Troca de nado só com metragem. A lista mostra metros e minutos.
-- **Metragem livre, de 5 em 5 m** (usuário, 2026-12-01): em série para provas de 50 ou 100 m, ou de velocidade (tipo ou rótulo); ex.: 25, 30, 35, 40, 45. Nas outras, múltiplos de 25.
+- **Metragem livre, de 5 em 5 m** (usuário, 2026-12-01): em série para provas de 50 ou 100 m, ou de velocidade (tipo ou rótulo); ex.: 25, 30, 35, 40, 45; também 12,5 m, 37,5 m… (meia piscina; usuário, 2026-12-04). Nas outras, múltiplos de 25.
 - **Pirâmide:** degraus na ordem, no mínimo 2, todos com a mesma metragem (repetições × metragem).
 - **Intervalo entre os blocos de repetições** (opcional, usuário 2026-12-01): um para cada troca de bloco ("Intervalo até o bloco N"); vazio = sem intervalo. Ex.: 1×400 → 2×200 sem intervalo; 2×200 → 4×100 com 1'.
 - **Série fixa:** o app nunca diminui; entra inteira ou ele escolhe outra (ex.: 1×200 · 2×100 · 1×200 · 2×100). **Parâmetro de evolução:** pode repetir na periodização.
@@ -75,3 +75,12 @@
 | 1 | Cadastro no painel do administrador (este documento) | feita |
 | 2 | Gerador com a biblioteca nova e as regras acima, desligado | a fazer |
 | 3 | Troca para a biblioteca nova, quando o treinador disser que terminou | a fazer |
+
+## Segundo e pior estilo na anamnese (usuário, 2026-12-04)
+
+Para os nados "segundo estilo" e "pior estilo" das séries, entre borboleta, costas e peito (o crawl não conta):
+- **Nada 2 deles:** o que não é o melhor é o segundo, sem pergunta nova. Não tem pior.
+- **Nada os 3 (medley):** a anamnese pergunta também o segundo estilo, e o que sobra é o pior.
+- **Nada 1 ou nenhum:** não tem segundo nem pior.
+
+Ficam no perfil como `secondStroke` (coluna `second_stroke`) e `worstStroke` (calculado). Quem marcou medley antes dessa pergunta escolhe o segundo estilo na próxima vez que editar as respostas. O gerador passa a usar esses estilos na Etapa 2.

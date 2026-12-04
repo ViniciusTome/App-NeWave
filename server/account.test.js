@@ -284,6 +284,15 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
     partes: ['principal'], tipo: 'aerobica', vezes: 1, blocos: [{ repeticoes: 8, distancia: 35, modo: 'A1', nado: 'crawl' }],
   } })).body
   assert.match(trintaECinco.erros.join(' '), /múltiplos de 25/)
+  // 12,5 m (meia piscina) na metragem livre; 12,3 não
+  const meia = (d) => chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['velocidade'], tipo: 'velocidade', vezes: 1, blocos: [{ repeticoes: 8, distancia: d, modo: 'forte', nado: 'crawl' }],
+  } }).then((r) => r.body)
+  const dozeEMeio = await meia(12.5)
+  assert.equal(dozeEMeio.erros.length, 0, JSON.stringify(dozeEMeio.erros))
+  assert.match(dozeEMeio.texto, /8 x 12,5 m/)
+  assert.equal((await meia(37.5)).erros.length, 0)
+  assert.match((await meia(12.3)).erros.join(' '), /12,5/)
   await chamar(`/api/admin/series/${deVelocidade.serie.id}`, { method: 'DELETE', cookie: chefe })
   // Estímulo por tempo: 3 x 5' (minutos no lugar dos metros)
   const porTempo = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
