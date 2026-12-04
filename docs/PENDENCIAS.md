@@ -152,6 +152,11 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     alterar o que quiser, se for melhor numa aba própria. Ter jeitos de achar a série rápido (busca, filtros;
     o usuário ainda vai pensar quais). Hoje já existe o botão "Editar" na lista e o filtro por rótulo.
 
+23. **Para discutir: série reduzida abaixo de uma série completa de outro nível** (usuário, 2026-12-04; mais para
+    os níveis mais à frente). Se o gerador diminuir uma série de avançado até ficar menor que uma série que já é
+    completa para outro nível (ex.: 4 × 4 × 50 da iniciação), usar a série completa (de iniciação) no lugar da
+    cortada, no condicionamento. Discutir antes de implementar (Etapa 2).
+
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
 

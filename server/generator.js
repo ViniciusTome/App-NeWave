@@ -2554,7 +2554,7 @@ function semanaDe(iso) {
 
 export function generateTrainings({
     rules, library, athlete, today, random = Math.random, dias = DIAS_PADRAO, seriesAnteriores = [],
-    inicioDosTreinos = today, historico = [], fatorDoProximo = null, periodizacao = null, semTeste = false, ajusteDoBloco = 0,
+    inicioDosTreinos = today, historico = [], fatorDoProximo = null, periodizacao = null, semTeste = false, ajusteDoBloco = 0, datasOcupadas = [],
     tecnica = tecnicaDoApp(), especifico = athlete.modelo === 'especifico' ? especificoDoApp() : null,
     saude = ['saude', 'misto'].includes(athlete.objetivo) ? saudeDoApp() : null,
 }) {
@@ -2635,7 +2635,9 @@ export function generateTrainings({
     // (no dia da prova alvo o app não monta treino: mostra o aquecimento da prova, DEC-C30)
     // (depois da prova com descanso completo escolhido: a semana de recuperação fica sem treinos, DEC-C77)
     const diasDeDescanso = periodizacao?.posProva && periodizacao.descansoCompleto ? rules.periodizacao?.posProva?.diasDeRecuperacao ?? 7 : -1
-    const datas = trainingDates(today, athlete.trainingDays, totalDeDias).filter((d) => diaDaSemanaDaProva(periodizacao, d, daysBetween) !== 'prova' &&
+    // (dias que já têm treino feito ficam de fora antes de numerar: a contagem não pula números)
+    const ocupadas = new Set(datasOcupadas)
+    const datas = trainingDates(today, athlete.trainingDays, totalDeDias).filter((d) => !ocupadas.has(d) && diaDaSemanaDaProva(periodizacao, d, daysBetween) !== 'prova' &&
         !(diasDeDescanso >= 0 && daysBetween(periodizacao.posProva, d) <= diasDeDescanso))
     // Foco de estilo de cada treino (pelo número do treino: continua igual ao gerar de novo)
     const focoDe = styleFocusSchedule(rules, athlete, (periodizacao?.numeroInicial ?? 1) - 1 + datas.length)

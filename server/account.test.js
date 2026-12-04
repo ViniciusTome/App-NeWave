@@ -303,6 +303,16 @@ test('biblioteca nova de séries (usuário, 2026-12-01): o administrador cadastr
   } })).body
   assert.equal(alterna.erros.length, 0, JSON.stringify(alterna.erros))
   assert.match(alterna.texto, /\(3x\)\n6 x 50 m · alternando 5 AC \/ NEG · crawl\n6 x 50 m · alternando borboleta \/ 5 AC crawl\n4 x 50 m · alternando A1 ida borboleta, volta crawl \/ NEG crawl/)
+  // Nado diferente em cada série, equipamento por série, troca com medley, tipo aquecimento e intervalo do a/c
+  const estilos = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
+    partes: ['aquecimento'], tipo: 'aquecimento', vezes: 2, intervaloSeriesACada: true,
+    blocos: [{ repeticoes: 1, distancia: 200, nado: 'crawl', troca: { aCada: 25, nados: ['crawl', 'medley'] } }, { repeticoes: 2, distancia: 100, nado: 'crawl' }, { repeticoes: 1, distancia: 200, nado: 'crawl' }, { repeticoes: 4, distancia: 50, nado: 'crawl' }],
+    nadosPorSerie: [['crawl', 'medley', 'crawl', 'medley'], ['crawl', 'borboleta', 'crawl', 'costas']],
+    variacoes: [{ porSerie: [[[], [], [], []], [['pe_de_pato'], ['pe_de_pato'], ['pe_de_pato'], ['pe_de_pato']]] }],
+  } })).body
+  assert.equal(estilos.erros.length, 0, JSON.stringify(estilos.erros))
+  assert.match(estilos.texto, /^\(2x\) c\/ intervalo do a\/c\n1 x 200 m · ida crawl, volta medley\n2 x 100 m\n/)
+  assert.match(estilos.texto, /1ª série: 200 crawl nadando · 100 medley nadando · 200 crawl nadando · 50 medley nadando\n2ª série: 200 crawl c\/PÉ · 100 borboleta c\/PÉ · 200 crawl c\/PÉ · 50 costas c\/PÉ/)
   // Troca de nado: ida borboleta e volta crawl; medley a cada 50 m; 2º estilo e pior estilo
   const troca = (await chamar('/api/admin/series/conferir', { method: 'POST', cookie: chefe, body: {
     partes: ['principal'], tipo: 'aerobica', vezes: 1,

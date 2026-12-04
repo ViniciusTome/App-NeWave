@@ -2011,3 +2011,31 @@ test('teste já feito na preparação não volta ao refazer (DEC-L16); "Tempo cu
   assert.equal((await api('/api/preparations/current', { cookie })).body.preparation.tempoCurto, true)
   db.close()
 })
+
+test('nova periodização recomeça do Treino 1, mesmo com treinos dos próximos dias já marcados como feitos', async () => {
+  // (reusa um usuário: o cadastro tem limite por hora; começa sem treinos nem preparações)
+  const cookie = await userFor('feedback')
+  await saveProfile(cookie)
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  const { user: eu } = (await api('/api/auth/me', { cookie })).body
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(eu.id)
+  db.prepare('DELETE FROM preparations WHERE user_id = ?').run(eu.id)
+  db.close()
+  const hoje = daysFromToday(0)
+  assert.equal((await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })).status, 201)
+  assert.equal((await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })).status, 201)
+  const antes = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
+  let feitos = 0
+  for (const t of antes.slice(0, 4)) if ((await api(`/api/trainings/${t.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5 } })).status === 200) feitos++
+  assert.ok(feitos >= 1)
+  // Gerar de novo na mesma preparação (readaptar): continua a contagem
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  const mesma = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings.filter((t) => !t.completedAt)
+  assert.equal(mesma[0].title, `Treino ${feitos + 1}`)
+  // Nova periodização: recomeça do 1
+  assert.equal((await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'saude' } })).status, 201)
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  const nova = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings.filter((t) => !t.completedAt)
+  assert.equal(nova[0].title, 'Treino 1')
+})

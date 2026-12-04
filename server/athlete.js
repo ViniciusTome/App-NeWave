@@ -1086,6 +1086,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   `)
   // Treinos da periodização que já passaram (para a numeração continuar)
   const countSince = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE user_id = ? AND date >= ? AND date < ?')
+  const countDoneOfPreparationFrom = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE user_id = ? AND preparation_id = ? AND completed_at IS NOT NULL AND date >= ?')
 
   const parsePlan = (texto) => {
     try {
@@ -1809,7 +1810,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       ajusteDoBloco: pendingReview.get(userId)?.ajuste ?? 0,
       inicioDosTreinos: [firstTrainingDate.get(userId)?.date ?? today, today].sort()[0],
       periodizacao: {
-        inicio, fim, testeNaTransicao, numeroInicial: countSince.get(userId, inicio, today).total + 1,
+        // Número do 1º treino: os da periodização até ontem + os desta preparação já feitos de hoje em diante.
+        // Nova preparação recomeça do Treino 1; gerar de novo na mesma (readaptar) continua a contagem
+        inicio, fim, testeNaTransicao,
+        numeroInicial: countSince.get(userId, inicio, today).total + countDoneOfPreparationFrom.get(userId, findCurrentPreparation.get(userId)?.id ?? -1, today).total + 1,
         // 1ª preparação: nomes por extenso nos treinos (com a abreviação entre parênteses)
         primeira: geracao <= 1,
         // Sem prova (condicionamento ou saúde): periodização padrão A-T-R
@@ -1892,7 +1896,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // banco com o plano interno de cada um. Os dias com treino concluído ficam como estão.
   function buildPeriodization(userId, today, motivo = 'Treinos gerados de novo') {
     const jaFeitos = new Set(completedDates.all(userId, today).map((r) => r.date))
-    const trainings = generateTrainings(periodizationInput(userId, today)).filter((t) => !jaFeitos.has(t.date))
+    const trainings = generateTrainings({ ...periodizationInput(userId, today), datasOcupadas: [...jaFeitos] }).filter((t) => !jaFeitos.has(t.date))
 
     const now = new Date().toISOString()
     // Cada treino guarda de qual preparação veio (DEC-L41 item 1)
