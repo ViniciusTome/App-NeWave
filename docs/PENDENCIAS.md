@@ -209,3 +209,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     3ª 25 forte + 50 nadando; 4ª 75 forte. (Repetindo nas 4 séries do 4 x 4 x 75; também deve dar para mudar por série.) Vale para qualquer nado e também para saúde e emagrecimento; o usuário quer liberdade na metragem.
     Ideia: cada repetição em trechos (metros + modo, e talvez nado), como a troca de nado, mas para o modo,
     combinando com o "alternar a cada repetição".
+
+27. **Saída do meio da piscina** (usuário, 2026-12-04; fazer amanhã). Ex.: 8 x 25, 16 x 25, 10 x 50 do meio,
+    para treinar viradas. Ideia: marcação no bloco "saída do meio da piscina" (aparece no texto).
+
+28. **Alternar a cada repetição: todas e em grupos** (usuário, 2026-12-04; fazer amanhã). Poder definir cada
+    repetição (ex.: 8 repetições, cada uma diferente) e agrupar repetições (ex.: 16 x 100: 1ª–4ª de um jeito,
+    5ª–8ª de outro, 9ª–12ª, 13ª–16ª). Principalmente para iniciação e saúde/emagrecimento.
