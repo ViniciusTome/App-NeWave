@@ -22,7 +22,7 @@ export const OPCOES = {
   ],
   tipos: [
     ['aerobica', 'Aeróbica'], ['resistencia', 'Resistência'], ['velocidade', 'Velocidade'],
-    ['muscular', 'Muscular'], ['tecnica', 'Técnica'], ['recuperacao', 'Recuperação'],
+    ['muscular', 'Muscular'], ['tecnica', 'Técnica'], ['recuperacao', 'Recuperação'], ['aquecimento', 'Aquecimento'],
   ],
   modos: [
     ['', '(sem modo)'], ['A1', 'A1'], ['A2', 'A2'], ['A3', 'A3'],
@@ -76,7 +76,10 @@ export function validarSerie(entrada) {
   const provas = [...new Set((Array.isArray(e.provas) ? e.provas : []).filter((p) => PROVAS.has(p)))]
   const vezes = Number(e.vezes ?? 1)
   if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
-  const intervaloSeries = segundosOuNulo(e.intervaloSeries)
+  // Intervalo entre as séries igual ao a cada (saída) do atleta (usuário, 2026-12-04): ex.: velocidade 3 x 4 x 25
+  // a/c 30", com 30" entre as séries
+  const intervaloSeriesACada = Boolean(e.intervaloSeriesACada) && vezes > 1
+  const intervaloSeries = intervaloSeriesACada ? null : segundosOuNulo(e.intervaloSeries)
   if (intervaloSeries !== null && !inteiro(intervaloSeries, 5, 1800)) erros.push('Intervalo entre as séries: em segundos, de 5 a 1800 (ou vazio).')
   // Intervalo entre os blocos de repetições (usuário, 2026-12-01): um para cada troca de bloco, opcional
   // ('intervaloDepois' de cada bloco; o antigo, igual para todos, vale onde o bloco não tem o dele)
@@ -109,7 +112,7 @@ export function validarSerie(entrada) {
         if (!x.troca) return
         if (b.tempo !== null) { x.troca = null; return }
         if (!TROCAS.includes(x.troca.aCada) || b.distancia % x.troca.aCada !== 0 || b.distancia <= x.troca.aCada) erros.push(`${n}, ${k + 1}ª da sequência: a troca de nado precisa caber na metragem (maior e múltipla).`)
-        if (x.troca.nados.length < 2 || x.troca.nados.length > 4 || x.troca.nados.some((y) => !NADOS.has(y) || y === 'medley')) erros.push(`${n}, ${k + 1}ª da sequência: na troca de nado, escolha de 2 a 4 nados.`)
+        if (x.troca.nados.length < 2 || x.troca.nados.length > 4 || x.troca.nados.some((y) => !NADOS.has(y))) erros.push(`${n}, ${k + 1}ª da sequência: na troca de nado, escolha de 2 a 4 nados.`)
         else x.nado = x.troca.nados[0]
       })
       if (b.alterna.some((x) => !MODOS.has(x.modo) || !NADOS.has(x.nado))) erros.push(`${n}: escolha o modo e o nado de cada repetição da sequência.`)
@@ -122,7 +125,7 @@ export function validarSerie(entrada) {
       const t = b.troca
       if (!TROCAS.includes(t.aCada)) erros.push(`${n}: troca de nado a cada 25, 50 ou 100 m.`)
       else if (b.tempo === null && b.distancia % t.aCada !== 0 || b.distancia <= t.aCada) erros.push(`${n}: para trocar a cada ${t.aCada} m, a metragem tem que ser maior e múltipla de ${t.aCada}.`)
-      if (t.nados.length < 2 || t.nados.length > 4 || t.nados.some((x) => !NADOS.has(x) || x === 'medley')) erros.push(`${n}: na troca de nado, escolha de 2 a 4 nados.`)
+      if (t.nados.length < 2 || t.nados.length > 4 || t.nados.some((x) => !NADOS.has(x))) erros.push(`${n}: na troca de nado, escolha de 2 a 4 nados.`)
       else b.nado = t.nados[0]
     }
     if (!NADOS.has(b.nado)) erros.push(`${n}: escolha o nado.`)
@@ -158,11 +161,18 @@ export function validarSerie(entrada) {
   const chaveDa = (v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])
   const chaves = variacoes.map(chaveDa)
   if (new Set(chaves).size !== chaves.length) erros.push('Há variações de equipamento repetidas.')
+  // Nado diferente em cada série (usuário, 2026-12-04): o nado de cada bloco em cada série (1ª, 2ª...), como o
+  // equipamento; ex.: (2x) 1ª crawl/medley, 2ª 200 crawl · 100 borboleta · 200 crawl · 50 costas
+  let nadosPorSerie = null
+  if (Array.isArray(e.nadosPorSerie) && vezes > 1) {
+    nadosPorSerie = Array.from({ length: vezes }, (_, k) => blocos.map((b, i) => e.nadosPorSerie[k]?.[i] ?? b.nado))
+    if (nadosPorSerie.some((s) => s.some((x) => !NADOS.has(x)))) erros.push('Nado de cada série: escolha um nado válido.')
+  }
   const observacao = typeof e.observacao === 'string' ? e.observacao.trim().slice(0, 300) : ''
   if (erros.length) return { erros }
   return {
     serie: {
-      objetivos, partes, parte: partes[0], fases, provas, niveis, tipo: e.tipo, vezes, intervaloSeries,
+      objetivos, partes, parte: partes[0], fases, provas, niveis, tipo: e.tipo, vezes, intervaloSeries, intervaloSeriesACada, nadosPorSerie,
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro),
       // Cadeado (usuário, 2026-12-01): repetições e metragem travadas; o gerador só muda o nº de séries
       travada: Boolean(e.travada), observacao, blocos, variacoes,
@@ -184,6 +194,7 @@ export const objetivosDa = (serie) => serie.objetivos ?? [serie.objetivo ?? 'tre
 // impede salvar)
 const chaveDaSerie = (serie, comModo) => JSON.stringify({
   vezes: serie.vezes,
+  ...(serie.nadosPorSerie && { nadosPorSerie: serie.nadosPorSerie }),
   blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, comModo ? b.modo : null, b.nado,
     b.troca ?? null, b.alterna ? b.alterna.map((x) => [comModo ? x.modo : null, x.nado, x.troca ?? null]) : null]),
 })
@@ -227,22 +238,25 @@ export function textoDaSerie(serie, variacao = 0) {
   const v = serie.variacoes[variacao] ?? {}
   const eq = v.porSerie ? [] : v.equipamentos ?? []
   // Material diferente em cada série: uma linha por série (1ª série: 200 c/PÉ · 100 c/PALM · 50 nadando)
-  const porSerie = v.porSerie
-    ? v.porSerie.map((blocos, k) => `${k + 1}ª série: ${blocos.map((m, i) => `${medida(serie.blocos[i])} ${comMaterial(m)}`).join(' · ')}`)
+  // (com nado diferente em cada série, o nado de cada bloco entra na linha da série)
+  const nps = serie.nadosPorSerie
+  const porSerie = v.porSerie || nps
+    ? Array.from({ length: serie.vezes }, (_, k) => `${k + 1}ª série: ${serie.blocos.map((b, i) => [medida(b), nps ? NADO[nps[k][i]]?.toLowerCase() : null,
+      v.porSerie ? comMaterial(v.porSerie[k][i]) : null].filter(Boolean).join(' ')).join(' · ')}`)
     : []
   const porRep = v.porRepeticao ?? {}
   const antigo = serie.intervaloBlocos ?? serie.intervaloDegraus ?? null
   const linhas = serie.blocos.flatMap((b, i) => {
     const linha = [
       `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${b.distancia} m`}`,
-      ...(b.alterna ? [textoDaAlternancia(b.alterna)] : [b.modo ? MODO[b.modo] : null, b.troca ? textoDaTroca(b.troca) : NADO[b.nado]?.toLowerCase()]),
+      ...(b.alterna ? [textoDaAlternancia(b.alterna)] : [b.modo ? MODO[b.modo] : null, b.troca ? textoDaTroca(b.troca) : nps ? null : NADO[b.nado]?.toLowerCase()]),
       porRep[i] ? porRep[i].map((m, r) => `${r + 1}º ${comMaterial(m)}`).join(', ') : eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null,
       b.descanso ? `D${tempo(b.descanso)}` : null,
     ].filter(Boolean).join(' · ')
     const depois = i < serie.blocos.length - 1 ? (b.intervaloDepois !== undefined ? b.intervaloDepois : antigo) : null
     return depois ? [linha, `  c/${tempo(depois)} de intervalo`] : [linha]
   })
-  const cabeca = [serie.vezes > 1 ? `(${serie.vezes}x)` : null, serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)} de intervalo` : null].filter(Boolean).join(' ')
+  const cabeca = [serie.vezes > 1 ? `(${serie.vezes}x)` : null, serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)} de intervalo` : serie.intervaloSeriesACada ? 'c/ intervalo do a/c' : null].filter(Boolean).join(' ')
   return [cabeca, ...linhas, ...porSerie].filter(Boolean).join('\n')
 }
 

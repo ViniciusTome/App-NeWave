@@ -14,7 +14,9 @@ const NOVA = { objetivos: ['treino'], partes: [], fases: [], provas: [], niveis:
 const paraEnvio = (f) => ({
     ...f,
     vezes: Number(f.vezes),
-    intervaloSeries: f.intervaloSeries === '' ? null : Number(f.intervaloSeries),
+    intervaloSeries: f.intervaloSeries === '' || f.intervaloSeriesACada ? null : Number(f.intervaloSeries),
+    nadosPorSerie: f.nadosPorSerie && Number(f.vezes) > 1
+        ? Array.from({ length: Number(f.vezes) }, (_, k) => f.blocos.map((b, i) => f.nadosPorSerie[k]?.[i] ?? b.nado)) : null,
     blocos: f.blocos.map((b) => ({
         ...b, repeticoes: Number(b.repeticoes), distancia: b.porTempo ? null : Number(b.distancia),
         troca: b.porTempo ? null : b.troca ?? null,
@@ -24,7 +26,7 @@ const paraEnvio = (f) => ({
 })
 
 const doServidor = (s) => ({
-    id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', 
+    id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloSeriesACada: Boolean(s.intervaloSeriesACada), nadosPorSerie: s.nadosPorSerie ?? null,
     piramide: s.piramide, fixa: s.fixa, travada: Boolean(s.travada), parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
         ...b, descanso: b.descanso ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
@@ -36,6 +38,8 @@ const doServidor = (s) => ({
 export const SeriesAdmin = () => {
     const [dados, setDados] = useState(null)
     const [filtro, setFiltro] = useState('')
+    const [nivelFiltro, setNivelFiltro] = useState('')
+    const [tipoFiltro, setTipoFiltro] = useState('')
     const [objetivo, setObjetivo] = useState('treino')
     const [editando, setEditando] = useState(null) // formulário aberto (nova ou existente)
     const [erro, setErro] = useState('')
@@ -51,7 +55,13 @@ export const SeriesAdmin = () => {
     const faseDa = Object.fromEntries(dados.opcoes.fases ?? [])
     const provaDa = Object.fromEntries(dados.opcoes.provas ?? [])
     const nivelDa = Object.fromEntries(dados.opcoes.niveis ?? [])
-    const lista = dados.series.filter((s) => (s.objetivos ?? [s.objetivo ?? 'treino']).includes(objetivo) && (!filtro || (s.partes ?? [s.parte]).includes(filtro)))
+    // Filtros para achar a série (usuário, 2026-12-04): parte do treino, nível (grupo) e tipo
+    const doNivel = (s) => !nivelFiltro || (nivelFiltro === 'sem' ? !s.niveis?.length : (s.niveis ?? []).some((n) => n.startsWith(nivelFiltro)))
+    const lista = dados.series.filter((s) => (s.objetivos ?? [s.objetivo ?? 'treino']).includes(objetivo) && (!filtro || (s.partes ?? [s.parte]).includes(filtro)) &&
+        doNivel(s) && (!tipoFiltro || s.tipo === tipoFiltro))
+    // Cada série no seu lugar: separadas pela parte do treino, como na biblioteca atual
+    const grupos = (filtro ? [filtro] : dados.opcoes.partes.map(([p]) => p))
+        .map((p) => [p, lista.filter((s) => (s.partes ?? [s.parte]).includes(p))]).filter(([, itens]) => itens.length)
 
     const ativar = async (s) => {
         await api(`/admin/series/${s.id}`, { method: 'PATCH', body: { ativa: !s.ativa } }).catch((err) => setErro(err.message))
@@ -86,9 +96,30 @@ export const SeriesAdmin = () => {
                     {dados.opcoes.partes.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                 </select>
             </label>
+            <label className={styles.campo}>
+                Nível
+                <select value={nivelFiltro} onChange={(e) => setNivelFiltro(e.target.value)}>
+                    <option value=''>Todos</option>
+                    <option value='iniciante'>Iniciante</option>
+                    <option value='intermediario'>Intermediário</option>
+                    <option value='avancado'>Avançado</option>
+                    <option value='elite'>Elite</option>
+                    <option value='sem'>Sem nível marcado (vale para todos)</option>
+                </select>
+            </label>
+            <label className={styles.campo}>
+                Tipo
+                <select value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)}>
+                    <option value=''>Todos</option>
+                    {dados.opcoes.tipos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                </select>
+            </label>
             {lista.length === 0 && <p className={styles.vazio}>Nenhuma série aqui ainda.</p>}
+            {grupos.map(([parte, itens]) => (
+            <div key={parte}>
+            <h4>{nomeDa[parte]} ({itens.length})</h4>
             <ul className={styles.lista}>
-                {lista.map((s) => (
+                {itens.map((s) => (
                     <li key={s.id} className={s.ativa ? '' : styles.inativa}>
                         <p className={styles.quem}>
                             nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]}{s.metros ? ` · ${s.metros} m` : ''}{s.minutos ? ` · ${s.minutos} min` : ''}
@@ -108,6 +139,8 @@ export const SeriesAdmin = () => {
                     </li>
                 ))}
             </ul>
+            </div>
+            ))}
         </section>
     )
 }
@@ -156,6 +189,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     }))
     const tiraBloco = (i) => setF((x) => ({
         ...x, blocos: x.blocos.filter((_, k) => k !== i),
+        nadosPorSerie: x.nadosPorSerie ? x.nadosPorSerie.map((s) => s.filter((_, k) => k !== i)) : null,
         variacoes: x.variacoes.map((v) => (v.porSerie ? { porSerie: v.porSerie.map((s) => s.filter((_, k) => k !== i)) } : {
             equipamentos: (v.equipamentos ?? []).filter((_, k) => k !== i),
             // (o material por repetição acompanha o bloco: os de depois descem uma posição)
@@ -298,9 +332,19 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                 <label className={styles.campo}>Nº de séries
                     <input type='number' min='1' max='20' value={f.vezes} onChange={(e) => muda('vezes', e.target.value)} />
                 </label>
-                <label className={styles.campo}>Intervalo entre as séries (seg, opcional)
-                    <input type='number' min='5' value={f.intervaloSeries} onChange={(e) => muda('intervaloSeries', e.target.value)} />
-                </label>
+                {Number(f.vezes) > 1 && (
+                    <label className={styles.campo}>Intervalo entre as séries
+                        <select value={f.intervaloSeriesACada ? 'acada' : 'seg'} onChange={(e) => muda('intervaloSeriesACada', e.target.value === 'acada')}>
+                            <option value='seg'>Em segundos</option>
+                            <option value='acada'>Igual ao a cada (saída)</option>
+                        </select>
+                    </label>
+                )}
+                {!(f.intervaloSeriesACada && Number(f.vezes) > 1) && (
+                    <label className={styles.campo}>Intervalo entre as séries (seg, opcional)
+                        <input type='number' min='5' value={f.intervaloSeries} onChange={(e) => muda('intervaloSeries', e.target.value)} />
+                    </label>
+                )}
             </div>
 
             <div className={styles.opcoes}>
@@ -353,7 +397,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                 <div className={styles.trocaNados}>
                                     {b.troca.nados.map((nd, k) => (
                                         <select key={k} aria-label={`${k + 1}º nado do bloco ${i + 1}`} value={nd} onChange={(e) => mudaNadoDaTroca(i, k, e.target.value)}>
-                                            {opcoes.nados.filter(([v]) => v !== 'medley').map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                            {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                                         </select>
                                     ))}
                                     {b.troca.nados.length < 4 && <button type='button' onClick={() => mudaNadoDaTroca(i, b.troca.nados.length, 'crawl')}>+ Nado</button>}
@@ -391,7 +435,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                                             {x.troca && !b.porTempo && x.troca.nados.map((nd, m) => (
                                                 <select key={m} aria-label={`${m + 1}º nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={nd}
                                                     onChange={(e) => mudaAlterna(i, k, 'troca', { ...x.troca, nados: x.troca.nados.map((y, z) => (z === m ? e.target.value : y)) })}>
-                                                    {opcoes.nados.filter(([v]) => v !== 'medley').map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                                    {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                                                 </select>
                                             ))}
                                             {x.troca && !b.porTempo && x.troca.nados.length < 4 && <button type='button' onClick={() => mudaAlterna(i, k, 'troca', { ...x.troca, nados: [...x.troca.nados, 'crawl'] })}>+ Nado</button>}
@@ -416,6 +460,29 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                     </div>
                 ))}
                 <button type='button' onClick={addBloco}>+ {f.piramide ? 'Degrau' : 'Bloco'}</button>
+                {Number(f.vezes) > 1 && (
+                    <label className={styles.marca}>
+                        <input type='checkbox' checked={Boolean(f.nadosPorSerie)} onChange={(e) => muda('nadosPorSerie', e.target.checked ? [] : null)} /> Nado diferente em cada série
+                    </label>
+                )}
+                {f.nadosPorSerie && Number(f.vezes) > 1 && Array.from({ length: Number(f.vezes) }, (_, k) => (
+                    <div key={k} className={styles.variacao}>
+                        <p className={styles.quem}>{k + 1}ª série</p>
+                        <div className={styles.trocaNados}>
+                            {f.blocos.map((b, i) => (
+                                <label key={i} className={styles.campo}>{b.repeticoes || '?'}×{medidaDo(b)}
+                                    <select aria-label={`Nado do bloco ${i + 1} na ${k + 1}ª série`} value={f.nadosPorSerie[k]?.[i] ?? b.nado}
+                                        onChange={(e) => setF((x) => ({
+                                            ...x, nadosPorSerie: Array.from({ length: Number(x.vezes) }, (_, kk) => x.blocos.map((bb, ii) =>
+                                                (kk === k && ii === i ? e.target.value : x.nadosPorSerie?.[kk]?.[ii] ?? bb.nado))),
+                                        }))}>
+                                        {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                                    </select>
+                                </label>
+                            ))}
+                        </div>
+                    </div>
+                ))}
             </fieldset>
 
             <fieldset className={styles.grupo}>

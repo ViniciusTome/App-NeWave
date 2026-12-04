@@ -24,6 +24,10 @@
 - **Troca de nado na repetição** (usuário, 2026-12-01): a cada 25 m (ida e volta), 50 m ou 100 m, com 2 a 4 nados na ordem. Ex.: 4 x 50 ida borboleta, volta crawl; 2 x 200 medley (borboleta/costas/peito/crawl) trocando a cada 50 m. A metragem tem que ser maior e múltipla da troca.
 - **Alternando a cada repetição** (usuário, 2026-12-01): no bloco, uma sequência de 2 a 6 repetições, cada uma com modo e nado; ela se repete até fechar o bloco. Ex.: (3x) 6 x 50 alternando 5 AC / NEG · crawl; 6 x 50 alternando borboleta / 5 AC crawl. Cada repetição da sequência também pode ter troca de nado (ex.: 4 x 50 alternando A1 ida borboleta, volta crawl / NEG crawl).
 - **Material diferente em cada repetição** (usuário, 2026-12-01): num bloco com 2 repetições ou mais, o material de cada repetição, sem pirâmide. Ex.: 2 x 800 → 1º c/PÉ, 2º c/PÉ + PALM.
+- **Nado diferente em cada série** (usuário, 2026-12-04): com 2 séries ou mais, o nado de cada bloco em cada série, junto com o equipamento por série. Ex.: (2x) 1×200 · 2×100 · 1×200 · 4×50 → 1ª: crawl · medley · crawl · medley, nadando; 2ª: crawl · borboleta · crawl · costas, c/PÉ.
+- **Intervalo entre as séries igual ao a cada** (usuário, 2026-12-04): em vez dos segundos, o intervalo é a saída do atleta (ex.: velocidade 3 × 4 × 25 a/c 30" → 30" entre as séries).
+- **Medley na troca de nado** (usuário, 2026-12-04): ex.: ida crawl, volta medley. **Tipo Aquecimento** também.
+- **Achar as séries:** a lista é separada pela parte do treino e tem filtros de parte, nível (iniciante, intermediário, avançado, elite, sem nível) e tipo.
 - **Equipamento diferente em cada série** (usuário, 2026-12-01): com 2 séries ou mais, o material de cada bloco em cada série. Ex.: (3x) 1×200 · 2×100 · 4×50 → 1ª: 200 c/PÉ · 100 c/PALM · 50 nadando; 2ª: 200 nadando · 100 c/PÉ · 50 c/PALM; 3ª: 200 c/PALM · 100 nadando · 50 c/PÉ.
 - **Aviso de série igual, em 3 etapas** (usuário, 2026-12-01): compara primeiro a série (nº de séries e, em cada bloco, repetições, metragem ou tempo e nado), depois o modo, depois o equipamento.
   1. Mesma série, modo diferente → "Parecida" (só avisa).
