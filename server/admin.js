@@ -59,14 +59,27 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
     const series = db.prepare('SELECT * FROM series_library ORDER BY id').all().map((r) => ({ id: r.id, ativa: r.ativa === 1, ...JSON.parse(r.dados) }))
     writeFileSync(bibliotecaNovaPath, `${JSON.stringify(series, null, 2)}\n`)
   }
-  if (bibliotecaNovaPath && existsSync(bibliotecaNovaPath) && db.prepare('SELECT COUNT(*) AS n FROM series_library').get().n === 0) {
+  // Ao iniciar, as séries do arquivo que o banco não tem entram (2026-12-04: séries acrescentadas no arquivo do
+  // projeto chegam ao banco de quem já cadastrava). Id que o banco já tem fica como está no banco (o banco é o
+  // mais novo: o arquivo é regravado a cada mudança); série idêntica a uma do banco não entra de novo
+  if (bibliotecaNovaPath && existsSync(bibliotecaNovaPath)) {
     try {
       const agora = new Date().toISOString()
       const inserir = db.prepare('INSERT INTO series_library (id, parte, tipo, dados, assinatura, ativa, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      const noBanco = db.prepare('SELECT id, dados FROM series_library').all()
+      const ids = new Set(noBanco.map((r) => r.id))
+      const conteudos = new Set(noBanco.map((r) => r.dados))
+      let novas = 0
       for (const item of JSON.parse(readFileSync(bibliotecaNovaPath, 'utf8'))) {
         const { serie } = validarSerie(item)
-        if (serie) inserir.run(item.id, serie.partes.join(','), serie.tipo, JSON.stringify(serie), assinatura(serie), item.ativa === false ? 0 : 1, agora, agora)
+        if (!serie) continue
+        const dados = JSON.stringify(serie)
+        if (ids.has(item.id) || conteudos.has(dados)) continue
+        inserir.run(item.id, serie.partes.join(','), serie.tipo, dados, assinatura(serie), item.ativa === false ? 0 : 1, agora, agora)
+        conteudos.add(dados)
+        novas++
       }
+      if (novas && noBanco.length) gravarArquivo()
     } catch (err) {
       console.error('Biblioteca nova: não deu para ler', bibliotecaNovaPath, err.message)
     }
