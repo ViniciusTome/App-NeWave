@@ -198,3 +198,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 >
 > O papel é definido só na configuração do servidor: `ADMIN_EMAILS=email1@...,email2@...`. Quem tem esse
 > email vê "Administração" no Perfil. Edição de séries pela tela: depois (até lá, pelos arquivos).
+
+25. **Nado diferente em cada série + alternar a cada repetição** (usuário, 2026-12-04; fazer amanhã). Hoje o
+    "Nado diferente em cada série" dá um nado por série e bloco. Precisa permitir, em cada série, também
+    alternar o nado a cada repetição. Ex.: 4 x 4 x 75, na 1ª série crawl / estilo / crawl / estilo; em outra,
+    medley / estilo.
