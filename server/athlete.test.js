@@ -166,6 +166,27 @@ test('quem só nada crawl não tem melhor estilo', async () => {
   assert.equal(res.body.profile.bestStroke, null)
 })
 
+test('segundo e pior estilo: medley escolhe o segundo; com dois estilos, é o que não é o melhor', async () => {
+  const cookie = await userFor('anamnese')
+  const medley = { ...sampleProfile, strokes: ['crawl', 'borboleta', 'costas', 'peito'], bestStroke: 'costas' }
+  const semSegundo = await saveProfile(cookie, medley)
+  assert.equal(semSegundo.status, 400)
+  assert.match(semSegundo.body.error, /segundo estilo/)
+  assert.equal((await saveProfile(cookie, { ...medley, secondStroke: 'costas' })).status, 400)
+  const ok = await saveProfile(cookie, { ...medley, secondStroke: 'peito' })
+  assert.equal(ok.status, 200)
+  assert.equal(ok.body.profile.secondStroke, 'peito')
+  assert.equal(ok.body.profile.worstStroke, 'borboleta')
+  // Três estilos (crawl, costas e peito): o segundo é o que não é o melhor; não tem pior
+  const tres = await saveProfile(cookie, { ...sampleProfile, strokes: ['crawl', 'costas', 'peito'], bestStroke: 'peito', secondStroke: 'borboleta' })
+  assert.equal(tres.status, 200)
+  assert.equal(tres.body.profile.secondStroke, 'costas')
+  assert.equal(tres.body.profile.worstStroke, null)
+  // Só crawl e um estilo: sem segundo
+  const dois = await saveProfile(cookie, { ...sampleProfile, strokes: ['crawl', 'peito'], bestStroke: 'peito' })
+  assert.equal(dois.body.profile.secondStroke, null)
+})
+
 test('atualizar a anamnese troca as respostas', async () => {
   const cookie = await userFor('anamnese')
   await saveProfile(cookie)

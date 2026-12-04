@@ -99,8 +99,8 @@ export function validarSerie(entrada) {
     if (b.tempo !== null) {
       if (!inteiro(b.tempo, 30, 3600)) erros.push(`${n}: tempo de 30 segundos a 60 minutos.`)
       b.troca = null // troca de nado só com metragem
-    } else if (livre ? !inteiro(b.distancia, 5, 3000) || b.distancia % 5 !== 0 : !inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) {
-      erros.push(livre ? `${n}: metragem de 5 em 5 m (5 a 3000).` : `${n}: metragem em múltiplos de 25 m (25 a 3000).`)
+    } else if (livre ? !metragemLivreOk(b.distancia) : !inteiro(b.distancia, 25, 3000) || b.distancia % 25 !== 0) {
+      erros.push(livre ? `${n}: metragem de 5 em 5 m, ou 12,5 / 37,5… (5 a 3000).` : `${n}: metragem em múltiplos de 25 m (25 a 3000).`)
     }
     if (!MODOS.has(b.modo)) erros.push(`${n}: modo inválido.`)
     // Alternando a cada repetição (usuário, 2026-12-01): ex.: 6 x 50, 1 de 5 AC e 1 de NEG, alternando até
@@ -184,6 +184,8 @@ export function validarSerie(entrada) {
 // repetições, metragem, modo e nado), sem o equipamento (usuário, 2026-12-01: 10 x 200 é igual a 10 x 200,
 // com qualquer material). Para quem
 // fica fora: a série igual é procurada entre as que têm algum 'para quem' em comum (objetivosDa)
+// Na metragem livre também vale meia piscina de 25: 12,5 m, 37,5 m… (usuário, 2026-12-04)
+const metragemLivreOk = (d) => typeof d === 'number' && d >= 5 && d <= 3000 && (Number.isInteger(d) ? d % 5 === 0 : (d * 2) % 25 === 0)
 export const metragemLivre = (e) => (Array.isArray(e?.provas) && e.provas.some((p) => p === '50' || p === '100')) ||
   e?.tipo === 'velocidade' || (Array.isArray(e?.partes) && e.partes.includes('velocidade'))
 
@@ -216,7 +218,8 @@ const NADO = NOME(OPCOES.nados)
 const EQUIP = { pe_de_pato: 'PÉ', palmar: 'PALM', pull_buoy: 'BOIA', prancha: 'PRANCHA', paraquedas: 'PARAQ', elastico: 'ELÁST', snorkel: 'SNORKEL' }
 const tempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}'${s % 60 ? `${String(s % 60).padStart(2, '0')}"` : ''}` : `${s}"`)
 
-const medida = (b) => (b.tempo ? tempo(b.tempo) : b.distancia)
+const emMetros = (d) => String(d).replace('.', ',')
+const medida = (b) => (b.tempo ? tempo(b.tempo) : emMetros(b.distancia))
 
 // Texto da série (como o treinador vê na lista), com a 1ª variação de equipamento
 const comMaterial = (lista) => (lista?.length ? `c/${lista.map((x) => EQUIP[x]).join(' + ')}` : 'nadando')
@@ -248,7 +251,7 @@ export function textoDaSerie(serie, variacao = 0) {
   const antigo = serie.intervaloBlocos ?? serie.intervaloDegraus ?? null
   const linhas = serie.blocos.flatMap((b, i) => {
     const linha = [
-      `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${b.distancia} m`}`,
+      `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${emMetros(b.distancia)} m`}`,
       ...(b.alterna ? [textoDaAlternancia(b.alterna)] : [b.modo ? MODO[b.modo] : null, b.troca ? textoDaTroca(b.troca) : nps ? null : NADO[b.nado]?.toLowerCase()]),
       porRep[i] ? porRep[i].map((m, r) => `${r + 1}º ${comMaterial(m)}`).join(', ') : eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null,
       b.descanso ? `D${tempo(b.descanso)}` : null,

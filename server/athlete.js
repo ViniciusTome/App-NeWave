@@ -229,6 +229,7 @@ function validateProfile(body) {
     injuries,
     reported400Hundredths: reported400,
     bestStroke: validateBestStroke(body),
+    secondStroke: validateSecondStroke(body),
     otherTimes: validateOtherTimes(body.otherTimes),
   }
 }
@@ -280,6 +281,26 @@ function validateBestStroke(body) {
   return body.bestStroke
 }
 
+// Segundo estilo (usuário, 2026-12-04), entre borboleta, costas e peito, sem o melhor:
+// - nada 2 deles: o que não é o melhor (não precisa escolher);
+// - nada os 3 (medley): escolhe; o que sobra é o pior estilo (worstStroke, calculado);
+// - nada 1 ou nenhum: não tem.
+function validateSecondStroke(body) {
+  const marcados = Array.isArray(body.strokes) ? BEST_STROKE_OPTIONS.filter((s) => body.strokes.includes(s)) : []
+  const resto = marcados.filter((s) => s !== body.bestStroke)
+  if (resto.length === 0) return null
+  if (resto.length === 1) return resto[0]
+  if (!resto.includes(body.secondStroke)) throw new HttpError(400, 'Escolha o seu segundo estilo.')
+  return body.secondStroke
+}
+
+// Pior estilo: só quem nada os três (borboleta, costas e peito) tem — o que não é nem o melhor nem o segundo
+export const worstStrokeOf = ({ strokes, bestStroke, secondStroke }) => {
+  const marcados = BEST_STROKE_OPTIONS.filter((s) => (strokes ?? []).includes(s))
+  if (marcados.length < 3 || !bestStroke || !secondStroke) return null
+  return marcados.find((s) => s !== bestStroke && s !== secondStroke) ?? null
+}
+
 function validateCompetition(body) {
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
   if (name.length < 2 || name.length > 100) {
@@ -325,6 +346,8 @@ const publicProfile = (row) => ({
   injuries: row.injuries,
   reported400Hundredths: row.reported_400_hundredths,
   bestStroke: row.best_stroke,
+  secondStroke: row.second_stroke ?? null,
+  worstStroke: worstStrokeOf({ strokes: JSON.parse(row.strokes), bestStroke: row.best_stroke, secondStroke: row.second_stroke }),
   updatedAt: row.updated_at,
 })
 
@@ -387,8 +410,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     INSERT INTO athlete_profiles (
       user_id, swimming_since, recent_break, continuous_distance, strokes, training_days,
       session_minutes, pool_length, equipment, injuries, reported_400_hundredths, best_stroke,
-      created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      second_stroke, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       swimming_since = excluded.swimming_since,
       recent_break = excluded.recent_break,
@@ -401,6 +424,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       injuries = excluded.injuries,
       reported_400_hundredths = excluded.reported_400_hundredths,
       best_stroke = excluded.best_stroke,
+      second_stroke = excluded.second_stroke,
       updated_at = excluded.updated_at
   `)
   const setBreakDate = db.prepare('UPDATE athlete_profiles SET recent_break_date = ? WHERE user_id = ?')
@@ -2083,6 +2107,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         profile.injuries,
         profile.reported400Hundredths,
         profile.bestStroke,
+        profile.secondStroke,
         now,
         now,
       )

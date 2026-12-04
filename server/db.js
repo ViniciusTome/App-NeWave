@@ -166,6 +166,8 @@ export function openDatabase(path) {
   if (!profileColumns.includes('best_stroke')) {
     db.exec('ALTER TABLE athlete_profiles ADD COLUMN best_stroke TEXT')
   }
+  // Segundo estilo (usuário, 2026-12-04): quem nada medley escolhe; quem nada 2 dos 3 estilos, é o que não é o melhor
+  if (!profileColumns.includes('second_stroke')) db.exec('ALTER TABLE athlete_profiles ADD COLUMN second_stroke TEXT')
 
   // Dados pessoais (Perfil): data de nascimento (o telefone chegou a existir e saiu; a coluna fica sem uso)
   const userColumns = db.prepare('PRAGMA table_info(users)').all().map((col) => col.name)

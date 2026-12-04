@@ -368,7 +368,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                         </label>
                         {b.porTempo
                             ? <label className={styles.campo}>Tempo (min)<input type='number' min='0.5' step='0.5' value={b.minutos} onChange={(e) => mudaBloco(i, 'minutos', e.target.value)} /></label>
-                            : <label className={styles.campo}>Metragem (m)<input type='number' min={livre ? 5 : 25} step={livre ? 5 : 25} value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
+                            : <label className={styles.campo}>Metragem (m)<input type='number' min={livre ? 5 : 25} step={livre ? 2.5 : 25} value={b.distancia} onChange={(e) => mudaBloco(i, 'distancia', e.target.value)} /></label>}
                         {!b.alterna && <label className={styles.campo}>Modo
                             <select value={b.modo} onChange={(e) => mudaBloco(i, 'modo', e.target.value)}>
                                 {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
