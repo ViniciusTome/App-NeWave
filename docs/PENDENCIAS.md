@@ -247,3 +247,65 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 34. **Séries com nados específicos só para quem nada medley / 4 estilos** (usuário, 2026-12-05) — Etapa 2 (gerador).
     Séries que trazem borboleta, costas ou peito escritos (ex.: 4 x 75 com 50 borboleta + 25 costas, 50 costas +
     25 peito...) só vão para quem nada medley ou os 4 estilos. Quem não nada não recebe.
+35. **Dia de volume na Acumulação** (usuário, 2026-12-05): decidido; implementar no gerador quando o usuário pedir
+    (amplia a "principal única e longa" que já existe).
+    - Só na Acumulação. Do intermediário para cima (iniciante não). Para prova de 200 / 400+ e para
+      condicionamento sem prova.
+    - Frequência (a mesma da principal longa): 1x por semana → um a cada 3 semanas; 2 ou 3x → a cada 2
+      semanas; 4x ou mais → toda semana.
+    - Pelo tempo do treino:
+      - **mais de 1h30 (1h30 exato entra aqui):** igual à principal única e longa de hoje, sem mudar nada;
+      - **mais de 1h até menos de 1h30:** aquecimento 10%, perna 15%, principal 75% e 100 m de soltura;
+      - **até 1h (1h exato entra aqui):** aquecimento 10%, principal 90% e 100 m de soltura.
+        Vale também para quem tem uma principal só no treino.
+    - Treino de 30 min: sem a soltura (para não tirar metragem da principal).
+    - Velocidade curta (no máximo 4 x 25 forte) só quando sobrar tempo, nos grupos de até 1h e de 1h a 1h30.
+    - Sem técnica e sem solto. Principal aeróbica (A1/A2), podendo ter um pouco de A3 no fim (o usuário
+      ainda vai criar uma regra própria para a 1ª Acumulação).
+36. **Card mais limpo, no estilo do caderno do treinador** (usuário, 2026-12-05) — Etapa 2, junto com a biblioteca nova. **Decidido (usuário, 2026-12-05): este é o formato oficial de exibição da série principal, no card e na tela cheia.**
+    - O que é igual em todas as séries vai uma vez só, na linha de cima (vezes x repetições x metragem, nado,
+      intervalo entre as séries). O que muda vai embaixo, uma série (ou um bloco) por linha, uma abaixo da outra.
+    - Em cada linha: **modo antes do material**, depois a saída à direita (a/c sempre escrito). Saída igual em
+      todas: uma vez só, na linha de cima.
+    - Pirâmide (blocos diferentes): uma linha por bloco. Nado diferente por série: "Nado:" com uma série por linha.
+    - **Vezes à esquerda da barra** (usuário, 2026-12-05): a quantidade de vezes que a série se repete (até "1x")
+      fica antes da barra vertical, com o intervalo entre as séries embaixo dele; a barra e os blocos vão para o lado.
+      Ex.:        ┃ 1 x 400 · c/PÉ + PALM   a/c 5'40"
+              1x  ┃ 2 x 200 · c/PÉ          a/c 2'55"
+                  ┃ 4 x 100 · c/PÉ + PALM   a/c 1'25"
+                  ┃ 8 x 50 · c/PÉ           a/c 45"
+      Quando todas as séries têm o mesmo bloco, vezes e bloco juntos à esquerda (ex.: "3 x 8 x 50 CR" com
+      "c/2'" embaixo) e, na barra, uma série por linha (1ª série: A1 (45") · NAD  a/c 1').
+    - **Para quem vê pela 1ª vez** (usuário, 2026-12-05): na 1ª preparação, uma frase por extenso embaixo da série
+      (ex.: "3 séries de 8 repetições de 50 m crawl, com 2' de descanso entre as séries."); depois some. E o ícone
+      do glossário no "3 x 8 x 50" e no "a/c" (sempre).
+    - Uma saída só (a do atleta), siglas com o glossário (por extenso na 1ª preparação).
+    - Ex.: 3 x 8 x 50 CR · c/2' de intervalo entre as séries
+           1ª série: A1 (45") · NAD          a/c 1'
+           2ª série: A2 (42") · c/PÉ         a/c 55"
+           3ª série: A3 (39") · c/PÉ + PALM  a/c 55"
+    - **Tempo de nado junto do modo** (usuário, 2026-12-05): quem já tem tempos, mas não sabe o A1/A2/A3 dele, vê
+      no card o tempo que deve nadar cada repetição, sem palavras (sem leve/moderado/forte): só o tempo, em
+      segundos ou em minutos e segundos acima de 1 minuto. Sempre, para todos, tempo exato. Formato: modo, o tempo
+      entre parênteses, ponto (·) e o material. Ex.: 1ª série: A1 (45") · NAD  a/c 1'; 2ª série: A2 (42") · c/PÉ
+      a/c 55"; num 100: A2 (1'25") · ... Vale também para o AC (melhor tempo + os segundos).
+      POS, NEG, sai/che e Virada: sem tempo. Repetições diferentes dentro da série: "Cada série:" e uma
+      repetição por linha (ex.: 4 x 4 x 50 CR: 1º 50 POS / 2º NEG / 3º sai/che / 4º Virada).
+    - **Material variando por série em colunas** (usuário, 2026-12-05): blocos iguais e só o material mudando de
+      uma série para outra → colunas 1ª, 2ª, 3ª... lado a lado, a/c embaixo do bloco (testado no card com 4
+      séries: cabe no celular; com mais de 4, voltar a "1ª série:", "2ª série:" uma embaixo da outra).
+    - **Tela cheia** (usuário, 2026-12-05): a série principal aparece só no formato novo, igual ao card (sai a
+      tabela Metragem/Modo/Estilo/Material/Saída dela); as outras partes seguem com a tabela atual. O "Relógio de
+      saída" continua.
+37. **Tempo em faixa** (usuário, 2026-12-05) — Etapa 2 (regra fechada no fim deste item).
+    - Como ele faz hoje: parte da saída e do descanso que quer garantir. Ex.: 6 x 150 CR a/c 3', descanso mínimo
+      de 30" → nadar entre 2'20" e 2'30" (no card: A2 (2'20" a 2'30") · NAD  a/c 3').
+    - Quando sabe que o atleta não vai conseguir: aumenta o descanso (saída maior) ou muda a faixa. Não é fixo.
+    - No criador: marcação "Tempo em faixa" no bloco (só nas séries que ele escolher). Falta decidir o cálculo.
+    - **Regra proposta pelo usuário (2026-12-05):** tempo de cima da faixa = saída − descanso mínimo; tempo de baixo
+      = o de cima − 10" (sempre 10", para testar se o atleta já melhorou). Ex.: a/c 3', descanso mínimo 30" →
+      2'30" a 2'20".
+    - Decidido: o **descanso mínimo é escolhido na série** (no criador). A **saída vem do cálculo do app** (pelo
+      modo e pelo tempo do atleta) e a faixa sai dela. Ex.: 6 x 200, descanso 40", atleta a/c 4' → 3'20" a 3'10".
+    - Os 10" são fixos: a faixa só é usada em repetições longas (150, 200, talvez 250 m). No criador, a marcação
+      "Tempo em faixa" só aparece em blocos de 150 m ou mais. Regra fechada; implementar na Etapa 2.
