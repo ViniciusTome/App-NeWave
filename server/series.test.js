@@ -270,3 +270,17 @@ test('biblioteca nova: trechos, grupos, saída do meio, como e nado alternando p
   assert.match(texto({ ...base, tipo: 'aerobica', provas: [], vezes: 2, nadosPorSerie: [[['crawl', 'melhor_estilo']], [['medley', 'melhor_estilo']]], blocos: [{ repeticoes: 4, distancia: 75, modo: 'A1', nado: 'crawl' }] }),
     /1ª série: 75 alternando crawl \/ melhor estilo\n2ª série: 75 alternando medley \/ melhor estilo/)
 })
+
+// Complemento e paraquedas em 3 tamanhos (usuário, 2026-12-05)
+test('biblioteca nova: parte Complemento e paraquedas P/M/G com o aviso de usar um abaixo', async () => {
+  const { validarSerie, textoDaSerie, OPCOES } = await import('./bibliotecaNova.js')
+  assert.ok(OPCOES.partes.some(([v]) => v === 'complemento'))
+  const r = validarSerie({ objetivos: ['treino'], partes: ['complemento'], tipo: 'velocidade', vezes: 1,
+    blocos: [{ repeticoes: 4, distancia: 15, modo: 'forte', nado: 'crawl', como: 'perna' }],
+    variacoes: [{ equipamentos: [['pe_de_pato', 'paraquedas_g']] }, { equipamentos: [['paraquedas_m']] }, { equipamentos: [['paraquedas_p']] }] })
+  assert.equal(r.erros, undefined)
+  assert.deepEqual(r.serie.partes, ['complemento'])
+  assert.equal(textoDaSerie(r.serie, 0), '4 x 15 m · Forte · perna · crawl · c/PqG + PÉ\nSe não conseguir sair do lugar com o PqG, use o PqM até ganhar força.')
+  assert.match(textoDaSerie(r.serie, 1), /c\/PqM\nSe não conseguir sair do lugar com o PqM, use o PqP/)
+  assert.equal(textoDaSerie(r.serie, 2), '4 x 15 m · Forte · perna · crawl · c/PqP')
+})

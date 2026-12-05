@@ -221,12 +221,12 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     Campo novo no bloco, "Como": nadando (padrão), perna, braço, ondulação submersa. Permite na mesma série
     ex.: 2 x 12,5 perna crawl máximo + 4 x 12,5 nadando crawl máximo; 4 x 15 e 4 x 25 ondulação submersa.
 
-30. **Parte nova entre a técnica e a principal** (usuário, 2026-12-05; proposta, aguardando ok e nome).
+30. ✅ **Feito em 2026-12-05 (cadastro; o gerador usa na Etapa 2: falta decidir frequência, só 50/100?, principal 1 e 2).** **Parte nova entre a técnica e a principal** (usuário, 2026-12-05; proposta, aguardando ok e nome).
     Para séries curtas de estímulo (ondulação submersa 4 x 15 / 4 x 25, pernada máxima 4 x 15 c/ pé de pato e
     paraquedas). Ordem do treino de velocista: aquecimento → técnica (na maioria dos dias) → esta parte (de vez
     em quando) → principal (às vezes principal 1 e 2). Nome sugerido: "Complemento" (ou "Reforço"/"Específico").
     A decidir: com que frequência entra, se só para provas de 50/100, e como fica a principal 1 e 2.
 
-31. **Paraquedas em 3 tamanhos e aviso** (usuário, 2026-12-05; proposta, aguardando ok). Pequeno (PqP), médio
+31. ✅ **Feito em 2026-12-05 (na anamnese o atleta continua marcando só "Paraquedas"; confirmar).** **Paraquedas em 3 tamanhos e aviso** (usuário, 2026-12-05; proposta, aguardando ok). Pequeno (PqP), médio
     (PqM), grande (PqG). No treino, um aviso como o do solto: "Se não sair do lugar com o PqG, use o PqM até
     ganhar força" (um nível abaixo; PqM → PqP). A decidir: na anamnese, o atleta marca quais tamanhos tem?

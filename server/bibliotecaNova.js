@@ -19,6 +19,9 @@ export const OPCOES = {
   partes: [
     ['aquecimento', 'Aquecimento'], ['velocidade', 'Velocidade'], ['solto', 'Solto'],
     ['principal', 'Série principal'], ['perna', 'Perna'], ['soltura', 'Soltura'],
+    // Complemento (usuário, 2026-12-05): séries curtas de estímulo entre a técnica e a principal (ondulação
+    // submersa 4 x 15, pernada máxima c/ pé de pato e paraquedas); entra de vez em quando (Etapa 2)
+    ['complemento', 'Complemento (entre a técnica e a principal)'],
   ],
   tipos: [
     ['aerobica', 'Aeróbica'], ['resistencia', 'Resistência'], ['velocidade', 'Velocidade'],
@@ -38,7 +41,9 @@ export const OPCOES = {
   comos: [['nadando', 'Nadando'], ['perna', 'Perna'], ['braco', 'Braço'], ['ondulacao', 'Ondulação submersa']],
   equipamentos: [
     ['pe_de_pato', 'Pé de pato'], ['palmar', 'Palmar'], ['pull_buoy', 'Pull buoy (boia)'], ['prancha', 'Prancha'],
-    ['paraquedas', 'Paraquedas'], ['elastico', 'Elástico'], ['snorkel', 'Snorkel'],
+    // Paraquedas em 3 tamanhos (usuário, 2026-12-05): pequeno, médio e grande
+    ['paraquedas_p', 'Paraquedas pequeno (PqP)'], ['paraquedas_m', 'Paraquedas médio (PqM)'], ['paraquedas_g', 'Paraquedas grande (PqG)'],
+    ['elastico', 'Elástico'], ['snorkel', 'Snorkel'],
   ],
 }
 const valores = (lista) => new Set(lista.map(([v]) => v))
@@ -250,7 +255,7 @@ export function assinatura(serie) {
 const NOME = (lista) => Object.fromEntries(lista)
 const MODO = NOME(OPCOES.modos)
 const NADO = NOME(OPCOES.nados)
-const EQUIP = { pe_de_pato: 'PÉ', palmar: 'PALM', pull_buoy: 'BOIA', prancha: 'PRANCHA', paraquedas: 'PARAQ', elastico: 'ELÁST', snorkel: 'SNORKEL' }
+const EQUIP = { pe_de_pato: 'PÉ', palmar: 'PALM', pull_buoy: 'BOIA', prancha: 'PRANCHA', paraquedas: 'PARAQ', paraquedas_p: 'PqP', paraquedas_m: 'PqM', paraquedas_g: 'PqG', elastico: 'ELÁST', snorkel: 'SNORKEL' }
 const tempo = (s) => (s >= 60 ? `${Math.floor(s / 60)}'${s % 60 ? `${String(s % 60).padStart(2, '0')}"` : ''}` : `${s}"`)
 
 const emMetros = (d) => String(d).replace('.', ',')
@@ -312,7 +317,19 @@ export function textoDaSerie(serie, variacao = 0) {
     return depois ? [linha, `  c/${tempo(depois)} de intervalo`] : [linha]
   })
   const cabeca = [serie.vezes > 1 ? `(${serie.vezes}x)` : null, serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)} de intervalo` : serie.intervaloSeriesACada ? 'c/ intervalo do a/c' : null].filter(Boolean).join(' ')
-  return [cabeca, ...linhas, ...porSerie].filter(Boolean).join('\n')
+  return [cabeca, ...linhas, ...porSerie, avisoDoParaquedas(serie, variacao)].filter(Boolean).join('\n')
+}
+
+// Aviso do paraquedas (usuário, 2026-12-05), no treino, como o do solto: se não sair do lugar, pode usar
+// um tamanho abaixo (G → M, M → P) até ganhar força
+const MENOR = { paraquedas_g: ['PqG', 'PqM'], paraquedas_m: ['PqM', 'PqP'] }
+export function avisoDoParaquedas(serie, variacao = 0) {
+  const v = serie.variacoes?.[variacao] ?? {}
+  const usados = new Set([v.equipamentos, ...(v.porSerie ?? []), ...Object.values(v.porRepeticao ?? {})].flat(3).filter(Boolean))
+  const qual = ['paraquedas_g', 'paraquedas_m'].find((x) => usados.has(x))
+  if (!qual) return ''
+  const [de, para] = MENOR[qual]
+  return `Se não conseguir sair do lugar com o ${de}, use o ${para} até ganhar força.`
 }
 
 // Blocos por tempo não entram nos metros; entram nos minutos
