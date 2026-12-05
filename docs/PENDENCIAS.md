@@ -276,6 +276,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
                   ┃ 8 x 50 · c/PÉ           a/c 45"
       Quando todas as séries têm o mesmo bloco, vezes e bloco juntos à esquerda (ex.: "3 x 8 x 50 CR" com
       "c/2'" embaixo) e, na barra, uma série por linha (1ª série: A1 (45") · NAD  a/c 1').
+    - **Para quem vê pela 1ª vez** (usuário, 2026-12-05): na 1ª preparação, uma frase por extenso embaixo da série
+      (ex.: "3 séries de 8 repetições de 50 m crawl, com 2' de descanso entre as séries."); depois some. E o ícone
+      do glossário no "3 x 8 x 50" e no "a/c" (sempre).
     - Uma saída só (a do atleta), siglas com o glossário (por extenso na 1ª preparação).
     - Ex.: 3 x 8 x 50 CR · c/2' de intervalo entre as séries
            1ª série: A1 (45") · NAD          a/c 1'
