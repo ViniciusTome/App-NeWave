@@ -31,8 +31,8 @@ export const OPCOES = {
     ['', '(sem modo)'], ['A1', 'A1'], ['A2', 'A2'], ['A3', 'A3'],
     ['5 AC', '5 AC'], ['10 AC', '10 AC'], ['15 AC', '15 AC'], ['20 AC', '20 AC'], ['30 AC', '30 AC'],
     ['NEG', 'NEG'], ['POS', 'POS'], ['sai/che', 'Saída e chegada'], ['virada', 'Virada'],
-    // Saída acima (usuário, 2026-12-05): cada repetição começa com a saída do bloco, para treinar saídas nas séries
-    ['saida_acima', 'Saída acima'], ['RP', 'Ritmo de prova'], ['forte', 'Forte'], ['solto', 'Solto'],
+    // Saída de cima (usuário, 2026-12-05): cada repetição começa com a saída do bloco, para treinar saídas nas séries
+    ['saida_acima', 'Saída de cima'], ['RP', 'Ritmo de prova'], ['forte', 'Forte'], ['solto', 'Solto'],
   ],
   nados: [
     ['crawl', 'Crawl'], ['costas', 'Costas'], ['peito', 'Peito'], ['borboleta', 'Borboleta'], ['medley', 'Medley'],
