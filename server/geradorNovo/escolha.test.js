@@ -1,0 +1,123 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { candidatas, chaveDeGemea, contextoDaEscolha, escolherSerie, escolherVariacao, espera, nadaOsNados, pesoBase, PESOS, temAC } from './escolha.js'
+
+const biblioteca = JSON.parse(readFileSync(new URL('../series/biblioteca-nova.json', import.meta.url)))
+const ctx = (extra = {}) => ({
+  objetivo: 'treino', subnivel: 'intermediario2', fase: 'transicao', primeiraTransicaoFeita: true, compete: true,
+  provas: ['200'], strokes: ['crawl', 'costas'], secondStroke: null, worstStroke: null, estiloDaProva: null,
+  equipment: ['pe_de_pato', 'palmar', 'pull_buoy', 'prancha', 'snorkel', 'paraquedas'], data: '2026-12-09', ...extra,
+})
+const bloco = (extra = {}) => ({ repeticoes: 6, distancia: 150, tempo: null, modo: 'A2', nado: 'crawl', como: 'nadando', ...extra })
+const serie = (id, extra = {}) => ({
+  id, ativa: true, objetivos: ['treino'], partes: ['principal'], fases: [], provas: [], niveis: [], outrosPublicos: [], tipo: 'aerobica',
+  vezes: 1, blocos: [bloco()], variacoes: [{ equipamentos: [[]] }], ...extra,
+})
+
+test('escolha: nível marcado de outro subnível nunca entra; do subnível tem o dobro de peso', () => {
+  assert.equal(pesoBase(serie(1, { niveis: ['iniciante1'] }), 'principal', ctx()), 0)
+  assert.equal(pesoBase(serie(1, { niveis: ['intermediario2'] }), 'principal', ctx()), PESOS.semFase * PESOS.doNivel)
+  assert.equal(pesoBase(serie(1), 'principal', ctx()), PESOS.semFase)
+  // outro público serve
+  assert.ok(pesoBase(serie(1, { niveis: ['iniciante1'], outrosPublicos: [{ fases: [], niveis: ['intermediario2'], provas: [] }] }), 'principal', ctx()) > 0)
+})
+
+test('escolha: fases (Realização: as dela e as sem fase; só Acumulação na Transição: aeróbica e resistência com peso menor)', () => {
+  assert.equal(pesoBase(serie(1, { fases: ['transicao'] }), 'principal', ctx()), PESOS.marcadaParaFase)
+  assert.equal(pesoBase(serie(1), 'principal', ctx({ fase: 'realizacao' })), PESOS.semFase)
+  assert.equal(pesoBase(serie(1, { fases: ['transicao'] }), 'principal', ctx({ fase: 'realizacao' })), 0)
+  assert.equal(pesoBase(serie(1, { fases: ['realizacao'] }), 'principal', ctx({ fase: 'realizacao' })), PESOS.marcadaParaFase)
+  assert.equal(pesoBase(serie(1, { fases: ['acumulacao'] }), 'principal', ctx()), PESOS.soAcumulacaoAerobica)
+  assert.equal(pesoBase(serie(1, { fases: ['acumulacao'] }), 'principal', ctx({ diaLeve: true })), PESOS.soAcumulacaoAerobicaDiaLeve)
+  assert.equal(pesoBase(serie(1, { fases: ['acumulacao'], tipo: 'resistencia' }), 'principal', ctx()), PESOS.soAcumulacaoResistencia * PESOS.resistenciaNaTransicao)
+  assert.equal(pesoBase(serie(1, { fases: ['acumulacao'], tipo: 'velocidade' }), 'principal', ctx()), 0)
+  assert.equal(pesoBase(serie(1, { fases: ['transicao'] }), 'principal', ctx({ fase: 'acumulacao' })), 0)
+})
+
+test('escolha: prova da série e resistência com prioridade na Transição para quem compete', () => {
+  assert.equal(pesoBase(serie(1, { provas: ['50', '100'] }), 'principal', ctx()), 0)
+  assert.ok(pesoBase(serie(1, { provas: ['50', '100'] }), 'principal', ctx({ compete: false, provas: [] })) > 0)
+  const r = serie(1, { tipo: 'resistencia', fases: ['transicao'] })
+  assert.equal(pesoBase(r, 'principal', ctx()), PESOS.marcadaParaFase * PESOS.resistenciaNaTransicao)
+  assert.equal(pesoBase(r, 'principal', ctx({ compete: false, provas: [] })), PESOS.marcadaParaFase)
+})
+
+test('escolha: AC só depois da 1ª Transição; Iniciante 1/2 e Intermediário 1 só se competem em 50 ou 100', () => {
+  const ac = serie(1, { blocos: [bloco({ modo: '10 AC' })] })
+  assert.ok(temAC(ac))
+  assert.equal(pesoBase(ac, 'principal', ctx({ fase: 'acumulacao', primeiraTransicaoFeita: false })), 0)
+  assert.ok(pesoBase(ac, 'principal', ctx()) > 0)
+  assert.equal(pesoBase(ac, 'principal', ctx({ subnivel: 'iniciante2' })), 0)
+  assert.ok(pesoBase(ac, 'principal', ctx({ subnivel: 'iniciante2', provas: ['50'] })) > 0)
+  // AC dentro de alternância ou trecho também conta
+  assert.ok(temAC(serie(1, { blocos: [bloco({ alterna: [{ modo: '5 AC', nado: 'crawl' }, { modo: 'NEG', nado: 'crawl' }] })] })))
+  // 1ª Acumulação: aeróbica com mais peso
+  assert.equal(pesoBase(serie(1), 'principal', ctx({ fase: 'acumulacao', primeiraTransicaoFeita: false })), PESOS.semFase * PESOS.aerobicaNaPrimeiraAcumulacao)
+})
+
+test('escolha: estilos escritos só para quem nada (vários estilos ou medley: só quem nada os 4)', () => {
+  const varios = serie(1, { blocos: [bloco({ trechos: [{ metros: 50, modo: '', nado: 'borboleta' }, { metros: 25, modo: '', nado: 'costas' }] })] })
+  assert.equal(nadaOsNados(varios, ctx()), false)
+  assert.equal(nadaOsNados(varios, ctx({ strokes: ['crawl', 'costas', 'peito', 'borboleta'] })), true)
+  assert.equal(nadaOsNados(serie(1, { blocos: [bloco({ nado: 'costas' })] }), ctx()), true)
+  assert.equal(nadaOsNados(serie(1, { blocos: [bloco({ nado: 'peito' })] }), ctx()), false)
+  assert.equal(nadaOsNados(serie(1, { blocos: [bloco({ nado: 'segundo_estilo' })] }), ctx()), false)
+  assert.equal(nadaOsNados(serie(1, { blocos: [bloco({ nado: 'melhor_estilo' })] }), ctx({ strokes: ['crawl'] })), false)
+})
+
+test('escolha: material — só variações que o atleta pode fazer (paraquedas: o kit tem os 3 tamanhos)', () => {
+  const s = serie(1, { variacoes: [{ equipamentos: [['paraquedas_g']] }, { equipamentos: [['elastico']] }] })
+  assert.ok(pesoBase(s, 'principal', ctx()) > 0)
+  assert.equal(escolherVariacao(s, ctx()), 0)
+  assert.equal(pesoBase(s, 'principal', ctx({ equipment: [] })), 0)
+  // sem material ganha peso na Realização
+  const duas = serie(2, { variacoes: [{ equipamentos: [['pe_de_pato']] }, { equipamentos: [[]] }] })
+  let semMaterial = 0
+  let r = 0
+  const random = () => ((r = (r * 9301 + 49297) % 233280) / 233280)
+  for (let i = 0; i < 2000; i++) if (escolherVariacao(duas, ctx({ fase: 'realizacao' }), [], random) === 1) semMaterial++
+  assert.ok(semMaterial > 1300, String(semMaterial)) // ~75% (3 contra 1)
+  // série + variação usada na periodização: a outra variação primeiro
+  assert.equal(escolherVariacao(duas, ctx(), [{ variacao: 1 }]), 0)
+})
+
+test('escolha: espera de 4 semanas, gêmea em outro nado com peso 1 por 2 semanas, nunca na mesma semana', () => {
+  const crawl = serie(1)
+  const costas = serie(2, { blocos: [bloco({ nado: 'costas' })] })
+  assert.equal(chaveDeGemea(crawl), chaveDeGemea(costas))
+  const porId = new Map([[1, crawl], [2, costas]])
+  const c = ctx({ data: '2026-12-09' }) // quarta
+  assert.equal(espera(crawl, 'principal', c, [{ id: 1, data: '2026-12-07' }], porId).fora, true) // mesma semana
+  assert.equal(espera(crawl, 'principal', c, [{ id: 1, data: '2026-11-25' }], porId).fora, true) // 14 dias
+  assert.deepEqual(espera(crawl, 'principal', c, [{ id: 1, data: '2026-11-04' }], porId), { fora: false, peso: PESOS.depoisDaEspera }) // 35 dias
+  assert.equal(espera(costas, 'principal', c, [{ id: 1, data: '2026-12-07' }], porId).fora, true) // gêmea, mesma semana
+  assert.deepEqual(espera(costas, 'principal', c, [{ id: 1, data: '2026-12-02' }], porId), { fora: false, peso: PESOS.gemea }) // semana seguinte
+  assert.deepEqual(espera(costas, 'principal', c, [{ id: 1, data: '2026-11-18' }], porId), { fora: false, peso: null }) // 21 dias: normal
+  // aquecimento: sem espera
+  assert.deepEqual(espera(crawl, 'aquecimento', c, [{ id: 1, data: '2026-12-08' }], porId), { fora: false, peso: null })
+  // todas na espera: a que esperou mais
+  const outra = serie(3, { blocos: [bloco({ repeticoes: 8 })] })
+  const r = escolherSerie([crawl, outra], 'principal', c, [{ id: 1, data: '2026-11-30' }, { id: 3, data: '2026-12-07' }])
+  assert.equal(r.serie.id, 1)
+})
+
+test('escolha com a biblioteca real: cada subnível e fase tem séries principais', () => {
+  const niveis = ['iniciante1', 'iniciante2', 'intermediario1', 'intermediario2', 'intermediario3', 'avancado1', 'avancado2', 'elite']
+  for (const subnivel of niveis) {
+    for (const [fase, primeiraTransicaoFeita] of [['acumulacao', false], ['transicao', true], ['realizacao', true]]) {
+      const c = contextoDaEscolha({ subnivel, strokes: ['crawl', 'costas'], equipment: ['pe_de_pato', 'palmar', 'pull_buoy'], provas: [{ distancia: 200, estilo: 'livre' }] }, { fase, primeiraTransicaoFeita, data: '2026-12-09' })
+      const lista = candidatas(biblioteca, 'principal', c)
+      assert.ok(lista.length > 0, `${subnivel} ${fase}`)
+      assert.ok(lista.every((x) => !x.serie.niveis.length || x.serie.niveis.includes(subnivel) || x.serie.outrosPublicos.some((p) => p.niveis.includes(subnivel))))
+    }
+  }
+})
+
+test('gerador atual: Iniciante 1/2 e Intermediário 1 sem AC, a não ser que compitam em 50 ou 100', async () => {
+  const { semACPeloNivel } = await import('../generator.js')
+  assert.equal(semACPeloNivel({ subnivel: 'iniciante2', provas: [{ distancia: 200 }] }), true)
+  assert.equal(semACPeloNivel({ subnivel: 'intermediario1', provas: [] }), true)
+  assert.equal(semACPeloNivel({ subnivel: 'iniciante1', provas: [{ distancia: 200 }, { distancia: 50 }] }), false)
+  assert.equal(semACPeloNivel({ subnivel: 'intermediario2', provas: [] }), false)
+})

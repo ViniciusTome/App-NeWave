@@ -373,3 +373,12 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - **Sem equipamento perto da prova (decidido):** preferência por variação sem material (nadando) pela fase:
       Acumulação pouca, Transição média, Realização alta.
     - **Card:** equipamento igual em todas as séries aparece uma vez só (formato da pendência 36).
+    - ✅ **Feito (v0.6.93, 2026-12-05):** escolha das séries em `server/geradorNovo/escolha.js` (desligado) e o AC do
+      gerador atual pelo nível. Detalhes em `_reversa_sdd/forward/biblioteca-nova.md` ("Etapa 2.2"). Buracos da
+      biblioteca achados na simulação: Realização de 200/400/sem prova para Iniciante 1 e 2 (1 série principal só) e
+      Intermediário 1 (2); perna para quem compete em 50/100 (1 série).
+
+40. **Perna para quem compete em 50/100** (usuário, 2026-12-05) — a explicar. Não entra como a perna de 200/400+
+    (parte separada): vai junto com os nados, para treinar potência. O usuário explica depois como fica; até lá, o
+    gerador novo não depende da parte de perna para esses atletas. (A Realização que falta na biblioteca o usuário
+    cadastra depois.)
