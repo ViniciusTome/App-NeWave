@@ -6,7 +6,7 @@ import styles from './admin.module.css'
 // calcula os tempos, só diminui o volume e só tira material por segurança (Etapa 2). Enquanto ele não
 // disser que terminou, os treinos continuam com a biblioteca atual.
 
-const BLOCO_VAZIO = { repeticoes: '', porTempo: false, minutos: '', distancia: '', modo: '', nado: 'crawl', como: 'nadando', doMeio: false, trechos: null, troca: null, descanso: '', intervaloDepois: '' }
+const BLOCO_VAZIO = { repeticoes: '', porTempo: false, minutos: '', distancia: '', modo: '', nado: 'crawl', como: 'nadando', doMeio: false, trechos: null, troca: null, descanso: '', comFaixa: false, faixa: '', intervaloDepois: '' }
 const numero = (v) => Number(String(v).replace(',', '.'))
 const trechosParaEnvio = (t) => (t ? t.map((x) => ({ ...x, metros: numero(x.metros), nado: x.nado || null, como: x.como || null })) : null)
 // Divide a repetição em 2 trechos (ex.: 75 = 50 + 25), para começar
@@ -33,6 +33,7 @@ const paraEnvio = (f) => ({
         trechos: b.porTempo || b.alterna ? null : trechosParaEnvio(b.trechos),
         alterna: b.alterna ? b.alterna.map((x) => ({ ...x, vezes: Number(x.vezes ?? 1) || 1, trechos: b.porTempo ? null : trechosParaEnvio(x.trechos) })) : null,
         tempo: b.porTempo ? Math.round(Number(String(b.minutos).replace(',', '.')) * 60) : null, descanso: b.descanso === '' ? null : Number(b.descanso),
+        faixa: b.comFaixa && !b.porTempo && Number(b.distancia) >= 150 ? Number(b.faixa) : null, comFaixa: undefined,
         intervaloDepois: b.intervaloDepois === '' || b.intervaloDepois === undefined ? null : Number(b.intervaloDepois),
     })),
 })
@@ -41,7 +42,7 @@ const doServidor = (s) => ({
     id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], outrosPublicos: s.outrosPublicos ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloSeriesACada: Boolean(s.intervaloSeriesACada), nadosPorSerie: s.nadosPorSerie ?? null,
     piramide: s.piramide, fixa: s.fixa, travada: Boolean(s.travada), parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
-        ...b, descanso: b.descanso ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
+        ...b, descanso: b.descanso ?? '', comFaixa: b.faixa != null, faixa: b.faixa ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
         intervaloDepois: b.intervaloDepois ?? (i < s.blocos.length - 1 ? s.intervaloBlocos ?? s.intervaloDegraus ?? '' : ''),
     })),
     variacoes: s.variacoes,
@@ -579,6 +580,12 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo, onSalvoContinua }) 
                             )}
                         </div>
                         <label className={styles.campo}>Descanso entre as repetições (seg, opcional)<input type='number' min='5' value={b.descanso} onChange={(e) => mudaBloco(i, 'descanso', e.target.value)} /></label>
+                        {!b.porTempo && Number(b.distancia) >= 150 && (
+                            <div className={`${styles.campo} ${styles.intervaloDepois}`}>
+                                <label className={styles.marca}><input type='checkbox' checked={Boolean(b.comFaixa)} onChange={(e) => mudaBloco(i, 'comFaixa', e.target.checked)} /> Tempo em faixa (de cima = saída do atleta − descanso mínimo; de baixo = 10" a menos)</label>
+                                {b.comFaixa && <label className={styles.campo}>Descanso mínimo (seg)<input type='number' min='5' value={b.faixa} onChange={(e) => mudaBloco(i, 'faixa', e.target.value)} /></label>}
+                            </div>
+                        )}
                         {f.blocos.length > 1 && <button type='button' className={styles.excluir} onClick={() => tiraBloco(i)} aria-label={`Tirar o bloco ${i + 1}`}>Tirar</button>}
                         {i < f.blocos.length - 1 && (
                             <label className={`${styles.campo} ${styles.intervaloDepois}`}>Intervalo até o bloco {i + 2} (seg, opcional; vazio = sem intervalo)

@@ -112,6 +112,8 @@ export function validarSerie(entrada) {
   const intervaloComum = segundosOuNulo(e.intervaloBlocos ?? e.intervaloDegraus)
   const blocos = Array.isArray(e.blocos) ? e.blocos.map((b, i, todos) => ({
     repeticoes: Number(b?.repeticoes), tempo: segundosOuNulo(b?.tempo), distancia: segundosOuNulo(b?.tempo) !== null ? null : Number(b?.distancia), modo: b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
+    // Tempo em faixa (pendência 37): o descanso mínimo garantido; a faixa sai da saída do atleta (Etapa 2)
+    faixa: segundosOuNulo(b?.faixa),
     troca: trocaDe(b?.troca), como: comoDe(b?.como), doMeio: Boolean(b?.doMeio), trechos: trechosDe(b?.trechos),
     // (cada item da sequência: 'vezes' = quantas repetições seguidas iguais, ex.: 1ª–4ª A1, 5ª–8ª A2)
     alterna: Array.isArray(b?.alterna) && b.alterna.length ? b.alterna.map(itemDaAlternancia) : null,
@@ -187,6 +189,10 @@ export function validarSerie(entrada) {
     }
     if (!NADOS.has(b.nado)) erros.push(`${n}: escolha o nado.`)
     if (b.descanso !== null && !inteiro(b.descanso, 5, 600)) erros.push(`${n}: descanso em segundos, de 5 a 600 (ou vazio).`)
+    if (b.faixa !== null) {
+      if (b.tempo !== null || !(b.distancia >= 150)) erros.push(`${n}: tempo em faixa só em repetições de 150 m ou mais.`)
+      else if (!inteiro(b.faixa, 5, 600)) erros.push(`${n}: descanso mínimo da faixa em segundos, de 5 a 600.`)
+    }
     if (b.intervaloDepois !== null && !inteiro(b.intervaloDepois, 5, 1800)) erros.push(`${n}: intervalo depois do bloco em segundos, de 5 a 1800 (ou vazio).`)
   })
   const piramide = Boolean(e.piramide)
@@ -347,6 +353,7 @@ export function textoDaSerie(serie, variacao = 0) {
         b.como === 'ondulacao' ? null : b.troca ? textoDaTroca(b.troca) : nps ? null : NADO[b.nado]?.toLowerCase()]),
       porRep[i] ? porRep[i].map((m, r) => `${r + 1}º ${comMaterial(m)}`).join(', ') : eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null,
       b.descanso ? `D${tempo(b.descanso)}` : null,
+      b.faixa ? `tempo em faixa (descanso mín. ${tempo(b.faixa)})` : null,
     ].filter(Boolean).join(' · ')
     const depois = i < serie.blocos.length - 1 ? (b.intervaloDepois !== undefined ? b.intervaloDepois : antigo) : null
     return depois ? [linha, `  c/${tempo(depois)} de intervalo`] : [linha]

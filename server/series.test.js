@@ -349,3 +349,15 @@ test('biblioteca nova: modos ritmo de prova e virada', async () => {
   assert.equal(r.erros, undefined, JSON.stringify(r.erros))
   assert.equal(textoDaSerie(r.serie), '4 x 50 m · Ritmo de prova · crawl\n4 x 25 m · Virada · crawl')
 })
+
+test('biblioteca nova: tempo em faixa (descanso mínimo) só de 150 m para cima', async () => {
+  const { validarSerie, textoDaSerie } = await import('./bibliotecaNova.js')
+  const base = { objetivos: ['treino'], partes: ['principal'], tipo: 'aerobica', provas: ['200'], vezes: 1 }
+  const r = validarSerie({ ...base, blocos: [{ repeticoes: 6, distancia: 200, modo: 'A2', nado: 'crawl', faixa: 40 }] })
+  assert.equal(r.erros, undefined, JSON.stringify(r.erros))
+  assert.equal(r.serie.blocos[0].faixa, 40)
+  assert.equal(textoDaSerie(r.serie), '6 x 200 m · A2 · crawl · tempo em faixa (descanso mín. 40")')
+  assert.match(validarSerie({ ...base, blocos: [{ repeticoes: 8, distancia: 100, modo: 'A2', nado: 'crawl', faixa: 30 }] }).erros.join(), /150 m ou mais/)
+  assert.match(validarSerie({ ...base, blocos: [{ repeticoes: 6, distancia: 200, modo: 'A2', nado: 'crawl', faixa: 0 }] }).erros.join(), /descanso mínimo/)
+  assert.equal(validarSerie({ ...base, blocos: [{ repeticoes: 6, distancia: 200, modo: 'A2', nado: 'crawl' }] }).serie.blocos[0].faixa, null)
+})

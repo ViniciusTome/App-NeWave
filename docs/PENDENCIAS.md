@@ -151,19 +151,36 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 22. **Biblioteca nova, Etapa 2: editar e achar séries** (usuário, 2026-12-01). Abrir uma série já cadastrada e
     alterar o que quiser, se for melhor numa aba própria. Ter jeitos de achar a série rápido (busca, filtros;
     o usuário ainda vai pensar quais). Hoje já existe o botão "Editar" na lista e o filtro por rótulo.
+    - ✅ **Decidido (usuário, 2026-12-05):** uma **aba nova ao lado de "Séries"** só para buscar (a aba Séries fica
+      como está, para criar, mais minimalista). Filtros: **volume da série** sem faixas fixas (digitar ou barrinha
+      de arrastar, mínimo e máximo), **fase**, **prova**, **modo**, **nado** e **equipamento**.
+      **Busca por texto** (sem busca por número): ex.: "6 x 150", "6 de 150", "6x150" acham a mesma série;
+      "pirâmide" acha as séries marcadas como pirâmide; vale o texto da série e a observação, sem acento e sem
+      maiúscula/minúscula.
 
-23. **Para discutir: série reduzida abaixo de uma série completa de outro nível** (usuário, 2026-12-04; mais para
+23. **Decidido (usuário, 2026-12-05), Etapa 2: série reduzida abaixo de uma série completa** (usuário, 2026-12-04; mais para
     os níveis mais à frente). Se o gerador diminuir uma série de avançado até ficar menor que uma série que já é
     completa para outro nível (ex.: 4 × 4 × 50 da iniciação), usar a série completa (de iniciação) no lugar da
     cortada, no condicionamento. Discutir antes de implementar (Etapa 2).
+    - **Decidido, do jeito conciliado com a pendência 39:** a série completa que entra no lugar da cortada é do
+      nível do atleta ou sem nível; nunca de outro nível. Há opção de sobra: 81 aeróbicas sem nível, de 400 a
+      2.800 m (contagem de 2026-12-05).
 
 24. **Biblioteca nova, Etapa 2: versões de nado e tempo de espera** (usuário, 2026-12-04; aprovado, fazer na
     Etapa 2). Detalhes em `_reversa_sdd/forward/biblioteca-nova.md` ("Versões de nado" e "Tempo de espera").
     Perguntar ao usuário antes de fazer:
-    - se cada versão pode ter o próprio equipamento, fase e nível, ou só muda o nado;
-    - se a espera conta em semanas ou em treinos;
-    - se o iniciante tem prazo menor;
-    - se a espera vale também para aquecimento e velocidade.
+    - ✅ **Versões sem juntar no cadastro** (usuário, 2026-12-05): o gerador acha sozinho as séries iguais menos o
+      nado (a comparação de "série parecida") e as trata como versões. A mesma série no mesmo nado: espera 4
+      semanas. **A gêmea em outro nado pode aparecer já na semana seguinte, com chance menor** (ex.: 6 x 150 crawl
+      numa semana, 6 x 150 estilo na outra pode). **Decidido:** peso 1 (contra 2/3 das outras) nas 2 semanas
+      depois do uso; nunca na mesma semana; depois, peso normal. Nos testes, se ficar discrepante, subir para 2.
+      Não precisa do botão "+ Versão".
+    - ✅ a espera conta em **semanas** (usuário, 2026-12-05);
+    - ✅ o iniciante **não** tem prazo menor: 4 semanas para todos (raro iniciante treinar 5x; intermediário e
+      avançado têm séries de sobra);
+    - ✅ **Aquecimento: sem espera**, pode repetir (fica mais fácil cadenciar os 10% do aquecimento).
+      **Velocidade: com espera e pesos**, como a principal; se ficar ruim nos testes, o usuário tira
+      (usuário, 2026-12-05). Pendência 24 toda decidida.
 
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
@@ -226,10 +243,20 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     paraquedas). Ordem do treino de velocista: aquecimento → técnica (na maioria dos dias) → esta parte (de vez
     em quando) → principal (às vezes principal 1 e 2). Nome sugerido: "Complemento" (ou "Reforço"/"Específico").
     A decidir: com que frequência entra, se só para provas de 50/100, e como fica a principal 1 e 2.
+    - ✅ **Decidido (usuário, 2026-12-05):** só para quem nada **50 e 100**. **Transição:** chance alta.
+      **Acumulação:** pouca, crescendo perto da troca para a Transição (no fim da Acumulação aparece mais que no
+      começo). **Realização:** fica de fora por enquanto (se entrar um dia, com intervalo maior, para não exaurir
+      o atleta; o usuário vai pensar).
+    - ✅ **Principal 1 e 2** (usuário, 2026-12-05): para quem compete só 50 e 100, a ordem é aquecimento → técnica →
+      complemento → principal → às vezes **principal 2**. Pode entrar na **Acumulação e na Transição**. O tempo da
+      principal se divide entre as duas por sorteio (sorteia qual é a maior). **Decidido:** entra em **35%** dos
+      treinos (o usuário ajusta depois se precisar), divisão **60/40**; no dia com principal 2, a velocidade da
+      sobra (pendência 32) não entra (três séries fortes seguidas seria demais). Pendência 30 toda decidida.
 
 31. ✅ **Feito em 2026-12-05 (na anamnese o atleta continua marcando só "Paraquedas"; confirmar).** **Paraquedas em 3 tamanhos e aviso** (usuário, 2026-12-05; proposta, aguardando ok). Pequeno (PqP), médio
     (PqM), grande (PqG). No treino, um aviso como o do solto: "Se não sair do lugar com o PqG, use o PqM até
-    ganhar força" (um nível abaixo; PqM → PqP). A decidir: na anamnese, o atleta marca quais tamanhos tem?
+    ganhar força" (um nível abaixo; PqM → PqP). ✅ Decidido (usuário, 2026-12-05): a anamnese continua só com
+    "Paraquedas"; quem tem paraquedas tem os 3 tamanhos (o kit vem com pequeno, médio e grande).
 
 32. **Provas de 50/100: principal primeiro, velocidade no que sobrar, um nível abaixo** (usuário, 2026-12-05;
     Etapa 2, complementa a 21). Para quem nada 50 e 100, escolher a série principal primeiro; a metragem que
@@ -247,7 +274,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 34. **Séries com nados específicos só para quem nada medley / 4 estilos** (usuário, 2026-12-05) — Etapa 2 (gerador).
     Séries que trazem borboleta, costas ou peito escritos (ex.: 4 x 75 com 50 borboleta + 25 costas, 50 costas +
     25 peito...) só vão para quem nada medley ou os 4 estilos. Quem não nada não recebe.
-35. **Dia de volume na Acumulação** (usuário, 2026-12-05): decidido; implementar no gerador quando o usuário pedir
+35. **Dia de volume na Acumulação** (usuário, 2026-12-05): decidido; **entra junto com a Etapa 2** (usuário, 2026-12-05)
     (amplia a "principal única e longa" que já existe).
     - Só na Acumulação. Do intermediário para cima (iniciante não). Para prova de 200 / 400+ e para
       condicionamento sem prova.
@@ -309,3 +336,37 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       modo e pelo tempo do atleta) e a faixa sai dela. Ex.: 6 x 200, descanso 40", atleta a/c 4' → 3'20" a 3'10".
     - Os 10" são fixos: a faixa só é usada em repetições longas (150, 200, talvez 250 m). No criador, a marcação
       "Tempo em faixa" só aparece em blocos de 150 m ou mais. Regra fechada; implementar na Etapa 2.
+    - **Feito no criador (v0.6.91, 2026-12-05):** marcação "Tempo em faixa" + "Descanso mínimo (seg)" no bloco
+      (só de 150 m para cima; campo `faixa` do bloco, em segundos). Falta a Etapa 2: o gerador calcular a faixa
+      pela saída do atleta e mostrar no card (ex.: A2 (3'10" a 3'20") · NAD  a/c 4').
+
+38. **Solto, soltura e saúde na biblioteca nova** (usuário, 2026-12-05) — feito nos dados; regras para a Etapa 2.
+    - Solto e soltura da biblioteca antiga entraram na nova (nº 318 a 322): 100, 200, 4 x 25 e 2 x 50 nas duas
+      partes e 400 só na soltura, todos "Pode ser feito com pull buoy.". A biblioteca nova não tem os campos
+      antigos; o gerador da Etapa 2 precisa manter as regras: **4 x 25 e 2 x 50 (nº 321, 322) só para quem nada até
+      100 m sem parar**; **400 (nº 320) só em treino de mais de 1h30, e menos vezes (peso 0,25)**.
+    - Séries principais de saúde da biblioteca de saúde (nº 323 a 381): todas menos o misto, **sem nível** (avulsas),
+      e as repetidas entre os níveis uma vez só (3 x 3' A2 e 3 x 3' progressivo). Intensivo → tipo Resistência; os
+      outros → Aeróbica. A nota de cada uma virou trechos (ex.: 25 A3 + 75 A1), alternando A1/A2 ou a observação.
+    - **Metragem que sobra** (usuário, 2026-12-05): no treino de saúde, se sobra metragem depois da série
+      principal, o gerador põe mais uma série, e assim por diante (como hoje no módulo de saúde).
+
+39. **Regras do gerador com a biblioteca nova** (usuário, 2026-12-05) — Etapa 2.
+    - **Prioridade do nível (decidido: por peso):** dentro do que o atleta pode receber (séries do subnível dele ou
+      sem nível), as marcadas para o subnível dele têm o dobro de chance; soma-se aos pesos de fase ("Fases no
+      sorteio" em `_reversa_sdd/forward/biblioteca-nova.md`).
+    - **Série marcada para um nível nunca vai para outro** (já era regra). A pendência 23 fica conciliada: a série
+      completa que entra no lugar da cortada é uma do nível do atleta ou sem nível, nunca de outro nível.
+    - **AC para Iniciante 1 e 2 e Intermediário 1 (decidido):** só se competem em prova de 50 ou 100 m; fora
+      isso, nenhuma série com AC para eles (nem as sem nível). Hoje o gerador antigo dá AC na Transição para
+      qualquer iniciante com tempos: corrigir na Etapa 2 (usuário, 2026-12-05).
+    - **AC só depois da 1ª Transição (decidido):** em cada periodização, nenhuma série com AC para ninguém até o
+      atleta fazer a 1ª fase de Transição. Na 1ª Acumulação, preferência (peso maior) por séries aeróbicas.
+    - **Resistência com prioridade na Transição** para quem compete (peso maior). Decidido: as resistências
+      marcadas só para a Acumulação também entram na Transição, com menos chance que as marcadas para a Transição
+      (responde a pendência 19 para o tipo resistência).
+    - **Variação de equipamento:** o gerador escolhe entre as variações cadastradas que o atleta pode fazer;
+      nunca inventa combinações (confirmado).
+    - **Sem equipamento perto da prova (decidido):** preferência por variação sem material (nadando) pela fase:
+      Acumulação pouca, Transição média, Realização alta.
+    - **Card:** equipamento igual em todas as séries aparece uma vez só (formato da pendência 36).
