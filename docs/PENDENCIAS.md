@@ -172,7 +172,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - ✅ a espera conta em **semanas** (usuário, 2026-12-05);
     - ✅ o iniciante **não** tem prazo menor: 4 semanas para todos (raro iniciante treinar 5x; intermediário e
       avançado têm séries de sobra);
-    - se a espera vale também para aquecimento e velocidade.
+    - ✅ **Aquecimento: sem espera**, pode repetir (fica mais fácil cadenciar os 10% do aquecimento).
+      **Velocidade: com espera e pesos**, como a principal; se ficar ruim nos testes, o usuário tira
+      (usuário, 2026-12-05). Pendência 24 toda decidida.
 
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
