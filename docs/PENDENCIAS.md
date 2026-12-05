@@ -152,12 +152,13 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     alterar o que quiser, se for melhor numa aba própria. Ter jeitos de achar a série rápido (busca, filtros;
     o usuário ainda vai pensar quais). Hoje já existe o botão "Editar" na lista e o filtro por rótulo.
 
-23. **Para discutir: série reduzida abaixo de uma série completa de outro nível** (usuário, 2026-12-04; mais para
+23. **Decidido (usuário, 2026-12-05), Etapa 2: série reduzida abaixo de uma série completa** (usuário, 2026-12-04; mais para
     os níveis mais à frente). Se o gerador diminuir uma série de avançado até ficar menor que uma série que já é
     completa para outro nível (ex.: 4 × 4 × 50 da iniciação), usar a série completa (de iniciação) no lugar da
     cortada, no condicionamento. Discutir antes de implementar (Etapa 2).
-    - Com a pendência 39 (2026-12-05): a série completa que entra no lugar só pode ser do nível do atleta ou sem
-      nível; nunca de outro nível.
+    - **Decidido, do jeito conciliado com a pendência 39:** a série completa que entra no lugar da cortada é do
+      nível do atleta ou sem nível; nunca de outro nível. Há opção de sobra: 81 aeróbicas sem nível, de 400 a
+      2.800 m (contagem de 2026-12-05).
 
 24. **Biblioteca nova, Etapa 2: versões de nado e tempo de espera** (usuário, 2026-12-04; aprovado, fazer na
     Etapa 2). Detalhes em `_reversa_sdd/forward/biblioteca-nova.md` ("Versões de nado" e "Tempo de espera").
