@@ -86,7 +86,7 @@ export const SeriesAdmin = () => {
     }
 
     if (editando) {
-        return <FormDaSerie opcoes={dados.opcoes} inicial={editando} onCancelar={() => setEditando(null)} onSalvo={() => { setEditando(null); carregar() }} />
+        return <FormDaSerie opcoes={dados.opcoes} inicial={editando} onCancelar={() => setEditando(null)} onSalvo={() => { setEditando(null); carregar() }} onSalvoContinua={carregar} />
     }
     return (
         <section className={styles.bloco}>
@@ -295,7 +295,7 @@ const Trechos = ({ trechos, modos, rotulo, onChange }) => (
     </div>
 )
 
-const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
+const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo, onSalvoContinua }) => {
     const [f, setF] = useState(inicial)
     const [conferencia, setConferencia] = useState(null)
     const [erro, setErro] = useState('')
@@ -389,12 +389,19 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     const tiraVariacao = (vi) => setF((x) => ({ ...x, variacoes: x.variacoes.filter((_, k) => k !== vi) }))
     const trocaParte = (p) => muda('partes', f.partes.includes(p) ? f.partes.filter((x) => x !== p) : [...f.partes, p])
 
-    const salvar = async () => {
+    // Salvar e fazer outra versão (usuário, 2026-12-05): salva e deixa o formulário preenchido, como uma série
+    // nova, para trocar só o nado (crawl, estilo, misto) sem abrir outra aba
+    const [salva, setSalva] = useState('')
+    const salvar = async (continuar = false) => {
         setSalvando(true)
         setErro('')
+        setSalva('')
         try {
-            await api(f.id ? `/admin/series/${f.id}` : '/admin/series', { method: f.id ? 'PUT' : 'POST', body: envio })
-            onSalvo()
+            const r = await api(f.id ? `/admin/series/${f.id}` : '/admin/series', { method: f.id ? 'PUT' : 'POST', body: envio })
+            if (!continuar) return onSalvo()
+            setF((x) => ({ ...x, id: undefined }))
+            setSalva(`Série nº ${r?.serie?.id ?? f.id} salva. Troque o nado (ou o que quiser) e salve a próxima versão.`)
+            onSalvoContinua?.()
         } catch (err) {
             setErro(err.message)
         } finally {
@@ -670,8 +677,10 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                 {conferencia?.erros?.length > 0 && <ul className={styles.pendencias}>{conferencia.erros.map((e) => <li key={e}>{e}</li>)}</ul>}
             </div>
             {erro && <p className={styles.erro} role='alert'>{erro}</p>}
+            {salva && <p role='status' className={styles.quem}>✓ {salva}</p>}
             <div className={styles.acoes}>
-                <button type='button' className={styles.botao} onClick={salvar} disabled={salvando || iguais.some((s) => s.nivel === 3) || conferencia?.erros?.length > 0}>{salvando ? 'Salvando…' : 'Salvar série'}</button>
+                <button type='button' className={styles.botao} onClick={() => salvar()} disabled={salvando || iguais.some((s) => s.nivel === 3) || conferencia?.erros?.length > 0}>{salvando ? 'Salvando…' : 'Salvar série'}</button>
+                <button type='button' onClick={() => salvar(true)} disabled={salvando || iguais.some((s) => s.nivel === 3) || conferencia?.erros?.length > 0}>Salvar e fazer outra versão</button>
                 <button type='button' onClick={onCancelar}>Cancelar</button>
             </div>
         </section>
