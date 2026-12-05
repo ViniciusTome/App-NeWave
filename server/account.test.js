@@ -143,6 +143,37 @@ test('tutorial: abre na 1ª vez; depois de visto (ou pulado), a conta lembra', a
   assert.equal((await api('/api/auth/me', { cookie })).body.user.tutorialSeen, true)
 })
 
+test('conta do administrador pronta: criada ao iniciar com ADMIN_PASSWORD, tutorial já visto; não recria', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'newave-adminpronto-'))
+  const abrir = async (adminPassword) => {
+    const app = createApp({ dbPath: join(d, 'test.db'), mailer: { send: async () => {} }, adminEmails: [' Chefe@Exemplo.com', 'outro@exemplo.com'], adminPassword, adminName: 'Treinador' })
+    const criou = await app.adminPronto
+    await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve))
+    const url = `http://127.0.0.1:${app.server.address().port}`
+    const entrar = (password) => fetch(url + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'chefe@exemplo.com', password }) })
+    return { app, url, criou, entrar }
+  }
+  const curta = await abrir('curta')
+  assert.equal(curta.criou, false)
+  await curta.app.close()
+  const a = await abrir('senha-do-admin-123')
+  assert.equal(a.criou, true)
+  const login = await a.entrar('senha-do-admin-123')
+  assert.equal(login.status, 200)
+  const cookie = login.headers.get('set-cookie').split(';')[0]
+  const eu = (await (await fetch(a.url + '/api/auth/me', { headers: { Cookie: cookie } })).json()).user
+  assert.equal(eu.isAdmin, true)
+  assert.equal(eu.tutorialSeen, true)
+  assert.equal(eu.name, 'Treinador')
+  await a.app.close()
+  // Já existe: não recria nem troca a senha
+  const b = await abrir('outra-senha-456')
+  assert.equal(b.criou, false)
+  assert.equal((await b.entrar('senha-do-admin-123')).status, 200)
+  await b.app.close()
+  rmSync(d, { recursive: true, force: true })
+})
+
 test('administrador (DEC-L45): só pelo email na configuração; vê contagens e suporte, sem dados de saúde; exclui a pedido', async () => {
   const d = mkdtempSync(join(tmpdir(), 'newave-admin-'))
   const comAdmin = createApp({ dbPath: join(d, 'test.db'), mailer: { send: async () => {} }, adminEmails: ['chefe@exemplo.com'] })

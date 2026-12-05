@@ -157,6 +157,14 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     completa para outro nível (ex.: 4 × 4 × 50 da iniciação), usar a série completa (de iniciação) no lugar da
     cortada, no condicionamento. Discutir antes de implementar (Etapa 2).
 
+24. **Biblioteca nova, Etapa 2: versões de nado e tempo de espera** (usuário, 2026-12-04; aprovado, fazer na
+    Etapa 2). Detalhes em `_reversa_sdd/forward/biblioteca-nova.md` ("Versões de nado" e "Tempo de espera").
+    Perguntar ao usuário antes de fazer:
+    - se cada versão pode ter o próprio equipamento, fase e nível, ou só muda o nado;
+    - se a espera conta em semanas ou em treinos;
+    - se o iniciante tem prazo menor;
+    - se a espera vale também para aquecimento e velocidade.
+
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
     fazer os treinos. Ideia para pensar.
 
@@ -190,3 +198,41 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 >
 > O papel é definido só na configuração do servidor: `ADMIN_EMAILS=email1@...,email2@...`. Quem tem esse
 > email vê "Administração" no Perfil. Edição de séries pela tela: depois (até lá, pelos arquivos).
+
+25. ✅ **Feito em 2026-12-05.** **Nado diferente em cada série + alternar a cada repetição** (usuário, 2026-12-04; fazer amanhã). Hoje o
+    "Nado diferente em cada série" dá um nado por série e bloco. Precisa permitir, em cada série, também
+    alternar o nado a cada repetição. Ex.: 4 x 4 x 75, na 1ª série crawl / estilo / crawl / estilo; em outra,
+    medley / estilo.
+
+26. ✅ **Feito em 2026-12-05.** **Modo dividido dentro da repetição** (usuário, 2026-12-04; discutir e fazer amanhã). Ex.: dentro da MESMA
+    série de 4 x 75, cada repetição dividida de um jeito: 1ª 50 nadando + 25 forte; 2ª 25 nadando + 25 forte + 25 nadando;
+    3ª 25 forte + 50 nadando; 4ª 75 forte. (Repetindo nas 4 séries do 4 x 4 x 75; também deve dar para mudar por série.) Vale para qualquer nado e também para saúde e emagrecimento; o usuário quer liberdade na metragem.
+    Ideia: cada repetição em trechos (metros + modo, e talvez nado), como a troca de nado, mas para o modo,
+    combinando com o "alternar a cada repetição".
+
+27. ✅ **Feito em 2026-12-05.** **Saída do meio da piscina** (usuário, 2026-12-04; fazer amanhã). Ex.: 8 x 25, 16 x 25, 10 x 50 do meio,
+    para treinar viradas. Ideia: marcação no bloco "saída do meio da piscina" (aparece no texto).
+
+28. ✅ **Feito em 2026-12-05.** **Alternar a cada repetição: todas e em grupos** (usuário, 2026-12-04; fazer amanhã). Poder definir cada
+    repetição (ex.: 8 repetições, cada uma diferente) e agrupar repetições (ex.: 16 x 100: 1ª–4ª de um jeito,
+    5ª–8ª de outro, 9ª–12ª, 13ª–16ª). Principalmente para iniciação e saúde/emagrecimento.
+
+29. ✅ **Feito em 2026-12-05.** **Nadando / perna / braço / ondulação submersa no bloco** (usuário, 2026-12-05; proposta, aguardando ok).
+    Campo novo no bloco, "Como": nadando (padrão), perna, braço, ondulação submersa. Permite na mesma série
+    ex.: 2 x 12,5 perna crawl máximo + 4 x 12,5 nadando crawl máximo; 4 x 15 e 4 x 25 ondulação submersa.
+
+30. ✅ **Feito em 2026-12-05 (cadastro; o gerador usa na Etapa 2: falta decidir frequência, só 50/100?, principal 1 e 2).** **Parte nova entre a técnica e a principal** (usuário, 2026-12-05; proposta, aguardando ok e nome).
+    Para séries curtas de estímulo (ondulação submersa 4 x 15 / 4 x 25, pernada máxima 4 x 15 c/ pé de pato e
+    paraquedas). Ordem do treino de velocista: aquecimento → técnica (na maioria dos dias) → esta parte (de vez
+    em quando) → principal (às vezes principal 1 e 2). Nome sugerido: "Complemento" (ou "Reforço"/"Específico").
+    A decidir: com que frequência entra, se só para provas de 50/100, e como fica a principal 1 e 2.
+
+31. ✅ **Feito em 2026-12-05 (na anamnese o atleta continua marcando só "Paraquedas"; confirmar).** **Paraquedas em 3 tamanhos e aviso** (usuário, 2026-12-05; proposta, aguardando ok). Pequeno (PqP), médio
+    (PqM), grande (PqG). No treino, um aviso como o do solto: "Se não sair do lugar com o PqG, use o PqM até
+    ganhar força" (um nível abaixo; PqM → PqP). A decidir: na anamnese, o atleta marca quais tamanhos tem?
+
+32. **Provas de 50/100: principal primeiro, velocidade no que sobrar, um nível abaixo** (usuário, 2026-12-05;
+    Etapa 2, complementa a 21). Para quem nada 50 e 100, escolher a série principal primeiro; a metragem que
+    sobrar vai para uma série de velocidade, que cai um nível de intensidade (ex.: máximo → A3, A3 → A2).
+    Decidido: o máximo é o Forte; Forte → A3 → A2 → A1 (o A1 fica como está). AC, NEG, POS e saída e chegada
+    não entram em séries de velocidade (não mudam).

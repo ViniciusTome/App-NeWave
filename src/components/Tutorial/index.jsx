@@ -150,10 +150,10 @@ export const Tutorial = () => {
     }, [location.pathname, navigate])
 
     useEffect(() => {
-        if (user && user.tutorialSeen === false && passos === null) comecar()
-        // (só na 1ª vez: depois de visto, a conta guarda)
+        if (user && user.tutorialSeen === false && !user.isAdmin && passos === null) comecar()
+        // (só na 1ª vez: depois de visto, a conta guarda; na conta de admin não abre sozinho — usuário, 2026-12-04)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.tutorialSeen])
+    }, [user?.tutorialSeen, user?.isAdmin])
 
     useEffect(() => {
         window.addEventListener(OPEN_TUTORIAL, comecar)
