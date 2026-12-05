@@ -268,7 +268,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 34. **Séries com nados específicos só para quem nada medley / 4 estilos** (usuário, 2026-12-05) — Etapa 2 (gerador).
     Séries que trazem borboleta, costas ou peito escritos (ex.: 4 x 75 com 50 borboleta + 25 costas, 50 costas +
     25 peito...) só vão para quem nada medley ou os 4 estilos. Quem não nada não recebe.
-35. **Dia de volume na Acumulação** (usuário, 2026-12-05): decidido; implementar no gerador quando o usuário pedir
+35. **Dia de volume na Acumulação** (usuário, 2026-12-05): decidido; **entra junto com a Etapa 2** (usuário, 2026-12-05)
     (amplia a "principal única e longa" que já existe).
     - Só na Acumulação. Do intermediário para cima (iniciante não). Para prova de 200 / 400+ e para
       condicionamento sem prova.
