@@ -273,3 +273,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
            1ª série: (A1) NAD          a/c 1'
            2ª série: (A2) c/PÉ         a/c 55"
            3ª série: (A3) c/PÉ + PALM  a/c 55"
+    - **Tempo de nado junto do modo** (usuário, 2026-12-05): quem já tem tempos, mas não sabe o A1/A2/A3 dele, vê
+      no card o tempo que deve nadar cada repetição, sem palavras (sem leve/moderado/forte): só o tempo, em
+      segundos ou em minutos e segundos acima de 1 minuto. Ex.: 1ª série: (A1 · nade em 45") NAD  a/c 1';
+      100 m: (A2 · nade em 1'25") ... Vale também para o AC (melhor tempo + os segundos).
