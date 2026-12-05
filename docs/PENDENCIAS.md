@@ -338,7 +338,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - ✅ **Ajuste do usuário (2026-12-05):** chave `{` = cada linha é uma série inteira; seta para baixo = cada linha
       é uma repetição; a/c sempre no fim da linha (igual em todas: uma vez, no fim); colunas só na pirâmide ou com
       volumes diferentes e material mudando por série; descrições (A1 (43"), 10 AC, NEG, 75 NAD + 25 Forte) com a
-      letra um pouco menor. Pirâmide com a barra reta (escolha do app).
+      letra um pouco menor. Pirâmide e volume crescente/decrescente também em chave; a seta de um bloco fica na
+      frente dele, com o bloco no meio da seta.
 37. **Tempo em faixa** (usuário, 2026-12-05) — Etapa 2 (regra fechada no fim deste item).
     - Como ele faz hoje: parte da saída e do descanso que quer garantir. Ex.: 6 x 150 CR a/c 3', descanso mínimo
       de 30" → nadar entre 2'20" e 2'30" (no card: A2 (2'20" a 2'30") · NAD  a/c 3').

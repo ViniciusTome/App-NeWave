@@ -44,10 +44,10 @@ test('caderno: blocos de volumes diferentes com material mudando por série → 
   assert.ok(c.linhas.every((l) => l.saida.startsWith('a/c')))
 })
 
-test('caderno: pirâmide — a barra, um bloco por linha; material igual em todas uma vez só', () => {
+test('caderno: pirâmide — a chave, um bloco por linha; material igual em todas uma vez só', () => {
   const blocos = [400, 200, 100].map((d, i) => bloco({ repeticoes: 2 ** i, distancia: d }))
   const c = cadernoDaSerie(rules, atleta(), serie({ blocos, variacoes: [{ equipamentos: blocos.map(() => ['pe_de_pato']) }] }))
-  assert.equal(c.marca, 'barra')
+  assert.equal(c.marca, 'chave')
   assert.equal(c.esquerda.quantidade, '1x')
   assert.equal(c.esquerda.material, 'c/PÉ')
   assert.equal(c.linhas.length, 3)

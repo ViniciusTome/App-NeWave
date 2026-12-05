@@ -55,12 +55,19 @@ const Linhas = ({ linhas, extenso }) => (
     <ul className={styles.linhas}>
         {linhas.map((l, i) => (
             <li key={i}>
-                <div className={`${styles.linha} ${l.nota ? styles.nota : ''}`}>
-                    <span>{l.rotulo && <span className={styles.rotulo}>{l.rotulo} </span>}<Partes partes={l.partes ?? []} extenso={extenso} /></span>
-                    <Saida texto={l.saida} extenso={extenso} />
-                </div>
-                {l.seta && <Grupo tipo='seta' linhas={l.seta.linhas} extenso={extenso} />}
-                {l.blocos && <Grupo tipo='barra' linhas={l.blocos} extenso={extenso} />}
+                {l.seta ? (
+                    // A seta na frente do bloco: "4 x 12,5 A3 (10")" no meio dela, uma repetição por linha
+                    <div className={styles.comSeta}>
+                        <span className={styles.antesDaSeta}>{l.rotulo && <span className={styles.rotulo}>{l.rotulo} </span>}<Partes partes={l.partes ?? []} extenso={extenso} /></span>
+                        <Grupo tipo='seta' linhas={l.seta.linhas} saida={l.saida} extenso={extenso} />
+                    </div>
+                ) : (
+                    <div className={`${styles.linha} ${l.nota ? styles.nota : ''}`}>
+                        <span>{l.rotulo && <span className={styles.rotulo}>{l.rotulo} </span>}<Partes partes={l.partes ?? []} extenso={extenso} /></span>
+                        <Saida texto={l.saida} extenso={extenso} />
+                    </div>
+                )}
+                {l.blocos && <Grupo tipo='chave' linhas={l.blocos} extenso={extenso} />}
             </li>
         ))}
     </ul>

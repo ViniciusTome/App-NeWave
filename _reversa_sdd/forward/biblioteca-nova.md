@@ -201,7 +201,8 @@ em `parte.caderno` e `src/components/Training/SerieCaderno.jsx` desenha no card 
 texto/tabela só na série principal). Regras do usuário (2026-12-05):
 - **Dois desenhos:** a **chave `{`** — cada linha é uma **série inteira** ("1ª série: NAD", "2ª série: c/PÉ"...);
   a **seta para baixo** (linha reta com a ponta embaixo) — cada linha é **uma repetição**, na ordem (1º A1, 2º A2...;
-  ou o material de cada repetição). Pirâmide / vários blocos: a barra reta, um bloco por linha (escolha do app).
+  ou o material de cada repetição); num bloco, a seta fica na frente dele, com o bloco no meio da seta (ex.: 4 x 12,5
+  A3 ↓ 1º c/PÉ + PALM ... 4º c/PALM). Pirâmide e volume crescente ou decrescente: também a chave, um bloco por linha.
 - **O a/c sempre no fim da linha**; igual em todas as linhas do desenho: uma vez só, no fim.
 - Mesmo estilo e só o material mudando: "3 x 10 x 50 CR A1 (43")" e "c/2'" à esquerda, a chave com uma série por
   linha e o a/c no fim. **Colunas 1ª, 2ª...** só na pirâmide ou com tiros de volumes diferentes e o material

@@ -144,8 +144,8 @@ const normal = (texto) => ({ texto })
 const menor = (texto) => ({ texto, menor: true })
 
 // Dois desenhos (usuário, 2026-12-05): a CHAVE — cada linha é uma série inteira; a SETA para baixo — cada linha é
-// uma repetição, na ordem. Pirâmide (blocos diferentes): a barra reta. O a/c sempre no fim da linha; igual em
-// todas as linhas: uma vez só, no fim do desenho.
+// uma repetição, na ordem (a seta fica na frente do bloco, que fica no meio dela). Pirâmide e volume crescente ou
+// decrescente também em chave. O a/c sempre no fim da linha; igual em todas as linhas: uma vez só, no fim.
 export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
   const v = serie.variacoes?.[variacao] ?? { equipamentos: serie.blocos.map(() => []) }
   const vezes = serie.vezes
@@ -174,9 +174,9 @@ export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
       esquerda: { quantidade: `${vezes > 1 ? `${vezes} x ` : ''}${c.bloco}`, nado: c.nado, modo: c.modo, material: c.material, intervalo },
       linhas: s ? s.linhas : [] }
   }
-  // Séries iguais com vários blocos (pirâmide): a barra, um bloco por linha
+  // Séries iguais com vários blocos (pirâmide, volume crescente ou decrescente): a chave, um bloco por linha
   if (seriesIguais) {
-    return { ...base, marca: 'barra', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, material: matUnico, intervalo },
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, material: matUnico, intervalo },
       linhas: cel[0].flatMap((c) => [
         { partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(matUnico ? null : c.material)), saida: saidaDa(c), seta: seta(c) },
         ...(c.depois ? [{ partes: [normal(c.depois)], nota: true }] : []),
@@ -193,7 +193,7 @@ export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
   // Vários blocos (volumes diferentes) e só o material mudando por série: colunas 1ª, 2ª... (até 4), a/c no fim
   const soMaterial = !serie.nadosPorSerie && serie.blocos.every((_, i) => todosIguais(cel.map((s) => ({ ...s[i], material: null }))))
   if (soMaterial && vezes <= 4) {
-    return { ...base, marca: 'barra', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo },
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo },
       colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
       linhas: serie.blocos.map((_, i) => ({ partes: partes(normal([cel[0][i].bloco, nadoUnico ? null : cel[0][i].nado].filter(Boolean).join(' ')), menor(cel[0][i].modo)),
         saida: saidaDa(cel[0][i]), celulas: cel.map((s) => s[i].material) })) }

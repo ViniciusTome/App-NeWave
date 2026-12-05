@@ -189,3 +189,20 @@
 .inteiro {
     white-space: nowrap;
 }
+
+/* Bloco com a seta na frente: o bloco no meio da seta, as repetições do lado */
+.comSeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 0;
+}
+
+.antesDaSeta {
+    flex: none;
+    max-width: 45%;
+}
+
+.comSeta > .grupo {
+    margin: 0;
+}
