@@ -192,3 +192,24 @@ Pendência 22. É uma aba nova no admin, ao lado de "Séries", que continua só 
   semanas, 2–3x → a cada 2, 4x+ → toda semana; ≥ 1h30 igual à principal única e longa; > 1h: aquecimento 10%,
   perna 15%, principal 75% + 100 m de soltura; ≤ 1h: aquecimento 10%, principal 90% + 100 m (30 min sem
   soltura); velocidade no máximo 4 x 25 forte se sobrar tempo.
+
+## Etapa 2.4 — card no formato do caderno (v0.6.95)
+
+`server/geradorNovo/caderno.js` → `cadernoDaSerie(rules, athlete, serie, variacao)` devolve o modelo
+`{ esquerda: { quantidade, nado, modo, material, intervalo }, marca, saida, colunas, linhas, frase }`; o treino guarda
+em `parte.caderno` e `src/components/Training/SerieCaderno.jsx` desenha no card e na tela cheia (no lugar do
+texto/tabela só na série principal). Regras do usuário (2026-12-05):
+- **Dois desenhos:** a **chave `{`** — cada linha é uma **série inteira** ("1ª série: NAD", "2ª série: c/PÉ"...);
+  a **seta para baixo** (linha reta com a ponta embaixo) — cada linha é **uma repetição**, na ordem (1º A1, 2º A2...;
+  ou o material de cada repetição); num bloco, a seta fica na frente dele, com o bloco no meio da seta (ex.: 4 x 12,5
+  A3 ↓ 2x c/PÉ + PALM, 2x c/PALM: repetições iguais seguidas juntam em "Nx", e aí o desenho é a chave; alternadas, não).
+- Letra do caderno: 11 px; as descrições um pouco menores. Pirâmide e volume crescente ou decrescente: também a chave, um bloco por linha.
+- **O a/c sempre no fim da linha**; igual em todas as linhas do desenho: uma vez só, no fim.
+- Mesmo estilo e só o material mudando: "3 x 10 x 50 CR A1 (43")" e "c/2'" à esquerda, a chave com uma série por
+  linha e o a/c no fim. **Colunas 1ª, 2ª...** só na pirâmide ou com tiros de volumes diferentes e o material
+  mudando por série (até 4), com o a/c no fim de cada linha.
+- **Descrições com letra um pouco menor**, sem parênteses: A1/A2/A3 com o tempo, AC, NEG, POS, sai/che, Virada,
+  Forte, "75 NAD + 25 Forte".
+- Série igual de um bloco: tudo numa linha ("10 x 200 CR A1 (3'05") c/PÉ   a/c 3'45"").
+- Tempo do atleta no A1/A2/A3, AC e RP; tempo em faixa "A2 (2'20" a 2'30")"; sem teste de 400 m, o descanso no
+  lugar do a/c. Ícone do glossário na quantidade e nos termos; frase por extenso só na 1ª preparação.

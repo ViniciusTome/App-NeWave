@@ -1,0 +1,208 @@
+/* Série principal no formato do caderno (pendência 36) */
+.caderno {
+    font-size: 11px;
+    line-height: 1.35;
+    text-align: left;
+}
+
+.corpo {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 2px 0;
+}
+
+/* Vezes/bloco, nado, modo, material e intervalo à esquerda do desenho */
+.esquerda {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    max-width: 42%;
+}
+
+.cabeca {
+    display: inline;
+}
+
+.simples {
+    display: flex;
+    flex-direction: column;
+}
+
+.quantidade {
+    font-weight: 700;
+    text-align: left;
+}
+
+.intervalo {
+    font-size: 0.92em;
+}
+
+/* As descrições (A1 (43"), 10 AC, NEG, 75 NAD + 25 Forte): letra um pouco menor */
+.menor {
+    font-size: 0.88em;
+    white-space: nowrap;
+}
+
+/* O desenho (chave, seta ou barra), as linhas e a saída igual no fim */
+.grupo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.grupo > .saida {
+    align-self: center;
+}
+
+.dentro {
+    flex: 1;
+    min-width: 0;
+}
+
+.chave {
+    flex: none;
+    position: relative;
+    width: 12px;
+}
+
+.chave svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.barra {
+    flex: none;
+    border-left: 3px solid currentColor;
+}
+
+/* Seta para baixo: linha reta com a ponta embaixo */
+.seta {
+    flex: none;
+    position: relative;
+    width: 10px;
+    margin-bottom: 2px;
+}
+
+.seta::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 2px;
+    bottom: 6px;
+    border-left: 2px solid currentColor;
+}
+
+.seta::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 8px solid currentColor;
+}
+
+.linhas {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.linhas .grupo {
+    margin: 1px 0 2px 6px;
+}
+
+/* Texto à esquerda, a/c no fim da linha (quebra para baixo se não couber) */
+.linha {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    column-gap: 10px;
+    padding: 1px 0;
+}
+
+.saida {
+    margin-left: auto;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.rotulo {
+    font-weight: 600;
+}
+
+.nota {
+    font-size: 0.88em;
+    opacity: 0.85;
+}
+
+/* Material mudando por série em blocos de volumes diferentes: colunas 1ª, 2ª... */
+.colunas {
+    flex: 1;
+    border-collapse: collapse;
+    font: inherit;
+    color: inherit;
+}
+
+.colunas th {
+    font-size: 0.8em;
+    font-weight: 600;
+    opacity: 0.75;
+    text-align: center;
+}
+
+.colunas tbody tr {
+    border-top: 1px solid rgba(127, 127, 127, 0.25);
+}
+
+.blocoColuna {
+    padding: 3px 2px;
+    text-align: left;
+}
+
+.celula {
+    padding: 3px 2px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.saidaColuna {
+    padding: 3px 2px;
+    text-align: right;
+}
+
+.caderno .frase {
+    margin: 6px 0 0;
+    font-size: 0.88em;
+    font-style: italic;
+    opacity: 0.85;
+    text-align: left;
+}
+
+/* "c/PÉ + PALM" e "10 x 50 CR" não quebram no meio */
+.inteiro {
+    white-space: nowrap;
+}
+
+/* Bloco com a seta na frente: o bloco no meio da seta, as repetições do lado */
+.comSeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 0;
+}
+
+.antesDaSeta {
+    flex: none;
+    max-width: 45%;
+}
+
+.comSeta > .grupo {
+    margin: 0;
+}

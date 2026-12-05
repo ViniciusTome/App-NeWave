@@ -1,0 +1,96 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { loadRules } from '../series/regras.js'
+import { prepareAthlete } from '../generator.js'
+import { cadernoDaSerie } from './caderno.js'
+
+const rules = loadRules()
+const biblioteca = JSON.parse(readFileSync(new URL('../series/biblioteca-nova.json', import.meta.url)))
+const atleta = (extra = {}) => prepareAthlete(rules, {
+  level: 'intermediario', subnivel: 'intermediario2', strokes: ['crawl', 'costas'], bestStroke: 'costas',
+  equipment: [], time400: { hundredths: 36000 }, continuousDistance: '1500', sessionMinutes: 60, ...extra,
+})
+const bloco = (extra = {}) => ({ repeticoes: 8, distancia: 50, tempo: null, modo: 'A1', nado: 'crawl', como: 'nadando', descanso: null, troca: null, trechos: null, alterna: null, faixa: null, intervaloDepois: null, ...extra })
+const serie = (extra = {}) => ({ id: 1, vezes: 1, intervaloSeries: null, intervaloSeriesACada: false, nadosPorSerie: null, blocos: [bloco()], variacoes: [{ equipamentos: [[]] }], ...extra })
+
+const texto = (l) => `${l.rotulo ? `${l.rotulo} ` : ''}${l.partes.map((p) => p.texto).join(' ')}`
+
+test('caderno: séries iguais de um bloco — tudo numa linha só, a/c no fim', () => {
+  const c = cadernoDaSerie(rules, atleta(), serie({ vezes: 3, intervaloSeries: 120 }))
+  assert.equal(c.marca, null)
+  assert.deepEqual({ ...c.esquerda, modo: c.esquerda.modo.replace(/\(\d+/, '(N') }, { quantidade: '3 x 8 x 50', nado: 'CR', modo: 'A1 (N")', material: 'NAD', intervalo: "c/2'" })
+  assert.match(c.saida, /^a\/c /)
+  assert.equal(c.frase, "3 séries de 8 repetições de 50 m crawl, com 2' de descanso entre as séries.")
+})
+
+test('caderno: mesmo bloco e só o material mudando → a CHAVE, uma série por linha, a/c no fim uma vez', () => {
+  const porSerie = (n) => Array.from({ length: n }, (_, k) => [k === 0 ? [] : k === 1 ? ['pe_de_pato'] : ['palmar', 'pe_de_pato']])
+  const c = cadernoDaSerie(rules, atleta(), serie({ vezes: 3, blocos: [bloco({ repeticoes: 10 })], intervaloSeries: 120, variacoes: [{ porSerie: porSerie(3) }] }))
+  assert.equal(c.marca, 'chave')
+  assert.equal(c.esquerda.quantidade, '3 x 10 x 50')
+  assert.match(c.esquerda.modo, /^A1 \(/)
+  assert.deepEqual(c.linhas.map(texto), ['1ª série: NAD', '2ª série: c/PÉ', '3ª série: c/PÉ + PALM'])
+  assert.ok(c.saida && c.linhas.every((l) => !l.saida))
+  assert.equal(c.colunas, null)
+})
+
+test('caderno: blocos de volumes diferentes com material mudando por série → colunas (até 4), a/c no fim da linha', () => {
+  const blocos = [bloco({ repeticoes: 1, distancia: 200 }), bloco({ repeticoes: 4 })]
+  const porSerie = [[['pe_de_pato'], []], [[], ['palmar']], [['palmar'], ['pe_de_pato']]]
+  const c = cadernoDaSerie(rules, atleta(), serie({ vezes: 3, blocos, variacoes: [{ porSerie }] }))
+  assert.deepEqual(c.colunas, ['1ª', '2ª', '3ª'])
+  assert.deepEqual(c.linhas[0].celulas, ['c/PÉ', 'NAD', 'c/PALM'])
+  assert.ok(c.linhas.every((l) => l.saida.startsWith('a/c')))
+})
+
+test('caderno: pirâmide — a chave, um bloco por linha; material igual em todas uma vez só', () => {
+  const blocos = [400, 200, 100].map((d, i) => bloco({ repeticoes: 2 ** i, distancia: d }))
+  const c = cadernoDaSerie(rules, atleta(), serie({ blocos, variacoes: [{ equipamentos: blocos.map(() => ['pe_de_pato']) }] }))
+  assert.equal(c.marca, 'chave')
+  assert.equal(c.esquerda.quantidade, '1x')
+  assert.equal(c.esquerda.material, 'c/PÉ')
+  assert.equal(c.linhas.length, 3)
+  assert.ok(c.linhas.every((l) => !texto(l).includes('PÉ') && l.saida))
+})
+
+test('caderno: repetições diferentes → a SETA, uma repetição por linha; descrições com letra menor', () => {
+  const alterna = ['POS', 'NEG', 'sai/che', 'virada'].map((modo) => ({ modo, nado: 'crawl' }))
+  const c = cadernoDaSerie(rules, atleta(), serie({ vezes: 4, blocos: [bloco({ repeticoes: 4, alterna })] }))
+  assert.equal(c.marca, 'seta')
+  assert.deepEqual(c.linhas.map(texto), ['1º POS', '2º NEG', '3º sai/che', '4º Virada'])
+  assert.ok(c.linhas.every((l) => l.partes[0].menor))
+})
+
+test('caderno: repetições iguais seguidas juntam ("2x c/PÉ + PALM", "2x c/PALM")', () => {
+  const porRepeticao = { 0: [['palmar', 'pe_de_pato'], ['palmar', 'pe_de_pato'], ['palmar'], ['palmar']] }
+  const c = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 4 })], variacoes: [{ equipamentos: [[]], porRepeticao }] }))
+  assert.deepEqual(c.linhas.map(texto), ['2x c/PÉ + PALM', '2x c/PALM'])
+  assert.equal(c.marca, 'chave')
+  const todas = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 2 })], variacoes: [{ equipamentos: [[]], porRepeticao: { 0: [['palmar'], []] } }] }))
+  assert.deepEqual(todas.linhas.map(texto), ['1º c/PALM', '2º NAD'])
+  // alternado (não seguido): não junta
+  const alternado = { 0: [['palmar'], [], ['palmar'], []] }
+  const alt = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 4 })], variacoes: [{ equipamentos: [[]], porRepeticao: alternado }] }))
+  assert.deepEqual(alt.linhas.map(texto), ['1º c/PALM', '2º NAD', '3º c/PALM', '4º NAD'])
+  assert.equal(alt.marca, 'seta')
+})
+
+test('caderno: AC com tempo, tempo em faixa, sem teste = descanso', () => {
+  const a = atleta()
+  assert.match(cadernoDaSerie(rules, a, serie({ blocos: [bloco({ modo: '10 AC' })] })).esquerda.modo, /^10 AC \(\d+"\)$/)
+  assert.equal(cadernoDaSerie(rules, a, serie({ blocos: [bloco({ modo: 'NEG' })] })).esquerda.modo, 'NEG')
+  const f = cadernoDaSerie(rules, a, serie({ blocos: [bloco({ repeticoes: 6, distancia: 150, modo: 'A2', faixa: 30 })] }))
+  assert.match(f.esquerda.modo, /^A2 \(\d'\d\d" a \d'\d\d"\)$/)
+  const semTempo = cadernoDaSerie(rules, atleta({ time400: null }), serie())
+  assert.equal(semTempo.esquerda.modo, 'A1')
+  assert.match(semTempo.saida, /de descanso$/)
+})
+
+test('caderno: toda a biblioteca real vira caderno sem buracos', () => {
+  const a = atleta()
+  for (const s of biblioteca) {
+    const c = JSON.stringify(cadernoDaSerie(rules, a, s, 0))
+    assert.ok(!/undefined|NaN/.test(c), `série ${s.id}`)
+  }
+})
