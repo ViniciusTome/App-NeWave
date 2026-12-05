@@ -163,7 +163,11 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 24. **Biblioteca nova, Etapa 2: versões de nado e tempo de espera** (usuário, 2026-12-04; aprovado, fazer na
     Etapa 2). Detalhes em `_reversa_sdd/forward/biblioteca-nova.md` ("Versões de nado" e "Tempo de espera").
     Perguntar ao usuário antes de fazer:
-    - se cada versão pode ter o próprio equipamento, fase e nível, ou só muda o nado;
+    - ✅ **Versões sem juntar no cadastro** (usuário, 2026-12-05): o gerador acha sozinho as séries iguais menos o
+      nado (a comparação de "série parecida") e as trata como versões. A mesma série no mesmo nado: espera 4
+      semanas. **A gêmea em outro nado pode aparecer já na semana seguinte, com chance menor** (ex.: 6 x 150 crawl
+      numa semana, 6 x 150 estilo na outra pode). Proposta: peso 1 (contra 2/3 das outras) nas 2 semanas depois
+      do uso; nunca na mesma semana. Não precisa do botão "+ Versão".
     - ✅ a espera conta em **semanas** (usuário, 2026-12-05);
     - ✅ o iniciante **não** tem prazo menor: 4 semanas para todos (raro iniciante treinar 5x; intermediário e
       avançado têm séries de sobra);
