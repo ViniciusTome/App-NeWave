@@ -285,4 +285,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - No criador: marcação "Tempo em faixa" no bloco (só nas séries que ele escolher). Falta decidir o cálculo.
     - **Regra proposta pelo usuário (2026-12-05):** tempo de cima da faixa = saída − descanso mínimo; tempo de baixo
       = o de cima − 10" (sempre 10", para testar se o atleta já melhorou). Ex.: a/c 3', descanso mínimo 30" →
-      2'30" a 2'20". Falta: o descanso mínimo é sempre 30" ou escolhido na série; os 10" valem para qualquer metragem.
+      2'30" a 2'20".
+    - Decidido: o **descanso mínimo é escolhido na série** (no criador). A **saída vem do cálculo do app** (pelo
+      modo e pelo tempo do atleta) e a faixa sai dela. Ex.: 6 x 200, descanso 40", atleta a/c 4' → 3'20" a 3'10".
+    - Falta: os 10" valem para qualquer metragem (50 m? 400 m?).
