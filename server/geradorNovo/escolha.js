@@ -1,0 +1,253 @@
+// Gerador novo, Etapa 2 (parte 2): escolha das séries da biblioteca nova.
+// Desligado: os treinos continuam com o gerador atual até a Etapa 3. As regras estão em
+// docs/PENDENCIAS.md (19, 20, 23, 24, 34, 39) e em _reversa_sdd/forward/biblioteca-nova.md.
+//
+// O que entra (todas as decisões do usuário, 2026-12-01 a 2026-12-05):
+// - Filtros: série ativa, para quem (treino/saúde), parte do treino, público (nível, fase, prova),
+//   AC, nados que o atleta nada e material que ele tem.
+// - Pesos: fase (3 marcada, 2 sem fase), nível do atleta (×2), resistência na Transição, aeróbica na
+//   1ª Acumulação, espera de 4 semanas (gêmea em outro nado: peso 1 por 2 semanas), nunca na mesma semana.
+// - Variação de equipamento: só as cadastradas que o atleta pode fazer; sem material ganha peso perto da prova.
+
+const DIA = 86_400_000
+const dias = (de, ate) => Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / DIA)
+// Semana de segunda a domingo (a mesma do gerador atual)
+export function semanaDe(iso) {
+  const d = new Date(`${iso}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return d.toISOString().slice(0, 10)
+}
+
+export const PESOS = {
+  marcadaParaFase: 3,
+  semFase: 2,
+  // Transição: série marcada só para a Acumulação
+  soAcumulacaoAerobicaDiaLeve: 3,
+  soAcumulacaoAerobica: 1,
+  soAcumulacaoResistencia: 1, // (usuário, 2026-12-05: entra, com menos chance que as da Transição)
+  doNivel: 2, // (usuário, 2026-12-05: as marcadas para o subnível do atleta têm o dobro de chance)
+  resistenciaNaTransicao: 1.5, // para quem compete (valor inicial; ajustar nos testes)
+  aerobicaNaPrimeiraAcumulacao: 1.5, // (valor inicial; ajustar nos testes)
+  // Espera (pendência 24): mesma série e nado, 4 semanas; depois peso 1 (contra 3/2 das outras)
+  esperaDias: 28,
+  depoisDaEspera: 1,
+  gemeaDias: 14,
+  gemea: 1, // (usuário, 2026-12-05: se ficar discrepante nos testes, subir para 2)
+  // Variação sem material (pendência 39): pouca na Acumulação, média na Transição, alta na Realização
+  semMaterial: { acumulacao: 1.25, transicao: 1.75, realizacao: 3 },
+}
+
+// Nível sem AC (usuário, 2026-12-05): só fazem AC se competem em 50 ou 100
+const SEM_AC = ['iniciante1', 'iniciante2', 'intermediario1']
+const ESTILOS = ['borboleta', 'costas', 'peito']
+// Material da biblioteca nova → o que o atleta marca na anamnese (o kit de paraquedas tem os 3 tamanhos)
+const MATERIAL_DO_ATLETA = { paraquedas_p: 'paraquedas', paraquedas_m: 'paraquedas', paraquedas_g: 'paraquedas' }
+
+// Valores de um campo em qualquer lugar dos blocos (trechos, alternância, troca de nado...)
+function valoresDe(blocos, campo) {
+  const achados = new Set()
+  const andar = (x) => {
+    if (Array.isArray(x)) return x.forEach(andar)
+    if (!x || typeof x !== 'object') return
+    for (const [k, v] of Object.entries(x)) {
+      if (k === campo && typeof v === 'string' && v) achados.add(v)
+      else if (k === 'nados' && campo === 'nado' && Array.isArray(v)) v.forEach((n) => achados.add(n))
+      else andar(v)
+    }
+  }
+  andar(blocos)
+  return achados
+}
+
+export function nadosDaSerie(serie) {
+  const nados = valoresDe(serie.blocos, 'nado')
+  for (const linha of serie.nadosPorSerie ?? []) {
+    for (const c of linha) {
+      if (typeof c === 'string') nados.add(c)
+      else if (Array.isArray(c)) c.forEach((n) => nados.add(n))
+      else for (const x of c?.alterna ?? []) nados.add(x.nado)
+    }
+  }
+  return nados
+}
+
+export const temAC = (serie) => [...valoresDe(serie.blocos, 'modo')].some((m) => /\bAC$/.test(m))
+
+// Gêmeas (pendência 24): séries iguais em tudo menos o nado (e o material). O gerador acha sozinho
+export function chaveDeGemea(serie) {
+  const semNado = (b) => ({
+    r: b.repeticoes, d: b.tempo ? `${b.tempo}s` : b.distancia, m: b.modo, c: b.como, meio: Boolean(b.doMeio),
+    t: b.trechos?.map((x) => [x.metros, x.modo, x.como ?? null]) ?? null,
+    a: b.alterna?.map((x) => [x.modo, x.como, x.vezes ?? 1, x.trechos?.map((y) => [y.metros, y.modo]) ?? null]) ?? null,
+  })
+  return JSON.stringify([serie.vezes, serie.partes, serie.blocos.map(semNado)])
+}
+
+// Distâncias de prova → os grupos do cadastro ("Para provas de")
+const grupoDaProva = (d) => (d >= 400 ? '400+' : String(d))
+
+// Contexto do atleta para a escolha:
+// { objetivo: 'treino'|'saude', subnivel, fase, etapa, diaLeve, primeiraTransicaoFeita, compete,
+//   provas: ['50', '100'...], strokes, secondStroke, worstStroke, estiloDaProva, equipment, data }
+export function contextoDaEscolha(athlete, extra = {}) {
+  const provas = [...(athlete.provas ?? []), ...(athlete.prova ? [athlete.prova] : [])].filter((p) => p?.distancia)
+  return {
+    objetivo: 'treino',
+    subnivel: athlete.subnivel ?? null,
+    compete: provas.length > 0,
+    provas: [...new Set(provas.map((p) => grupoDaProva(Number(p.distancia))))],
+    estiloDaProva: provas.find((p) => p.estilo && p.estilo !== 'livre')?.estilo ?? null,
+    strokes: athlete.strokes ?? ['crawl'],
+    secondStroke: athlete.secondStroke ?? null,
+    worstStroke: athlete.worstStroke ?? null,
+    equipment: athlete.equipment ?? [],
+    ...extra,
+  }
+}
+
+// O atleta consegue nadar os nados da série? (pendência 34: série com estilos escritos — ex.: 50 borboleta +
+// 25 costas — só para quem nada medley / os 4 estilos; um estilo só: para quem nada esse estilo)
+export function nadaOsNados(serie, ctx) {
+  const nados = nadosDaSerie(serie)
+  const nada = new Set(ctx.strokes)
+  const quatro = ['crawl', ...ESTILOS].every((e) => nada.has(e))
+  const estilos = [...nados].filter((n) => ESTILOS.includes(n))
+  if (nados.has('medley') || estilos.length > 1) { if (!quatro) return false }
+  else if (estilos.length === 1 && !nada.has(estilos[0])) return false
+  if (nados.has('melhor_estilo') && !ctx.strokes.some((e) => e !== 'crawl')) return false
+  if (nados.has('segundo_estilo') && !ctx.secondStroke) return false
+  if (nados.has('pior_estilo') && !ctx.worstStroke) return false
+  if (nados.has('estilo_da_prova') && !ctx.estiloDaProva) return false
+  return true
+}
+
+// Material de uma variação (todas as séries e repetições)
+export function materialDaVariacao(v) {
+  const m = new Set()
+  const juntar = (x) => (Array.isArray(x) ? x.forEach(juntar) : typeof x === 'string' && m.add(x))
+  juntar(v.equipamentos)
+  juntar(v.porSerie)
+  juntar(Object.values(v.porRepeticao ?? {}))
+  return m
+}
+const podeUsar = (v, ctx) => [...materialDaVariacao(v)].every((x) => ctx.equipment.includes(MATERIAL_DO_ATLETA[x] ?? x))
+export const variacoesPossiveis = (serie, ctx) => serie.variacoes.map((v, i) => ({ v, i })).filter(({ v }) => podeUsar(v, ctx))
+
+// Peso de fase de um público (0 = não entra). Tabela "Fases no sorteio": marcada 3, sem fase 2 (também na
+// Realização); marcada para outra fase não entra (a Realização não usa as de outra fase)
+function pesoDaFase(publico, serie, ctx) {
+  const fases = publico.fases ?? []
+  if (!ctx.fase || ctx.objetivo === 'saude') return PESOS.semFase
+  if (fases.includes(ctx.fase)) return PESOS.marcadaParaFase
+  if (!fases.length) return PESOS.semFase
+  if (ctx.fase === 'transicao' && fases.length === 1 && fases[0] === 'acumulacao') {
+    if (serie.tipo === 'aerobica') return ctx.diaLeve ? PESOS.soAcumulacaoAerobicaDiaLeve : PESOS.soAcumulacaoAerobica
+    if (serie.tipo === 'resistencia') return PESOS.soAcumulacaoResistencia
+  }
+  return 0
+}
+
+// Peso do público para o atleta: 0 se não serve. Nível marcado de outro subnível: nunca (pendência 39)
+function pesoDoPublico(publico, serie, ctx) {
+  const niveis = publico.niveis ?? []
+  if (niveis.length && !niveis.includes(ctx.subnivel)) return 0
+  // Prova: quem compete só recebe as da distância da prova-alvo (ou sem prova); condicionamento: todas
+  const provas = publico.provas ?? []
+  if (ctx.compete && provas.length && !provas.some((p) => ctx.provas.includes(p))) return 0
+  const fase = pesoDaFase(publico, serie, ctx)
+  return fase * (niveis.length ? PESOS.doNivel : 1)
+}
+
+// A série serve para o atleta nesta parte? Devolve o peso base (0 = não serve)
+export function pesoBase(serie, parte, ctx) {
+  if (serie.ativa === false) return 0
+  if (!(serie.objetivos ?? ['treino']).includes(ctx.objetivo)) return 0
+  if (!(serie.partes ?? [serie.parte]).includes(parte)) return 0
+  // AC (usuário, 2026-12-05): só depois da 1ª Transição da periodização; Iniciante 1 e 2 e Intermediário 1
+  // só se competem em 50 ou 100
+  if (temAC(serie)) {
+    if (!ctx.primeiraTransicaoFeita) return 0
+    if (SEM_AC.includes(ctx.subnivel) && !ctx.provas.some((p) => p === '50' || p === '100')) return 0
+  }
+  if (!nadaOsNados(serie, ctx)) return 0
+  if (!variacoesPossiveis(serie, ctx).length) return 0
+  let peso = Math.max(0, ...[serie, ...(serie.outrosPublicos ?? [])].map((p) => pesoDoPublico(p, serie, ctx)))
+  if (!peso) return 0
+  if (ctx.objetivo === 'treino') {
+    if (ctx.fase === 'transicao' && ctx.compete && serie.tipo === 'resistencia') peso *= PESOS.resistenciaNaTransicao
+    if (ctx.fase === 'acumulacao' && !ctx.primeiraTransicaoFeita && serie.tipo === 'aerobica') peso *= PESOS.aerobicaNaPrimeiraAcumulacao
+  }
+  return peso
+}
+
+// Espera (pendência 24). usos = [{ id, data }] das séries já usadas pelo atleta (data ISO).
+// Devolve { fora, peso }: fora = não pode agora; peso = o peso que substitui o base (null = o base).
+// O aquecimento não tem espera (usuário, 2026-12-05: pode repetir).
+export function espera(serie, parte, ctx, usos, porId) {
+  if (parte === 'aquecimento' || !usos?.length) return { fora: false, peso: null }
+  const semana = semanaDe(ctx.data)
+  const gemea = chaveDeGemea(serie)
+  let peso = null
+  for (const u of usos) {
+    const outra = porId.get(u.id)
+    if (!outra) continue
+    const mesma = u.id === serie.id
+    const irma = !mesma && chaveDeGemea(outra) === gemea
+    if (!mesma && !irma) continue
+    if (semanaDe(u.data) === semana) return { fora: true, peso: null, ultimoUso: u.data }
+    const passaram = dias(u.data, ctx.data)
+    if (mesma && passaram < PESOS.esperaDias) return { fora: true, peso: null, ultimoUso: u.data }
+    const p = mesma ? PESOS.depoisDaEspera : passaram < PESOS.gemeaDias ? PESOS.gemea : null
+    if (p !== null) peso = peso === null ? p : Math.min(peso, p)
+  }
+  return { fora: false, peso }
+}
+
+function sortear(opcoes, random) {
+  const total = opcoes.reduce((s, o) => s + o.peso, 0)
+  let r = random() * total
+  for (const o of opcoes) {
+    r -= o.peso
+    if (r < 0) return o
+  }
+  return opcoes.at(-1)
+}
+
+// Variação de equipamento (pendência 39): só as cadastradas que o atleta pode fazer; série + variação
+// usada na periodização perde a vez para as outras; sem material ganha peso conforme a fase.
+// usosDaSerie = [{ variacao }] dos usos desta série na periodização
+export function escolherVariacao(serie, ctx, usosDaSerie = [], random = Math.random) {
+  const possiveis = variacoesPossiveis(serie, ctx)
+  if (!possiveis.length) return null
+  const usadas = new Set(usosDaSerie.map((u) => u.variacao))
+  const novas = possiveis.filter(({ i }) => !usadas.has(i))
+  const lista = novas.length ? novas : possiveis
+  const fator = PESOS.semMaterial[ctx.fase] ?? 1
+  return sortear(lista.map((x) => ({ ...x, peso: materialDaVariacao(x.v).size ? 1 : fator })), random).i
+}
+
+// Candidatas de uma parte, com o peso de cada uma (para o sorteio e para os testes).
+// opcoes.cabe(serie) = false tira a série (tempo, volume: parte 3)
+export function candidatas(series, parte, ctx, usos = [], opcoes = {}) {
+  const porId = new Map(series.map((s) => [s.id, s]))
+  const lista = []
+  for (const serie of series) {
+    const base = pesoBase(serie, parte, ctx)
+    if (!base || (opcoes.cabe && !opcoes.cabe(serie))) continue
+    const e = espera(serie, parte, ctx, usos, porId)
+    lista.push({ serie, base, fora: e.fora, ultimoUso: e.ultimoUso ?? null, peso: e.peso === null ? base : e.peso })
+  }
+  return lista
+}
+
+// Escolhe a série e a variação de uma parte. Sem nenhuma fora da espera: a que esperou mais
+// (pendência 24: o treino nunca fica sem série). Devolve { serie, variacao } ou null.
+export function escolherSerie(series, parte, ctx, usos = [], { random = Math.random, cabe = null } = {}) {
+  const todas = candidatas(series, parte, ctx, usos, { cabe })
+  if (!todas.length) return null
+  const livres = todas.filter((c) => !c.fora)
+  const escolhida = livres.length ? sortear(livres, random)
+    : todas.reduce((a, b) => ((a.ultimoUso ?? '') <= (b.ultimoUso ?? '') ? a : b))
+  const serie = escolhida.serie
+  return { serie, variacao: escolherVariacao(serie, ctx, usos.filter((u) => u.id === serie.id), random) }
+}

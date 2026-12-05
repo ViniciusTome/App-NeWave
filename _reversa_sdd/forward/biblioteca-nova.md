@@ -133,3 +133,39 @@ Pendência 22. É uma aba nova no admin, ao lado de "Séries", que continua só 
 - **Volume:** mínimo e máximo, digitando ou com duas barrinhas, de 25 em 25 m. As séries por tempo ficam de fora quando o volume está filtrado.
 - **Filtros:** fase (ou sem fase), prova (ou sem prova), modo, nado (inclui a troca, a alternância e o nado de cada série) e equipamento (ou "Sem material").
 - **Lista:** cada série tem Editar, Desativar e Apagar, como na aba Séries.
+
+## Etapa 2.2: escolha das séries (v0.6.93, 2026-12-05)
+
+`server/geradorNovo/escolha.js` está desligado: nenhum treino usa este módulo até a Etapa 3. A escolha de uma série para uma parte do treino tem quatro passos.
+
+**1. Filtros (a série precisa passar em todos):**
+- ativa;
+- para quem (treino ou saúde) e parte do treino;
+- AC só depois da 1ª Transição. Iniciante 1 e 2 e Intermediário 1 só com prova de 50 ou 100;
+- nados que o atleta nada (pendência 34): dois ou mais estilos escritos, ou medley, só para quem nada os 4; um estilo, só para quem nada esse estilo; melhor, 2º e pior estilo e estilo da prova só para quem os tem;
+- pelo menos uma variação com material que o atleta tem (o kit de paraquedas tem os 3 tamanhos; o elástico não está na anamnese);
+- público: nível do subnível do atleta ou sem nível; prova da distância dele ou sem prova (no condicionamento sem prova, todas); fase.
+
+**2. Pesos (os valores marcados "inicial" se ajustam nos testes):**
+
+| Situação | Peso |
+|---|---|
+| Marcada para a fase | 3 |
+| Sem fase (também na Realização) | 2 |
+| Marcada para outra fase | não entra |
+| Na Transição, aeróbica só da Acumulação | 3 no dia leve, 1 nos outros |
+| Na Transição, resistência só da Acumulação | 1 |
+| Do subnível do atleta | ×2 |
+| Resistência na Transição, para quem compete | ×1,5 (inicial) |
+| Aeróbica na 1ª Acumulação | ×1,5 (inicial) |
+
+**3. Espera:**
+- nunca na mesma semana (a série nem a gêmea);
+- a mesma série espera 4 semanas e depois entra com peso 1;
+- a gêmea (igual menos o nado e o material, achada sozinha) tem peso 1 nas 2 semanas depois do uso;
+- o aquecimento não tem espera;
+- se tudo está na espera, entra a que esperou mais.
+
+**4. Variação:** só as cadastradas que o atleta pode fazer. A já usada na periodização perde a vez para as outras. A variação sem material tem peso ×1,25 na Acumulação, ×1,75 na Transição e ×3 na Realização.
+
+**Gerador atual:** desde a v0.6.93, Iniciante 1 e 2 e Intermediário 1 não recebem AC, a não ser que competam em 50 ou 100 (`semACPeloNivel`).

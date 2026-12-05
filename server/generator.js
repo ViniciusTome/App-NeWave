@@ -1270,6 +1270,15 @@ export function fatiasDasPrincipais(rules, principais, segundos, porMetro, rando
     return random() < 0.5 ? [segundos * maior, menor] : [menor, segundos * maior]
 }
 
+// AC pelo nível (pendência 39, usuário, 2026-12-05): Iniciante 1 e 2 e Intermediário 1 só fazem AC se competem
+// em prova de 50 ou 100 m
+const SUBNIVEIS_SEM_AC = ['iniciante1', 'iniciante2', 'intermediario1']
+export function semACPeloNivel(athlete) {
+    if (!SUBNIVEIS_SEM_AC.includes(athlete.subnivel)) return false
+    const provas = [...(athlete.provas ?? []), ...(athlete.prova ? [athlete.prova] : [])]
+    return !provas.some((p) => Number(p?.distancia) === 50 || Number(p?.distancia) === 100)
+}
+
 function buildTraining({ rules, library, athlete, pace, random, recentes, proibidas = [], bloqueadas, fatorPrincipal = 1, tecnica = null, estadoTecnica = null, focoDoEstilo = null, volumeDaEtapa = 1, numero = 1 }) {
     // (avançado com "sim" no PAR-Q na 1ª periodização: velocidade aos poucos, `athlete.fatorDaVelocidade`)
     const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve) || athlete.fatorDaVelocidade === 0
@@ -1397,7 +1406,7 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
             const sorteio = leve || toda
                 ? { tipo: 'intensidades', unidade: 'serie_toda', valores: ['A1'], variation: escolha.variation }
                 : drawIntensities(rules, escolha.serie, escolha.variation, athlete, {
-                    proibidas: athlete.tabela ? proibidas : [...proibidas, 'AC'], random, fase: athlete.fase ?? null,
+                    proibidas: athlete.tabela && !semACPeloNivel(athlete) ? proibidas : [...proibidas, 'AC'], random, fase: athlete.fase ?? null,
                     tipos: athlete.tiposDaEtapa,
                 })
             if (sorteio) {
