@@ -242,5 +242,5 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     metragem, entra mais uma série principal:
     - só nada crawl: a segunda também é de crawl;
     - nada outro estilo: se a primeira foi de crawl, a segunda é de estilo, e vice-versa.
-    A confirmar: quanto é "muita metragem" (sugestão: sobrar 30% ou mais do volume da principal), e se pode
-    entrar uma terceira.
+    Decidido: "muita metragem" = sobrar 30% ou mais do volume da principal. Enquanto continuar sobrando 30% ou
+    mais, vai entrando mais série, sempre alternando crawl / estilo (quem só nada crawl: todas de crawl).
