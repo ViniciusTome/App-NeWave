@@ -117,3 +117,7 @@ O formato do caderno do treinador (pendência 36 em `docs/PENDENCIAS.md`) é o m
 - Na 1ª preparação, uma frase por extenso embaixo de cada série.
 
 Implementação na Etapa 2.
+
+## Tempo em faixa no criador (v0.6.91, 2026-12-05)
+
+Pendência 37. Em blocos de 150 m ou mais, o criador tem a marcação "Tempo em faixa" e o campo "Descanso mínimo (seg)". Fica no campo `faixa` do bloco (segundos, de 5 a 600; `null` = sem faixa). A validação recusa a faixa abaixo de 150 m e em blocos por tempo. O texto da série mostra "tempo em faixa (descanso mín. 40")". Na Etapa 2, o gerador calcula a faixa: o tempo de cima é a saída do atleta menos o descanso mínimo, e o de baixo é 10" a menos.

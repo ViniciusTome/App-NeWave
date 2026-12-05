@@ -309,3 +309,6 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       modo e pelo tempo do atleta) e a faixa sai dela. Ex.: 6 x 200, descanso 40", atleta a/c 4' → 3'20" a 3'10".
     - Os 10" são fixos: a faixa só é usada em repetições longas (150, 200, talvez 250 m). No criador, a marcação
       "Tempo em faixa" só aparece em blocos de 150 m ou mais. Regra fechada; implementar na Etapa 2.
+    - **Feito no criador (v0.6.91, 2026-12-05):** marcação "Tempo em faixa" + "Descanso mínimo (seg)" no bloco
+      (só de 150 m para cima; campo `faixa` do bloco, em segundos). Falta a Etapa 2: o gerador calcular a faixa
+      pela saída do atleta e mostrar no card (ex.: A2 (3'10" a 3'20") · NAD  a/c 4').
