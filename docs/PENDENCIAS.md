@@ -236,3 +236,11 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     sobrar vai para uma série de velocidade, que cai um nível de intensidade (ex.: máximo → A3, A3 → A2).
     Decidido: o máximo é o Forte; Forte → A3 → A2 → A1 (o A1 fica como está). AC, NEG, POS e saída e chegada
     não entram em séries de velocidade (não mudam).
+
+33. **Iniciante: segunda série principal quando sobra muita metragem** (usuário, 2026-12-05; Etapa 2). Vale para
+    o iniciante com qualquer número de provas. Se a principal escolhida for curta (ex.: 8 x 25) e sobrar muita
+    metragem, entra mais uma série principal:
+    - só nada crawl: a segunda também é de crawl;
+    - nada outro estilo: se a primeira foi de crawl, a segunda é de estilo, e vice-versa.
+    A confirmar: quanto é "muita metragem" (sugestão: sobrar 30% ou mais do volume da principal), e se pode
+    entrar uma terceira.
