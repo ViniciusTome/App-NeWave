@@ -244,3 +244,6 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - nada outro estilo: se a primeira foi de crawl, a segunda é de estilo, e vice-versa.
     Decidido: "muita metragem" = sobrar 30% ou mais do volume da principal. Enquanto continuar sobrando 30% ou
     mais, vai entrando mais série, sempre alternando crawl / estilo (quem só nada crawl: todas de crawl).
+34. **Séries com nados específicos só para quem nada medley / 4 estilos** (usuário, 2026-12-05) — Etapa 2 (gerador).
+    Séries que trazem borboleta, costas ou peito escritos (ex.: 4 x 75 com 50 borboleta + 25 costas, 50 costas +
+    25 peito...) só vão para quem nada medley ou os 4 estilos. Quem não nada não recebe.

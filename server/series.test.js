@@ -311,3 +311,32 @@ test('biblioteca nova: alternar modo e nado a cada repetição dentro de uma sé
   assert.match(validarSerie({ ...base, nadosPorSerie: [[{ alterna: [{ modo: 'forte', nado: 'crawl', vezes: 4 }, { modo: '', nado: 'crawl', vezes: 4 }] }], ['crawl']] }).erros.join(' '),
     /Bloco 1 na 1ª série: repetições a menos/)
 })
+
+// Nado e "como" em cada trecho (usuário, 2026-12-05): 4 x 75 com 50 borboleta + 25 costas, 50 costas + 25 peito...;
+// e "vai crawl forte, volta perna de costas"
+test('biblioteca nova: nado e como próprios em cada trecho', async () => {
+  const { validarSerie, textoDaSerie, parecenca } = await import('./bibliotecaNova.js')
+  const base = { objetivos: ['treino'], partes: ['principal'], tipo: 'aerobica', provas: [] }
+  const texto = (e) => {
+    const r = validarSerie(e)
+    assert.equal(r.erros, undefined, JSON.stringify(r.erros))
+    return textoDaSerie(r.serie)
+  }
+  const rep = (a, b) => ({ modo: '', nado: a, trechos: [{ metros: 50, modo: '', nado: a }, { metros: 25, modo: '', nado: b }] })
+  assert.match(texto({ ...base, vezes: 1, blocos: [{ repeticoes: 4, distancia: 75, nado: 'borboleta', alterna: [
+    rep('borboleta', 'costas'), rep('costas', 'peito'), rep('peito', 'crawl'), rep('crawl', 'borboleta')] }] }),
+  /4 x 75 m · 1ª 50 borboleta \+ 25 costas \/ 2ª 50 costas \+ 25 peito \/ 3ª 50 peito \+ 25 crawl \/ 4ª 50 crawl \+ 25 borboleta$/)
+  // Sem nado no trecho, vale o da repetição; perna só na volta
+  const idaVolta = { ...base, vezes: 1, blocos: [{ repeticoes: 8, distancia: 50, nado: 'crawl', trechos: [{ metros: 25, modo: 'forte' }, { metros: 25, modo: '', nado: 'costas', como: 'perna' }] }] }
+  assert.equal(texto(idaVolta), '8 x 50 m · 25 Forte crawl + 25 perna de costas')
+  // Trechos só com modo continuam como antes; e muda a chave quando muda o nado do trecho
+  assert.equal(texto({ ...base, vezes: 1, blocos: [{ repeticoes: 4, distancia: 75, nado: 'crawl', trechos: [{ metros: 50, modo: '' }, { metros: 25, modo: 'forte' }] }] }),
+    '4 x 75 m · 50 nadando + 25 Forte · crawl')
+  const outra = structuredClone(idaVolta)
+  outra.blocos[0].trechos[1].nado = 'peito'
+  assert.equal(parecenca(validarSerie(idaVolta).serie, validarSerie(outra).serie), 0)
+  assert.equal(parecenca(validarSerie(idaVolta).serie, validarSerie(idaVolta).serie), 3)
+  // Nado inválido no trecho; troca de nado junto com nado nos trechos
+  assert.match(validarSerie({ ...idaVolta, blocos: [{ ...idaVolta.blocos[0], trechos: [{ metros: 25, modo: '' }, { metros: 25, modo: '', nado: 'xx' }] }] }).erros.join(' '), /nado ou "como" de trecho/)
+  assert.match(validarSerie({ ...idaVolta, blocos: [{ ...idaVolta.blocos[0], troca: { aCada: 25, nados: ['crawl', 'costas'] } }] }).erros.join(' '), /não os dois/)
+})

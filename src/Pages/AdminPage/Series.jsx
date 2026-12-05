@@ -8,7 +8,7 @@ import styles from './admin.module.css'
 
 const BLOCO_VAZIO = { repeticoes: '', porTempo: false, minutos: '', distancia: '', modo: '', nado: 'crawl', como: 'nadando', doMeio: false, trechos: null, troca: null, descanso: '', intervaloDepois: '' }
 const numero = (v) => Number(String(v).replace(',', '.'))
-const trechosParaEnvio = (t) => (t ? t.map((x) => ({ ...x, metros: numero(x.metros) })) : null)
+const trechosParaEnvio = (t) => (t ? t.map((x) => ({ ...x, metros: numero(x.metros), nado: x.nado || null, como: x.como || null })) : null)
 // Divide a repetição em 2 trechos (ex.: 75 = 50 + 25), para começar
 const doisTrechos = (dist, modo) => {
     const d = numero(dist) || 50
@@ -233,7 +233,7 @@ const EditorAlterna = ({ lista, bloco, opcoes, onde, onChange }) => {
                     {!bloco.porTempo && (
                         <label className={styles.marca}><input type='checkbox' checked={Boolean(x.trechos)} onChange={(e) => muda(k, 'trechos', e.target.checked ? doisTrechos(bloco.distancia, x.modo) : null)} /> Trechos</label>
                     )}
-                    {x.trechos && !bloco.porTempo && <Trechos trechos={x.trechos} modos={opcoes.modos} rotulo={`do ${k + 1}º item ${onde}`} onChange={(t) => muda(k, 'trechos', t)} />}
+                    {x.trechos && !bloco.porTempo && <Trechos trechos={x.trechos} opcoes={opcoes} rotulo={`do ${k + 1}º item ${onde}`} onChange={(t) => muda(k, 'trechos', t)} />}
                 </div>
             ))}
             <div className={styles.trocaNados}>
@@ -278,7 +278,8 @@ const NadoDaSerie = ({ rotulo, aria, nados, valor, onChange, bloco, opcoes }) =>
 }
 
 // Trechos dentro da repetição (usuário, 2026-12-05): ex.: 75 = 50 nadando + 25 forte
-const Trechos = ({ trechos, modos, rotulo, onChange }) => (
+// (cada trecho com nado e "como" próprios, opcionais: ex.: 50 borboleta + 25 costas; 25 Forte + 25 perna de costas)
+const Trechos = ({ trechos, opcoes, rotulo, onChange }) => (
     <div className={`${styles.trocaNados} ${styles.trechos}`}>
         {trechos.map((t, m) => (
             <span key={m} className={styles.trecho}>
@@ -286,7 +287,15 @@ const Trechos = ({ trechos, modos, rotulo, onChange }) => (
                 <input type='number' min='5' step='2.5' className={styles.curto} aria-label={`Metros do ${m + 1}º trecho ${rotulo}`} value={t.metros}
                     onChange={(e) => onChange(trechos.map((y, z) => (z === m ? { ...y, metros: e.target.value } : y)))} />
                 <select aria-label={`Modo do ${m + 1}º trecho ${rotulo}`} value={t.modo} onChange={(e) => onChange(trechos.map((y, z) => (z === m ? { ...y, modo: e.target.value } : y)))}>
-                    {modos.map(([v, n]) => <option key={v} value={v}>{v ? n : 'Nadando'}</option>)}
+                    {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{v ? n : 'Nadando'}</option>)}
+                </select>
+                <select aria-label={`Como do ${m + 1}º trecho ${rotulo}`} value={t.como ?? ''} onChange={(e) => onChange(trechos.map((y, z) => (z === m ? { ...y, como: e.target.value || null } : y)))}>
+                    <option value=''>Como a repetição</option>
+                    {(opcoes.comos ?? []).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                </select>
+                <select aria-label={`Nado do ${m + 1}º trecho ${rotulo}`} value={t.nado ?? ''} onChange={(e) => onChange(trechos.map((y, z) => (z === m ? { ...y, nado: e.target.value || null } : y)))}>
+                    <option value=''>Nado da repetição</option>
+                    {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                 </select>
             </span>
         ))}
@@ -531,7 +540,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo, onSalvoContinua }) 
                                 <label className={styles.marca}>
                                     <input type='checkbox' checked={Boolean(b.trechos)} onChange={(e) => mudaBloco(i, 'trechos', e.target.checked ? doisTrechos(b.distancia, b.modo) : null)} /> Dividir a repetição em trechos (ex.: 50 nadando + 25 forte)
                                 </label>
-                                {b.trechos && <Trechos trechos={b.trechos} modos={opcoes.modos} rotulo={`do bloco ${i + 1}`} onChange={(t) => mudaBloco(i, 'trechos', t)} />}
+                                {b.trechos && <Trechos trechos={b.trechos} opcoes={opcoes} rotulo={`do bloco ${i + 1}`} onChange={(t) => mudaBloco(i, 'trechos', t)} />}
                             </div>
                         )}
                         {!b.porTempo && !b.alterna && (

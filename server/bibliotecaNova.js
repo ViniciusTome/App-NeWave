@@ -66,7 +66,10 @@ const segundosOuNulo = (v) => (v === null || v === undefined || v === '' ? null 
 const TROCAS = [25, 50, 100]
 const trocaDe = (t) => (t && Number(t.aCada) ? { aCada: Number(t.aCada), nados: Array.isArray(t.nados) ? t.nados : [] } : null)
 // Modo dividido dentro da repetição (usuário, 2026-12-05): ex.: 75 = 50 nadando + 25 forte. [{ metros, modo }], 2 a 6
-const trechosDe = (t) => (Array.isArray(t) && t.length ? t.map((x) => ({ metros: Number(x?.metros), modo: x?.modo ?? '' })) : null)
+// Cada trecho pode ter o próprio nado e o próprio "como" (usuário, 2026-12-05): ex.: 75 = 50 borboleta + 25 costas;
+// 50 = 25 Forte crawl + 25 perna de costas. Sem nado/como, vale o da repetição
+const trechosDe = (t) => (Array.isArray(t) && t.length ? t.map((x) => ({ metros: Number(x?.metros), modo: x?.modo ?? '', nado: x?.nado || null, como: x?.como || null })) : null)
+const trechosProprios = (lista) => Boolean(lista?.some((t) => t.nado || t.como))
 const comoDe = (c) => c || 'nadando'
 const itemDaAlternancia = (x) => ({
   modo: x?.modo ?? '', nado: x?.nado, troca: trocaDe(x?.troca), como: comoDe(x?.como), trechos: trechosDe(x?.trechos), vezes: Number(x?.vezes ?? 1),
@@ -122,6 +125,7 @@ export function validarSerie(entrada) {
     if (lista.some((t) => !metragemLivreOk(t.metros))) erros.push(`${onde}: metros de cada trecho de 5 em 5 (ou 12,5).`)
     else if (Math.abs(lista.reduce((a, t) => a + t.metros, 0) - b.distancia) > 0.01) erros.push(`${onde}: os trechos precisam somar ${emMetros(b.distancia)} m.`)
     if (lista.some((t) => !MODOS.has(t.modo))) erros.push(`${onde}: escolha o modo de cada trecho.`)
+    if (lista.some((t) => (t.nado && !NADOS.has(t.nado)) || (t.como && !COMOS.has(t.como)))) erros.push(`${onde}: nado ou "como" de trecho inválido.`)
     return lista
   }
   // Alternando a cada repetição: confere a sequência (do bloco, ou do bloco numa série)
@@ -133,6 +137,7 @@ export function validarSerie(entrada) {
       if (!COMOS.has(x.como)) erros.push(`${n}, ${k + 1}º da sequência: escolha nadando, perna, braço ou ondulação.`)
       x.trechos = confereTrechos(x.trechos, b, `${n}, ${k + 1}º da sequência`)
       if (x.trechos) x.modo = x.trechos[0].modo
+      if (x.troca && x.trechos?.some((t) => t.nado)) erros.push(`${n}, ${k + 1}º da sequência: use a troca de nado ou o nado nos trechos, não os dois.`)
     })
     // cada repetição da sequência pode ir num estilo e voltar no outro (troca de nado, como no bloco)
     lista.forEach((x, k) => {
@@ -162,6 +167,7 @@ export function validarSerie(entrada) {
     if (!COMOS.has(b.como)) erros.push(`${n}: escolha nadando, perna, braço ou ondulação.`)
     b.trechos = confereTrechos(b.trechos, b, n)
     if (b.trechos) b.modo = b.trechos[0].modo
+    if (b.troca && b.trechos?.some((t) => t.nado)) erros.push(`${n}: use a troca de nado ou o nado nos trechos, não os dois.`)
     // Alternando a cada repetição (usuário, 2026-12-01): ex.: 6 x 50, 1 de 5 AC e 1 de NEG, alternando até
     // fechar; ou 1 de borboleta e 1 de crawl 5 AC. A sequência (2 a 6) se repete; o 1º vira modo e nado
     if (b.alterna) {
@@ -254,7 +260,7 @@ export const objetivosDa = (serie) => serie.objetivos ?? [serie.objetivo ?? 'tre
 // nado de cada bloco), outro modo; 2 = mesma série e mesmo modo, outro equipamento; 3 = tudo igual (só esta
 // impede salvar)
 // (como e trechos só entram quando existem: as séries de antes continuam com a mesma chave)
-const extras = (x, comModo) => [...(x.como && x.como !== 'nadando' ? [x.como] : []), ...(x.trechos ? [x.trechos.map((t) => [t.metros, comModo ? t.modo : null])] : [])]
+const extras = (x, comModo) => [...(x.como && x.como !== 'nadando' ? [x.como] : []), ...(x.trechos ? [x.trechos.map((t) => [t.metros, comModo ? t.modo : null, ...(t.nado || t.como ? [t.nado, t.como] : [])])] : [])]
 const chaveDaSerie = (serie, comModo) => JSON.stringify({
   vezes: serie.vezes,
   ...(serie.nadosPorSerie && { nadosPorSerie: serie.nadosPorSerie }),
@@ -292,15 +298,22 @@ const textoDaTroca = (t) => {
 }
 
 // Trechos: "50 nadando + 25 Forte"; como: perna, braço, ondulação submersa
-const textoDosTrechos = (lista) => lista.map((t) => `${emMetros(t.metros)} ${t.modo ? MODO[t.modo] : 'nadando'}`).join(' + ')
+// com nado/como próprios em algum trecho, cada trecho leva o seu (ou o da repetição): "50 borboleta + 25 perna de costas"
 const COMO = { perna: 'perna', braco: 'braço', ondulacao: 'ondulação submersa' }
+const textoDosTrechos = (lista, dono) => lista.map((t) => {
+  if (!trechosProprios(lista)) return `${emMetros(t.metros)} ${t.modo ? MODO[t.modo] : 'nadando'}`
+  const como = t.como || dono?.como || 'nadando'
+  const nado = NADO[t.nado || dono?.nado]?.toLowerCase()
+  const jeito = como === 'ondulacao' ? COMO.ondulacao : COMO[como] ? `${COMO[como]} de ${nado}` : nado
+  return [emMetros(t.metros), t.modo ? MODO[t.modo] : null, jeito].filter(Boolean).join(' ')
+}).join(' + ')
 
 // Alternando: "alternando 5 AC / NEG · crawl" (mesmo nado) ou "alternando borboleta / 5 AC crawl";
 // em grupos: "1ª–4ª A1 / 5ª–8ª A2 · crawl"
 const textoDaAlternancia = (lista, repeticoes) => {
-  const mesmoNado = lista.every((x) => !x.troca && x.nado === lista[0].nado && (x.como ?? 'nadando') === (lista[0].como ?? 'nadando'))
-  const um = (x) => [x.trechos ? textoDosTrechos(x.trechos) : x.modo ? MODO[x.modo] : null, mesmoNado ? null : COMO[x.como],
-    mesmoNado || x.como === 'ondulacao' ? null : x.troca ? textoDaTroca(x.troca) : NADO[x.nado]?.toLowerCase()].filter(Boolean).join(' ') || 'nadando'
+  const mesmoNado = lista.every((x) => !x.troca && !trechosProprios(x.trechos) && x.nado === lista[0].nado && (x.como ?? 'nadando') === (lista[0].como ?? 'nadando'))
+  const um = (x) => (trechosProprios(x.trechos) ? textoDosTrechos(x.trechos, x) : [x.trechos ? textoDosTrechos(x.trechos) : x.modo ? MODO[x.modo] : null, mesmoNado ? null : COMO[x.como],
+    mesmoNado || x.como === 'ondulacao' ? null : x.troca ? textoDaTroca(x.troca) : NADO[x.nado]?.toLowerCase()].filter(Boolean).join(' ') || 'nadando')
   const fim = mesmoNado ? ` · ${[COMO[lista[0].como], lista[0].como === 'ondulacao' ? null : NADO[lista[0].nado]?.toLowerCase()].filter(Boolean).join(' ')}` : ''
   // (cada repetição de um jeito, sem repetir a sequência: 1ª ... / 2ª ...)
   const total = lista.reduce((a, x) => a + (x.vezes ?? 1), 0)
@@ -330,7 +343,7 @@ export function textoDaSerie(serie, variacao = 0) {
     const linha = [
       `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${emMetros(b.distancia)} m`}${b.doMeio ? ' do meio' : ''}`,
       // (com modo e nado alternando numa série, o modo fica na linha de cada série)
-      ...(b.alterna ? [textoDaAlternancia(b.alterna, b.repeticoes)] : [b.trechos ? textoDosTrechos(b.trechos) : b.modo && !nps?.some((x) => x[i]?.alterna) ? MODO[b.modo] : null, COMO[b.como],
+      ...(b.alterna ? [textoDaAlternancia(b.alterna, b.repeticoes)] : trechosProprios(b.trechos) ? [textoDosTrechos(b.trechos, b)] : [b.trechos ? textoDosTrechos(b.trechos) : b.modo && !nps?.some((x) => x[i]?.alterna) ? MODO[b.modo] : null, COMO[b.como],
         b.como === 'ondulacao' ? null : b.troca ? textoDaTroca(b.troca) : nps ? null : NADO[b.nado]?.toLowerCase()]),
       porRep[i] ? porRep[i].map((m, r) => `${r + 1}º ${comMaterial(m)}`).join(', ') : eq[i]?.length ? `c/${eq[i].map((x) => EQUIP[x]).join(' + ')}` : null,
       b.descanso ? `D${tempo(b.descanso)}` : null,
