@@ -217,8 +217,11 @@ texto/tabela só na série principal). Regras do usuário (2026-12-05):
 ## Etapa 2.5 — solto, soltura e saúde (v0.6.96, desligado)
 
 - `escolha.js → pesoDoSolto`: no solto e na soltura, pelo formato da série — fracionado (até 100 m em repetições,
-  ex.: 4 x 25, 2 x 50) só para quem nada até 100 m sem parar; quem nada até 100 m não recebe repetição maior do que
-  nada; 400 m ou mais só em treino de mais de 1h30, com peso 0,25. O contexto leva `semPararAte` e `minutos`.
+  ex.: 4 x 25, 2 x 50) só para quem nada até 100 m sem parar; 400 m ou mais só em treino de mais de 1h30, com peso 0,25. O contexto leva `semPararAte` e `minutos`.
+- **Repetição × distância sem parar (todas as partes, usuário):** no máximo o dobro do que o atleta nada sem parar
+  (menor valor da faixa da anamnese), para evoluir a metragem aos poucos; passando do que ele nada, de preferência
+  com material (variação com material nesses blocos ×3; série sem essa opção ÷3). Substitui a divisão das
+  repetições do gerador antigo.
 - `saude.js`: contexto do dia de saúde (objetivo saúde, sem fase e sem prova; as séries de saúde são sem nível),
   volume da principal de 85% + 1% por treino até 100%, velocidade em 5% dos dias e a sobra ≥ 300 m virando mais uma
   série (montagem.js). Usa server/saude/regras.json, as mesmas regras do módulo de saúde de hoje.

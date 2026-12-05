@@ -13,11 +13,11 @@ const atleta = (extra = {}) => ({ subnivel: 'intermediario2', strokes: ['crawl']
 const metrosDas = (lista) => lista.map((c) => metrosDaSerie(c.serie)).sort((a, b) => a - b)
 const ctx = (a) => contextoDaEscolha(a, { fase: 'transicao', primeiraTransicaoFeita: true, data: '2026-12-09' })
 
-test('solto/soltura: fracionado só para quem nada até 100 m sem parar; quem nada pouco não recebe repetição maior', () => {
+test('solto/soltura: fracionado só para quem nada até 100 m sem parar; repetição até o dobro do que nada', () => {
   const normal = candidatas(biblioteca, 'solto', ctx(atleta()))
   assert.ok(normal.length && normal.every((c) => c.serie.blocos.every((b) => b.repeticoes === 1)))
   const pouco = candidatas(biblioteca, 'solto', ctx(atleta({ continuousDistance: '100_200' })))
-  assert.ok(pouco.length && pouco.every((c) => c.serie.blocos.every((b) => b.distancia <= 100)))
+  assert.ok(pouco.length && pouco.every((c) => c.serie.blocos.every((b) => b.distancia <= 200)))
   assert.ok(pouco.some((c) => c.serie.blocos[0].repeticoes > 1))
 })
 

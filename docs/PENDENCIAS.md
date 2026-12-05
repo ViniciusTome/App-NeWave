@@ -370,9 +370,13 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 
     - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** saúde: sobra ≥ 300 m → mais uma série (o mesmo limite do módulo de saúde de hoje).
     - ✅ **Feito no gerador novo (v0.6.96, desligado até a Etapa 3):** solto e soltura pelo formato da série (sem
-      depender do número): fracionado (até 100 m em repetições) só para quem nada até 100 m sem parar; quem nada até
-      100 m não recebe repetição maior do que nada (o app não divide séries; escolha do app, a confirmar); 400 m ou
-      mais só em treino de mais de 1h30, com peso 0,25. Dia de saúde: séries de saúde (sem nível, sem fase, sem
+      depender do número): fracionado (até 100 m em repetições) só para quem nada até 100 m sem parar; 400 m ou
+      mais só em treino de mais de 1h30, com peso 0,25.
+    - ✅ **Repetição e distância sem parar (usuário, 2026-12-05), em todas as partes:** a repetição pode ter no
+      máximo o **dobro** do que o atleta nada sem parar (ex.: nada 50 m → até 100 m: 10 x 100, 1 x 75...), para ele
+      evoluir em metragem aos poucos; e quando passa do que ele nada, **de preferência com material** (a variação com
+      material nesses blocos vale 3x; a série sem essa opção vale 1/3). Vale o menor valor da faixa da anamnese
+      (50–100 m → 50 m). No lugar da regra antiga de dividir as repetições (4 x 100 → 8 x 50). Dia de saúde: séries de saúde (sem nível, sem fase, sem
       prova), volume da principal de 85% subindo 1% por treino até 100% e velocidade em 5% dos dias (as regras de
       server/saude/regras.json).
 39. **Regras do gerador com a biblioteca nova** (usuário, 2026-12-05) — Etapa 2.
