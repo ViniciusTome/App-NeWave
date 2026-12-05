@@ -268,6 +268,12 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - Em cada linha: **modo antes do material**, depois a saída à direita (a/c sempre escrito). Saída igual em
       todas: uma vez só, na linha de cima.
     - Pirâmide (blocos diferentes): uma linha por bloco. Nado diferente por série: "Nado:" com uma série por linha.
+    - **Vezes à esquerda da barra** (usuário, 2026-12-05): a quantidade de vezes que a série se repete (até "1x")
+      fica antes da barra vertical, com o intervalo entre as séries embaixo dele; a barra e os blocos vão para o lado.
+      Ex.:        ┃ 1 x 400 · c/PÉ + PALM   a/c 5'40"
+              1x  ┃ 2 x 200 · c/PÉ          a/c 2'55"
+                  ┃ 4 x 100 · c/PÉ + PALM   a/c 1'25"
+                  ┃ 8 x 50 · c/PÉ           a/c 45"
     - Uma saída só (a do atleta), siglas com o glossário (por extenso na 1ª preparação).
     - Ex.: 3 x 8 x 50 CR · c/2' de intervalo entre as séries
            1ª série: A1 (45") · NAD          a/c 1'
