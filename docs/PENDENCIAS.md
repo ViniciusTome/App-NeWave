@@ -278,6 +278,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       segundos ou em minutos e segundos acima de 1 minuto. Sempre, para todos, tempo exato. Formato: modo, o tempo
       entre parênteses, ponto (·) e o material. Ex.: 1ª série: A1 (45") · NAD  a/c 1'; 2ª série: A2 (42") · c/PÉ
       a/c 55"; num 100: A2 (1'25") · ... Vale também para o AC (melhor tempo + os segundos).
+      POS, NEG, sai/che e Virada: sem tempo. Repetições diferentes dentro da série: "Cada série:" e uma
+      repetição por linha (ex.: 4 x 4 x 50 CR: 1º 50 POS / 2º NEG / 3º sai/che / 4º Virada).
 37. **Tempo em faixa** (usuário, 2026-12-05) — Etapa 2 (regra fechada no fim deste item).
     - Como ele faz hoje: parte da saída e do descanso que quer garantir. Ex.: 6 x 150 CR a/c 3', descanso mínimo
       de 30" → nadar entre 2'20" e 2'30" (no card: A2 (2'20" a 2'30") · NAD  a/c 3').
