@@ -340,3 +340,12 @@ test('biblioteca nova: nado e como próprios em cada trecho', async () => {
   assert.match(validarSerie({ ...idaVolta, blocos: [{ ...idaVolta.blocos[0], trechos: [{ metros: 25, modo: '' }, { metros: 25, modo: '', nado: 'xx' }] }] }).erros.join(' '), /nado ou "como" de trecho/)
   assert.match(validarSerie({ ...idaVolta, blocos: [{ ...idaVolta.blocos[0], troca: { aCada: 25, nados: ['crawl', 'costas'] } }] }).erros.join(' '), /não os dois/)
 })
+
+// Modos novos (usuário, 2026-12-05): ritmo de prova e saída
+test('biblioteca nova: modos ritmo de prova e saída', async () => {
+  const { validarSerie, textoDaSerie } = await import('./bibliotecaNova.js')
+  const r = validarSerie({ objetivos: ['treino'], partes: ['principal'], tipo: 'velocidade', provas: ['200'], vezes: 1,
+    blocos: [{ repeticoes: 4, distancia: 50, modo: 'RP', nado: 'crawl' }, { repeticoes: 4, distancia: 25, modo: 'saida', nado: 'crawl' }] })
+  assert.equal(r.erros, undefined, JSON.stringify(r.erros))
+  assert.equal(textoDaSerie(r.serie), '4 x 50 m · Ritmo de prova · crawl\n4 x 25 m · Saída · crawl')
+})
