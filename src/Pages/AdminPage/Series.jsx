@@ -64,10 +64,6 @@ export const SeriesAdmin = () => {
 
     if (!dados) return erro ? <p className={styles.erro} role='alert'>{erro}</p> : <p>Carregando…</p>
     const nomeDa = Object.fromEntries(dados.opcoes.partes)
-    const tipoDa = Object.fromEntries(dados.opcoes.tipos)
-    const faseDa = Object.fromEntries(dados.opcoes.fases ?? [])
-    const provaDa = Object.fromEntries(dados.opcoes.provas ?? [])
-    const nivelDa = Object.fromEntries(dados.opcoes.niveis ?? [])
     // Filtros para achar a série (usuário, 2026-12-04): parte do treino, nível (grupo) e tipo
     const doNivel = (s) => !nivelFiltro || [s, ...(s.outrosPublicos ?? [])].some((p) => (nivelFiltro === 'sem' ? !p.niveis?.length : (p.niveis ?? []).some((n) => n.startsWith(nivelFiltro))))
     const lista = dados.series.filter((s) => (s.objetivos ?? [s.objetivo ?? 'treino']).includes(objetivo) && (!filtro || (s.partes ?? [s.parte]).includes(filtro)) &&
@@ -133,24 +129,7 @@ export const SeriesAdmin = () => {
             <h4>{nomeDa[parte]} ({itens.length})</h4>
             <ul className={styles.lista}>
                 {itens.map((s) => (
-                    <li key={s.id} className={s.ativa ? '' : styles.inativa}>
-                        <p className={styles.quem}>
-                            nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]}{s.metros ? ` · ${s.metros} m` : ''}{s.minutos ? ` · ${s.minutos} min` : ''}
-                            {s.fases?.length ? ` · ${s.fases.map((x) => faseDa[x]).join(' + ')}` : ''}
-                            {s.niveis?.length ? ` · ${s.niveis.map((x) => nivelDa[x]).join(', ')}` : ''}
-                            {s.provas?.length ? ` · provas de ${s.provas.map((x) => provaDa[x]).join(' + ')}` : ''}
-                            {(s.outrosPublicos ?? []).map((p) => ` · ou: ${[p.fases.map((x) => faseDa[x]).join(' + '), p.niveis.map((x) => nivelDa[x]).join(', '), p.provas.length ? `provas de ${p.provas.map((x) => provaDa[x]).join(' + ')}` : ''].filter(Boolean).join(' · ') || 'todos'}`).join('')}
-                            {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.travada ? ' · 🔒' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
-                        </p>
-                        <pre className={styles.texto}>{s.texto}</pre>
-                        {s.variacoes.length > 1 && <p className={styles.vazio}>{s.variacoes.length} variações de equipamento</p>}
-                        {s.observacao && <p>{s.observacao}</p>}
-                        <div className={styles.acoes}>
-                            <button type='button' onClick={() => setEditando(doServidor(s))}>Editar</button>
-                            <button type='button' onClick={() => ativar(s)}>{s.ativa ? 'Desativar' : 'Ativar'}</button>
-                            <button type='button' className={styles.excluir} onClick={() => apagar(s)}>Apagar</button>
-                        </div>
-                    </li>
+                    <ItemDaSerie key={s.id} s={s} opcoes={dados.opcoes} onEditar={() => setEditando(doServidor(s))} onAtivar={() => ativar(s)} onApagar={() => apagar(s)} />
                 ))}
             </ul>
             </div>
@@ -161,6 +140,41 @@ export const SeriesAdmin = () => {
 
 // Público (usuário, 2026-12-05): fases, níveis e provas; a série pode ter mais de um (a mesma série para
 // outro grupo de atletas)
+
+// Editar uma série vinda do servidor (aba Buscar séries)
+export const EditarSerie = ({ opcoes, serie, onFechar, onAtualizar }) => (
+    <FormDaSerie opcoes={opcoes} inicial={doServidor(serie)} onCancelar={onFechar} onSalvo={onFechar} onSalvoContinua={onAtualizar} />
+)
+
+// Uma série na lista (aba Séries e aba Buscar séries)
+export const ItemDaSerie = ({ s, opcoes, onEditar, onAtivar, onApagar }) => {
+    const nomeDa = Object.fromEntries(opcoes.partes)
+    const tipoDa = Object.fromEntries(opcoes.tipos)
+    const faseDa = Object.fromEntries(opcoes.fases ?? [])
+    const provaDa = Object.fromEntries(opcoes.provas ?? [])
+    const nivelDa = Object.fromEntries(opcoes.niveis ?? [])
+    return (
+        <li className={s.ativa ? '' : styles.inativa}>
+            <p className={styles.quem}>
+                nº {s.id} · {(s.partes ?? [s.parte]).map((p) => nomeDa[p]).join(' + ')} · {tipoDa[s.tipo]}{s.metros ? ` · ${s.metros} m` : ''}{s.minutos ? ` · ${s.minutos} min` : ''}
+                {s.fases?.length ? ` · ${s.fases.map((x) => faseDa[x]).join(' + ')}` : ''}
+                {s.niveis?.length ? ` · ${s.niveis.map((x) => nivelDa[x]).join(', ')}` : ''}
+                {s.provas?.length ? ` · provas de ${s.provas.map((x) => provaDa[x]).join(' + ')}` : ''}
+                {(s.outrosPublicos ?? []).map((p) => ` · ou: ${[p.fases.map((x) => faseDa[x]).join(' + '), p.niveis.map((x) => nivelDa[x]).join(', '), p.provas.length ? `provas de ${p.provas.map((x) => provaDa[x]).join(' + ')}` : ''].filter(Boolean).join(' · ') || 'todos'}`).join('')}
+                {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.travada ? ' · 🔒' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
+            </p>
+            <pre className={styles.texto}>{s.texto}</pre>
+            {s.variacoes.length > 1 && <p className={styles.vazio}>{s.variacoes.length} variações de equipamento</p>}
+            {s.observacao && <p>{s.observacao}</p>}
+            <div className={styles.acoes}>
+                <button type='button' onClick={onEditar}>Editar</button>
+                <button type='button' onClick={onAtivar}>{s.ativa ? 'Desativar' : 'Ativar'}</button>
+                <button type='button' className={styles.excluir} onClick={onApagar}>Apagar</button>
+            </div>
+        </li>
+    )
+}
+
 const Publico = ({ titulo, opcoes, valor, onChange, onTirar }) => {
     const troca = (campo, v) => onChange({ [campo]: valor[campo].includes(v) ? valor[campo].filter((x) => x !== v) : [...valor[campo], v] })
     const grupo = (campo, legenda, lista) => (
@@ -305,7 +319,7 @@ const Trechos = ({ trechos, opcoes, rotulo, onChange }) => (
     </div>
 )
 
-const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo, onSalvoContinua }) => {
+export const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo, onSalvoContinua }) => {
     const [f, setF] = useState(inicial)
     const [conferencia, setConferencia] = useState(null)
     const [erro, setErro] = useState('')

@@ -136,6 +136,7 @@
 /* ---------- Abas e biblioteca nova de séries ---------- */
 .abas {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -336,3 +337,43 @@
 
 .blocoSerie > .campo .marca input[type="checkbox"] { width: auto; flex: none; padding: 0; }
 .blocoSerie > .campo .marca { color: #fff; font-size: 14px; }
+
+/* Aba Buscar séries (pendência 22) */
+.filtros {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 8px;
+}
+
+.volume {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid rgba(127, 209, 255, 0.4);
+    border-radius: 12px;
+    padding: 8px 10px;
+    color: #bfe9ff;
+    font-size: 13px;
+    min-width: 0;
+    margin: 0;
+}
+
+.volumeLinha {
+    display: flex;
+    gap: 8px;
+}
+
+.volumeLinha > .campo {
+    flex: 1;
+    min-width: 0;
+}
+
+.volumeLinha input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.volume input[type='range'] {
+    width: 100%;
+    accent-color: #7fd1ff;
+}
