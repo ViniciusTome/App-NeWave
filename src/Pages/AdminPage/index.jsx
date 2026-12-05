@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { Aside } from '../../components/Aside'
 import { useAuth } from '../../hooks/useAuth'
 import { api } from '../../services/api'
+import { BuscaSeries } from './BuscaSeries'
 import { SeriesAdmin } from './Series'
 import styles from './admin.module.css'
 
@@ -17,7 +18,7 @@ export const AdminPage = () => {
     const [mensagens, setMensagens] = useState([])
     const [busca, setBusca] = useState('')
     const [erro, setErro] = useState('')
-    const [aba, setAba] = useState('painel') // painel | series
+    const [aba, setAba] = useState('painel') // painel | series | busca
 
     const carregar = useCallback(async (termo = '') => {
         try {
@@ -58,8 +59,9 @@ export const AdminPage = () => {
                 <div className={styles.abas}>
                     <button type='button' aria-pressed={aba === 'painel'} onClick={() => setAba('painel')}>Painel</button>
                     <button type='button' aria-pressed={aba === 'series'} onClick={() => setAba('series')}>Séries</button>
+                    <button type='button' aria-pressed={aba === 'busca'} onClick={() => setAba('busca')}>Buscar séries</button>
                 </div>
-                {aba === 'series' ? <SeriesAdmin /> : <>
+                {aba === 'series' ? <SeriesAdmin /> : aba === 'busca' ? <BuscaSeries /> : <>
                 {erro && <p className={styles.erro} role='alert'>{erro}</p>}
                 {resumo && (
                     <div className={styles.numeros}>

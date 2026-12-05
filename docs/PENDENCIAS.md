@@ -157,6 +157,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       **Busca por texto** (sem busca por número): ex.: "6 x 150", "6 de 150", "6x150" acham a mesma série;
       "pirâmide" acha as séries marcadas como pirâmide; vale o texto da série e a observação, sem acento e sem
       maiúscula/minúscula.
+    - ✅ **Feito (v0.6.92, 2026-12-05):** aba "Buscar séries" no admin (`src/Pages/AdminPage/BuscaSeries.jsx`,
+      lógica em `src/utils/buscaSeries.js`). Volume: séries por tempo (sem metragem) ficam de fora quando o volume
+      está filtrado. Fase e prova têm "sem marcação"; equipamento tem "Sem material". Editar abre o mesmo formulário.
 
 23. **Decidido (usuário, 2026-12-05), Etapa 2: série reduzida abaixo de uma série completa** (usuário, 2026-12-04; mais para
     os níveis mais à frente). Se o gerador diminuir uma série de avançado até ficar menor que uma série que já é

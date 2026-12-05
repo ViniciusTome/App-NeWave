@@ -125,3 +125,11 @@ Pendência 37. Em blocos de 150 m ou mais, o criador tem a marcação "Tempo em 
 ## Solto, soltura e saúde (2026-12-05)
 
 A biblioteca vai a 381 séries: as 317 enviadas pelo usuário (74 novas, nº 244 a 317), mais o solto e a soltura da biblioteca antiga (nº 318 a 322) e 59 séries principais de saúde sem nível (nº 323 a 381; fica de fora o misto). As regras antigas que não cabem nos campos da biblioteca nova estão na pendência 38: o 4x25 e o 2x50 só para quem nada até 100 m sem parar, o 400 só em treino acima de 1h30, e a metragem que sobra vira mais uma série. O gerador as aplica na Etapa 2.
+
+## Etapa 2.1: aba Buscar séries (v0.6.92, 2026-12-05)
+
+Pendência 22. É uma aba nova no admin, ao lado de "Séries", que continua só para criar. A aba tem:
+- **Busca por texto:** olha o texto da série, a observação, as marcas (pirâmide, fixa, parâmetro), o tipo e a parte. Ignora acento e maiúsculas. "6 de 150", "6 x 150" e "6x150" são iguais, e um número não acha pedaço de outro ("4x50" não acha "14x50").
+- **Volume:** mínimo e máximo, digitando ou com duas barrinhas, de 25 em 25 m. As séries por tempo ficam de fora quando o volume está filtrado.
+- **Filtros:** fase (ou sem fase), prova (ou sem prova), modo, nado (inclui a troca, a alternância e o nado de cada série) e equipamento (ou "Sem material").
+- **Lista:** cada série tem Editar, Desativar e Apagar, como na aba Séries.
