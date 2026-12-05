@@ -156,6 +156,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     os níveis mais à frente). Se o gerador diminuir uma série de avançado até ficar menor que uma série que já é
     completa para outro nível (ex.: 4 × 4 × 50 da iniciação), usar a série completa (de iniciação) no lugar da
     cortada, no condicionamento. Discutir antes de implementar (Etapa 2).
+    - Com a pendência 39 (2026-12-05): a série completa que entra no lugar só pode ser do nível do atleta ou sem
+      nível; nunca de outro nível.
 
 24. **Biblioteca nova, Etapa 2: versões de nado e tempo de espera** (usuário, 2026-12-04; aprovado, fazer na
     Etapa 2). Detalhes em `_reversa_sdd/forward/biblioteca-nova.md` ("Versões de nado" e "Tempo de espera").
@@ -328,16 +330,18 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - **Prioridade do nível (decidido: por peso):** dentro do que o atleta pode receber (séries do subnível dele ou
       sem nível), as marcadas para o subnível dele têm o dobro de chance; soma-se aos pesos de fase ("Fases no
       sorteio" em `_reversa_sdd/forward/biblioteca-nova.md`).
-    - **Série marcada para um nível nunca vai para outro** (já era regra). Em aberto: a pendência 23 conflita.
+    - **Série marcada para um nível nunca vai para outro** (já era regra). A pendência 23 fica conciliada: a série
+      completa que entra no lugar da cortada é uma do nível do atleta ou sem nível, nunca de outro nível.
     - **AC para Iniciante 1 e 2 e Intermediário 1 (decidido):** só se competem em prova de 50 ou 100 m; fora
       isso, nenhuma série com AC para eles (nem as sem nível). Hoje o gerador antigo dá AC na Transição para
-      qualquer iniciante com tempos (perguntar se corrige já ou na Etapa 2).
+      qualquer iniciante com tempos: corrigir na Etapa 2 (usuário, 2026-12-05).
     - **AC só depois da 1ª Transição (decidido):** em cada periodização, nenhuma série com AC para ninguém até o
       atleta fazer a 1ª fase de Transição. Na 1ª Acumulação, preferência (peso maior) por séries aeróbicas.
-    - **Resistência com prioridade na Transição** para quem compete (peso maior). Em aberto: as resistências
-      marcadas só para a Acumulação (8 séries).
-    - **Variação de equipamento:** o gerador escolhe entre as variações cadastradas que o atleta pode fazer (a
-      confirmar: não inventa combinações).
+    - **Resistência com prioridade na Transição** para quem compete (peso maior). Decidido: as resistências
+      marcadas só para a Acumulação também entram na Transição, com menos chance que as marcadas para a Transição
+      (responde a pendência 19 para o tipo resistência).
+    - **Variação de equipamento:** o gerador escolhe entre as variações cadastradas que o atleta pode fazer;
+      nunca inventa combinações (confirmado).
     - **Sem equipamento perto da prova (decidido):** preferência por variação sem material (nadando) pela fase:
       Acumulação pouca, Transição média, Realização alta.
     - **Card:** equipamento igual em todas as séries aparece uma vez só (formato da pendência 36).
