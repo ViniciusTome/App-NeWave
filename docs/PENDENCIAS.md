@@ -278,7 +278,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       segundos ou em minutos e segundos acima de 1 minuto. Sempre, para todos, tempo exato. Formato: modo, o tempo
       entre parênteses, ponto (·) e o material. Ex.: 1ª série: A1 (45") · NAD  a/c 1'; 2ª série: A2 (42") · c/PÉ
       a/c 55"; num 100: A2 (1'25") · ... Vale também para o AC (melhor tempo + os segundos).
-37. **Tempo em faixa** (usuário, 2026-12-05) — ainda NÃO aplicar; o usuário ainda não sabe a regra do cálculo.
+37. **Tempo em faixa** (usuário, 2026-12-05) — Etapa 2 (regra fechada no fim deste item).
     - Como ele faz hoje: parte da saída e do descanso que quer garantir. Ex.: 6 x 150 CR a/c 3', descanso mínimo
       de 30" → nadar entre 2'20" e 2'30" (no card: A2 (2'20" a 2'30") · NAD  a/c 3').
     - Quando sabe que o atleta não vai conseguir: aumenta o descanso (saída maior) ou muda a faixa. Não é fixo.
@@ -288,4 +288,5 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       2'30" a 2'20".
     - Decidido: o **descanso mínimo é escolhido na série** (no criador). A **saída vem do cálculo do app** (pelo
       modo e pelo tempo do atleta) e a faixa sai dela. Ex.: 6 x 200, descanso 40", atleta a/c 4' → 3'20" a 3'10".
-    - Falta: os 10" valem para qualquer metragem (50 m? 400 m?).
+    - Os 10" são fixos: a faixa só é usada em repetições longas (150, 200, talvez 250 m). No criador, a marcação
+      "Tempo em faixa" só aparece em blocos de 150 m ou mais. Regra fechada; implementar na Etapa 2.
