@@ -299,3 +299,15 @@ test('biblioteca nova: outros públicos (fases, níveis e provas próprios) e p�
   // Provas de 50/100 num outro público liberam a metragem de 5 em 5
   assert.equal(validarSerie({ ...base, blocos: [{ repeticoes: 8, distancia: 35, modo: 'A2', nado: 'crawl' }], outrosPublicos: [{ provas: ['50'] }] }).erros, undefined)
 })
+
+// Nado diferente em cada série com modo e nado alternando a cada repetição (usuário, 2026-12-05)
+test('biblioteca nova: alternar modo e nado a cada repetição dentro de uma série', async () => {
+  const { validarSerie, textoDaSerie } = await import('./bibliotecaNova.js')
+  const base = { objetivos: ['treino'], partes: ['principal'], tipo: 'velocidade', provas: ['50'], vezes: 2, blocos: [{ repeticoes: 4, distancia: 50, modo: 'A2', nado: 'crawl' }] }
+  const r = validarSerie({ ...base, nadosPorSerie: [[{ alterna: [{ modo: 'forte', nado: 'crawl' }, { modo: '', nado: 'melhor_estilo' }] }], ['costas']] })
+  assert.equal(r.erros, undefined, JSON.stringify(r.erros))
+  assert.equal(textoDaSerie(r.serie), '(2x)\n4 x 50 m\n1ª série: 50 alternando Forte crawl / melhor estilo\n2ª série: 50 costas')
+  // A sequência é conferida como a do bloco
+  assert.match(validarSerie({ ...base, nadosPorSerie: [[{ alterna: [{ modo: 'forte', nado: 'crawl', vezes: 4 }, { modo: '', nado: 'crawl', vezes: 4 }] }], ['crawl']] }).erros.join(' '),
+    /Bloco 1 na 1ª série: repetições a menos/)
+})

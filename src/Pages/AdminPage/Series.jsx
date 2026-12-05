@@ -19,12 +19,14 @@ const medidaDo = (b) => (b.porTempo ? (b.minutos ? `${b.minutos}'` : '?') : b.di
 const MEDLEY = ['borboleta', 'costas', 'peito', 'crawl']
 const NOVA = { objetivos: ['treino'], partes: [], fases: [], provas: [], niveis: [], outrosPublicos: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
+const celulaParaEnvio = (c, b) => (c && !Array.isArray(c) && typeof c === 'object'
+    ? { alterna: c.alterna.map((x) => ({ ...x, vezes: Number(x.vezes ?? 1) || 1, trechos: b.porTempo ? null : trechosParaEnvio(x.trechos) })) } : c)
 const paraEnvio = (f) => ({
     ...f,
     vezes: Number(f.vezes),
     intervaloSeries: f.intervaloSeries === '' || f.intervaloSeriesACada ? null : Number(f.intervaloSeries),
     nadosPorSerie: f.nadosPorSerie && Number(f.vezes) > 1
-        ? Array.from({ length: Number(f.vezes) }, (_, k) => f.blocos.map((b, i) => f.nadosPorSerie[k]?.[i] ?? b.nado)) : null,
+        ? Array.from({ length: Number(f.vezes) }, (_, k) => f.blocos.map((b, i) => celulaParaEnvio(f.nadosPorSerie[k]?.[i] ?? b.nado, b))) : null,
     blocos: f.blocos.map((b) => ({
         ...b, repeticoes: Number(b.repeticoes), distancia: b.porTempo ? null : Number(b.distancia),
         troca: b.porTempo ? null : b.troca ?? null,
@@ -84,7 +86,7 @@ export const SeriesAdmin = () => {
     }
 
     if (editando) {
-        return <FormDaSerie opcoes={dados.opcoes} inicial={editando} onCancelar={() => setEditando(null)} onSalvo={() => { setEditando(null); carregar() }} />
+        return <FormDaSerie opcoes={dados.opcoes} inicial={editando} onCancelar={() => setEditando(null)} onSalvo={() => { setEditando(null); carregar() }} onSalvoContinua={carregar} />
     }
     return (
         <section className={styles.bloco}>
@@ -186,10 +188,77 @@ const Publico = ({ titulo, opcoes, valor, onChange, onTirar }) => {
     )
 }
 
+// Alternar modo e nado a cada repetição (no bloco, ou num bloco de uma série): itens com repetições,
+// modo, como, nado, troca de nado e trechos
+const EditorAlterna = ({ lista, bloco, opcoes, onde, onChange }) => {
+    const muda = (k, campo, valor) => onChange(lista.map((y, m) => (m === k ? { ...y, [campo]: valor } : y)))
+    return (
+        <>
+            {lista.map((x, k) => (
+                <div key={k} className={styles.trocaNados}>
+                    <span className={styles.numero}>{k + 1}º</span>
+                    <label className={styles.trocaNados}>
+                        <input type='number' min='1' className={styles.curto} aria-label={`Quantas repetições no ${k + 1}º item ${onde}`} value={x.vezes ?? 1} onChange={(e) => muda(k, 'vezes', e.target.value)} /> rep.
+                    </label>
+                    {!x.trechos && (
+                        <select aria-label={`Modo da ${k + 1}ª repetição ${onde}`} value={x.modo} onChange={(e) => muda(k, 'modo', e.target.value)}>
+                            {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                        </select>
+                    )}
+                    <select aria-label={`Como na ${k + 1}ª repetição ${onde}`} value={x.como ?? 'nadando'} onChange={(e) => muda(k, 'como', e.target.value)}>
+                        {(opcoes.comos ?? [['nadando', 'Nadando']]).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                    </select>
+                    {!x.troca && (
+                        <select aria-label={`Nado da ${k + 1}ª repetição ${onde}`} value={x.nado} onChange={(e) => muda(k, 'nado', e.target.value)}>
+                            {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                        </select>
+                    )}
+                    {!bloco.porTempo && (
+                        <select aria-label={`Troca de nado da ${k + 1}ª repetição ${onde}`} value={x.troca?.aCada ?? ''}
+                            onChange={(e) => muda(k, 'troca', e.target.value ? { aCada: Number(e.target.value), nados: x.troca?.nados ?? [x.nado === 'medley' ? 'borboleta' : x.nado, 'crawl'] } : null)}>
+                            <option value=''>Sem troca</option>
+                            <option value='25'>Ida e volta (25 m)</option>
+                            <option value='50'>Troca a cada 50 m</option>
+                            <option value='100'>Troca a cada 100 m</option>
+                        </select>
+                    )}
+                    {x.troca && !bloco.porTempo && x.troca.nados.map((nd, m) => (
+                        <select key={m} aria-label={`${m + 1}º nado da ${k + 1}ª repetição ${onde}`} value={nd}
+                            onChange={(e) => muda(k, 'troca', { ...x.troca, nados: x.troca.nados.map((y, z) => (z === m ? e.target.value : y)) })}>
+                            {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                        </select>
+                    ))}
+                    {x.troca && !bloco.porTempo && x.troca.nados.length < 4 && <button type='button' onClick={() => muda(k, 'troca', { ...x.troca, nados: [...x.troca.nados, 'crawl'] })}>+ Nado</button>}
+                    {x.troca && !bloco.porTempo && x.troca.nados.length > 2 && <button type='button' onClick={() => muda(k, 'troca', { ...x.troca, nados: x.troca.nados.slice(0, -1) })}>− Nado</button>}
+                    {!bloco.porTempo && (
+                        <label className={styles.marca}><input type='checkbox' checked={Boolean(x.trechos)} onChange={(e) => muda(k, 'trechos', e.target.checked ? doisTrechos(bloco.distancia, x.modo) : null)} /> Trechos</label>
+                    )}
+                    {x.trechos && !bloco.porTempo && <Trechos trechos={x.trechos} modos={opcoes.modos} rotulo={`do ${k + 1}º item ${onde}`} onChange={(t) => muda(k, 'trechos', t)} />}
+                </div>
+            ))}
+            <div className={styles.trocaNados}>
+                {lista.length < 20 && <button type='button' onClick={() => onChange([...lista, { ...lista.at(-1) }])}>+ Repetição</button>}
+                {lista.length > 2 && <button type='button' onClick={() => onChange(lista.slice(0, -1))}>− Repetição</button>}
+            </div>
+            <small>Cada item vale para o nº de repetições dele (ex.: 4 rep. de A1, depois 4 de A2). Se a soma for menor que as repetições do bloco, a sequência se repete até fechar.</small>
+        </>
+    )
+}
+
 // Nado de um bloco numa série (usuário, 2026-12-05): um nado, ou alternando a cada repetição (crawl / estilo)
-const NadoDaSerie = ({ rotulo, aria, nados, valor, onChange }) => {
+const NadoDaSerie = ({ rotulo, aria, nados, valor, onChange, bloco, opcoes }) => {
+    // Alternando modo e nado a cada repetição só nesta série (usuário, 2026-12-05): { alterna: [...] }
+    if (valor && !Array.isArray(valor) && typeof valor === 'object') {
+        return (
+            <div className={`${styles.campo} ${styles.intervaloDepois}`}>
+                <span>{rotulo}: alternando modo e nado <button type='button' onClick={() => onChange(valor.alterna[0]?.nado ?? 'crawl')}>Desfazer</button></span>
+                <EditorAlterna lista={valor.alterna} bloco={bloco} opcoes={opcoes} onde={aria} onChange={(alterna) => onChange({ alterna })} />
+            </div>
+        )
+    }
     const lista = Array.isArray(valor) ? valor : [valor]
     const opcoesDeNado = nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)
+    const item = (nado) => ({ modo: bloco.alterna?.[0]?.modo ?? bloco.modo ?? '', nado, como: 'nadando', vezes: 1 })
     return (
         <div className={styles.campo}>
             <span>{rotulo}</span>
@@ -202,6 +271,7 @@ const NadoDaSerie = ({ rotulo, aria, nados, valor, onChange }) => {
                 ))}
                 {lista.length < 6 && <button type='button' onClick={() => onChange([...lista, 'crawl'])}>{lista.length === 1 ? 'Alternar' : '+ Nado'}</button>}
                 {lista.length > 1 && <button type='button' onClick={() => onChange(lista.length === 2 ? lista[0] : lista.slice(0, -1))}>− Nado</button>}
+                <button type='button' onClick={() => onChange({ alterna: (lista.length > 1 ? lista : [lista[0], lista[0]]).map(item) })}>Alternar modo e nado</button>
             </div>
         </div>
     )
@@ -225,7 +295,7 @@ const Trechos = ({ trechos, modos, rotulo, onChange }) => (
     </div>
 )
 
-const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
+const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo, onSalvoContinua }) => {
     const [f, setF] = useState(inicial)
     const [conferencia, setConferencia] = useState(null)
     const [erro, setErro] = useState('')
@@ -250,9 +320,6 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     const mudaTroca = (i, aCada) => setF((x) => ({
         ...x, blocos: x.blocos.map((b, k) => (k !== i ? b : !aCada ? { ...b, troca: null }
             : { ...b, troca: { aCada: Number(aCada), nados: b.troca?.nados ?? [b.nado === 'medley' ? 'borboleta' : b.nado, 'crawl'] } })),
-    }))
-    const mudaAlterna = (i, k, campo, valor) => setF((x) => ({
-        ...x, blocos: x.blocos.map((b, j) => (j !== i ? b : { ...b, alterna: b.alterna.map((y, m) => (m === k ? { ...y, [campo]: valor } : y)) })),
     }))
     const mudaNadoDaTroca = (i, k, nado) => setF((x) => ({
         ...x, blocos: x.blocos.map((b, j) => {
@@ -322,12 +389,19 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     const tiraVariacao = (vi) => setF((x) => ({ ...x, variacoes: x.variacoes.filter((_, k) => k !== vi) }))
     const trocaParte = (p) => muda('partes', f.partes.includes(p) ? f.partes.filter((x) => x !== p) : [...f.partes, p])
 
-    const salvar = async () => {
+    // Salvar e fazer outra versão (usuário, 2026-12-05): salva e deixa o formulário preenchido, como uma série
+    // nova, para trocar só o nado (crawl, estilo, misto) sem abrir outra aba
+    const [salva, setSalva] = useState('')
+    const salvar = async (continuar = false) => {
         setSalvando(true)
         setErro('')
+        setSalva('')
         try {
-            await api(f.id ? `/admin/series/${f.id}` : '/admin/series', { method: f.id ? 'PUT' : 'POST', body: envio })
-            onSalvo()
+            const r = await api(f.id ? `/admin/series/${f.id}` : '/admin/series', { method: f.id ? 'PUT' : 'POST', body: envio })
+            if (!continuar) return onSalvo()
+            setF((x) => ({ ...x, id: undefined }))
+            setSalva(`Série nº ${r?.serie?.id ?? f.id} salva. Troque o nado (ou o que quiser) e salve a próxima versão.`)
+            onSalvoContinua?.()
         } catch (err) {
             setErro(err.message)
         } finally {
@@ -491,53 +565,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                             </label>
                             {b.alterna && (
                                 <>
-                                    {b.alterna.map((x, k) => (
-                                        <div key={k} className={styles.trocaNados}>
-                                            <span className={styles.numero}>{k + 1}º</span>
-                                            <label className={styles.trocaNados}>
-                                                <input type='number' min='1' className={styles.curto} aria-label={`Quantas repetições no ${k + 1}º item do bloco ${i + 1}`} value={x.vezes ?? 1} onChange={(e) => mudaAlterna(i, k, 'vezes', e.target.value)} /> rep.
-                                            </label>
-                                            {!x.trechos && (
-                                                <select aria-label={`Modo da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.modo} onChange={(e) => mudaAlterna(i, k, 'modo', e.target.value)}>
-                                                    {opcoes.modos.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-                                                </select>
-                                            )}
-                                            <select aria-label={`Como na ${k + 1}ª repetição do bloco ${i + 1}`} value={x.como ?? 'nadando'} onChange={(e) => mudaAlterna(i, k, 'como', e.target.value)}>
-                                                {(opcoes.comos ?? [['nadando', 'Nadando']]).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-                                            </select>
-                                            {!x.troca && (
-                                                <select aria-label={`Nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.nado} onChange={(e) => mudaAlterna(i, k, 'nado', e.target.value)}>
-                                                    {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-                                                </select>
-                                            )}
-                                            {!b.porTempo && (
-                                                <select aria-label={`Troca de nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={x.troca?.aCada ?? ''}
-                                                    onChange={(e) => mudaAlterna(i, k, 'troca', e.target.value ? { aCada: Number(e.target.value), nados: x.troca?.nados ?? [x.nado === 'medley' ? 'borboleta' : x.nado, 'crawl'] } : null)}>
-                                                    <option value=''>Sem troca</option>
-                                                    <option value='25'>Ida e volta (25 m)</option>
-                                                    <option value='50'>Troca a cada 50 m</option>
-                                                    <option value='100'>Troca a cada 100 m</option>
-                                                </select>
-                                            )}
-                                            {x.troca && !b.porTempo && x.troca.nados.map((nd, m) => (
-                                                <select key={m} aria-label={`${m + 1}º nado da ${k + 1}ª repetição do bloco ${i + 1}`} value={nd}
-                                                    onChange={(e) => mudaAlterna(i, k, 'troca', { ...x.troca, nados: x.troca.nados.map((y, z) => (z === m ? e.target.value : y)) })}>
-                                                    {opcoes.nados.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-                                                </select>
-                                            ))}
-                                            {x.troca && !b.porTempo && x.troca.nados.length < 4 && <button type='button' onClick={() => mudaAlterna(i, k, 'troca', { ...x.troca, nados: [...x.troca.nados, 'crawl'] })}>+ Nado</button>}
-                                            {x.troca && !b.porTempo && x.troca.nados.length > 2 && <button type='button' onClick={() => mudaAlterna(i, k, 'troca', { ...x.troca, nados: x.troca.nados.slice(0, -1) })}>− Nado</button>}
-                                            {!b.porTempo && (
-                                                <label className={styles.marca}><input type='checkbox' checked={Boolean(x.trechos)} onChange={(e) => mudaAlterna(i, k, 'trechos', e.target.checked ? doisTrechos(b.distancia, x.modo) : null)} /> Trechos</label>
-                                            )}
-                                            {x.trechos && !b.porTempo && <Trechos trechos={x.trechos} modos={opcoes.modos} rotulo={`do ${k + 1}º item do bloco ${i + 1}`} onChange={(t) => mudaAlterna(i, k, 'trechos', t)} />}
-                                        </div>
-                                    ))}
-                                    <div className={styles.trocaNados}>
-                                        {b.alterna.length < 20 && <button type='button' onClick={() => mudaBloco(i, 'alterna', [...b.alterna, { ...b.alterna.at(-1) }])}>+ Repetição</button>}
-                                        {b.alterna.length > 2 && <button type='button' onClick={() => mudaBloco(i, 'alterna', b.alterna.slice(0, -1))}>− Repetição</button>}
-                                    </div>
-                                    <small>Cada item vale para o nº de repetições dele (ex.: 4 rep. de A1, depois 4 de A2). Se a soma for menor que as repetições do bloco, a sequência se repete até fechar.</small>
+                                    <EditorAlterna lista={b.alterna} bloco={b} opcoes={opcoes} onde={`do bloco ${i + 1}`} onChange={(l) => mudaBloco(i, 'alterna', l)} />
                                 </>
                             )}
                         </div>
@@ -561,7 +589,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                         <p className={styles.quem}>{k + 1}ª série</p>
                         <div className={styles.trocaNados}>
                             {f.blocos.map((b, i) => (
-                                <NadoDaSerie key={i} rotulo={`${b.repeticoes || '?'}×${medidaDo(b)}`} aria={`do bloco ${i + 1} na ${k + 1}ª série`} nados={opcoes.nados}
+                                <NadoDaSerie key={i} rotulo={`${b.repeticoes || '?'}×${medidaDo(b)}`} aria={`do bloco ${i + 1} na ${k + 1}ª série`} nados={opcoes.nados} bloco={b} opcoes={opcoes}
                                     valor={f.nadosPorSerie[k]?.[i] ?? b.nado}
                                     onChange={(valor) => setF((x) => ({
                                         ...x, nadosPorSerie: Array.from({ length: Number(x.vezes) }, (_, kk) => x.blocos.map((bb, ii) =>
@@ -649,8 +677,10 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                 {conferencia?.erros?.length > 0 && <ul className={styles.pendencias}>{conferencia.erros.map((e) => <li key={e}>{e}</li>)}</ul>}
             </div>
             {erro && <p className={styles.erro} role='alert'>{erro}</p>}
+            {salva && <p role='status' className={styles.quem}>✓ {salva}</p>}
             <div className={styles.acoes}>
-                <button type='button' className={styles.botao} onClick={salvar} disabled={salvando || iguais.some((s) => s.nivel === 3) || conferencia?.erros?.length > 0}>{salvando ? 'Salvando…' : 'Salvar série'}</button>
+                <button type='button' className={styles.botao} onClick={() => salvar()} disabled={salvando || iguais.some((s) => s.nivel === 3) || conferencia?.erros?.length > 0}>{salvando ? 'Salvando…' : 'Salvar série'}</button>
+                <button type='button' onClick={() => salvar(true)} disabled={salvando || iguais.some((s) => s.nivel === 3) || conferencia?.erros?.length > 0}>Salvar e fazer outra versão</button>
                 <button type='button' onClick={onCancelar}>Cancelar</button>
             </div>
         </section>
