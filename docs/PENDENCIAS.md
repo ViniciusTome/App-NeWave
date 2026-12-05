@@ -369,6 +369,16 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       principal, o gerador põe mais uma série, e assim por diante (como hoje no módulo de saúde).
 
     - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** saúde: sobra ≥ 300 m → mais uma série (o mesmo limite do módulo de saúde de hoje).
+    - ✅ **Feito no gerador novo (v0.6.96, desligado até a Etapa 3):** solto e soltura pelo formato da série (sem
+      depender do número): fracionado (até 100 m em repetições) só para quem nada até 100 m sem parar; 400 m ou
+      mais só em treino de mais de 1h30, com peso 0,25.
+    - ✅ **Repetição e distância sem parar (usuário, 2026-12-05), em todas as partes:** a repetição pode ter no
+      máximo o **dobro** do que o atleta nada sem parar (ex.: nada 50 m → até 100 m: 10 x 100, 1 x 75...), para ele
+      evoluir em metragem aos poucos; e quando passa do que ele nada, **de preferência com material** (a variação com
+      material nesses blocos vale 3x; a série sem essa opção vale 1/3). Vale o menor valor da faixa da anamnese
+      (50–100 m → 50 m). No lugar da regra antiga de dividir as repetições (4 x 100 → 8 x 50). Dia de saúde: séries de saúde (sem nível, sem fase, sem
+      prova), volume da principal de 85% subindo 1% por treino até 100% e velocidade em 5% dos dias (as regras de
+      server/saude/regras.json).
 39. **Regras do gerador com a biblioteca nova** (usuário, 2026-12-05) — Etapa 2.
     - **Prioridade do nível (decidido: por peso):** dentro do que o atleta pode receber (séries do subnível dele ou
       sem nível), as marcadas para o subnível dele têm o dobro de chance; soma-se aos pesos de fase ("Fases no
@@ -397,3 +407,11 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     (parte separada): vai junto com os nados, para treinar potência. O usuário explica depois como fica; até lá, o
     gerador novo não depende da parte de perna para esses atletas. (A Realização que falta na biblioteca o usuário
     cadastra depois.)
+
+41. ✅ **Nível pela distância sem parar** (usuário, 2026-12-05; feito em v0.6.97). Teto: até 50 m → Iniciante 1; de 50
+    a 200 m → até Iniciante 2; de 200 a 400 m → até Intermediário 1; mais de 400 m → como estava (os pontos decidem).
+    Antes (DEC-L04): até 100 m → Iniciante 1; até 400 m → até Iniciante 2; Intermediário só com mais de 400 m.
+    - Escolhas do app (o usuário não respondeu; pode mudar): o velocista sem teste segue a mesma tabela (antes ia
+      direto para Iniciante 2); o condicionamento continua por distância — o Intermediário 1 que nada de 200 a 400 m
+      segue sem o teste de 400 m até nadar 400 m sem parar.
+    - Quem já usa o app não muda sozinho: na próxima preparação recebe a sugestão de subir (reclassificação).

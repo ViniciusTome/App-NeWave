@@ -27,6 +27,9 @@
 - **N4 · Subnível pelos pontos:** I1 < 20% · I2 20–35% · Int1 35–47% · Int2 47–59% · Int3 59–70% · Av1 70–85% · Av2 ≥ 85%.
   **Elite** = Avançado 2 + tempo de elite em alguma distância.
 - **N5 · Requisitos:**
+  - **Teto pela distância sem parar (usuário, 2026-12-05; substitui as duas linhas abaixo):** até 50 m → Iniciante 1;
+    de 50 a 200 m → até Iniciante 2; de 200 a 400 m → até Intermediário 1; mais de 400 m → sem teto. O velocista
+    sem teste segue a mesma tabela; o condicionamento (sem teste de 400 m) continua para quem não nada 400 m sem parar.
   - Iniciante 2: mais de 100 m sem parar.
   - Intermediário: mais de 400 m sem parar; sem nenhum tempo, teto no Intermediário 3.
   - Avançado: o do intermediário + teste.

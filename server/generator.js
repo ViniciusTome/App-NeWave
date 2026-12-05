@@ -43,7 +43,7 @@ const DIAS_PADRAO = 14 // PROVISÓRIO: gera duas semanas de treinos
 
 // Distância que o atleta aguenta sem parar, pela faixa da anamnese (o começo
 // da faixa: quem marcou "100 a 200 m" tem garantidos 100 m)
-const SEM_PARAR = {
+export const SEM_PARAR = {
     ate_50: 50, '50_100': 50, '100_200': 100, '200_400': 200, '400_1000': 400, '1000_2000': 1000, mais_2000: 2000,
 }
 

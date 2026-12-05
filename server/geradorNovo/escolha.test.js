@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { candidatas, chaveDeGemea, contextoDaEscolha, escolherSerie, escolherVariacao, espera, nadaOsNados, pesoBase, PESOS, temAC } from './escolha.js'
+import { candidatas, chaveDeGemea, materialNosLongos, contextoDaEscolha, escolherSerie, escolherVariacao, espera, nadaOsNados, pesoBase, PESOS, temAC } from './escolha.js'
 
 const biblioteca = JSON.parse(readFileSync(new URL('../series/biblioteca-nova.json', import.meta.url)))
 const ctx = (extra = {}) => ({
@@ -120,4 +120,23 @@ test('gerador atual: Iniciante 1/2 e Intermediário 1 sem AC, a não ser que com
   assert.equal(semACPeloNivel({ subnivel: 'intermediario1', provas: [] }), true)
   assert.equal(semACPeloNivel({ subnivel: 'iniciante1', provas: [{ distancia: 200 }, { distancia: 50 }] }), false)
   assert.equal(semACPeloNivel({ subnivel: 'intermediario2', provas: [] }), false)
+})
+
+test('escolha: repetição no máximo o dobro do que o atleta nada sem parar; passando, de preferência com material', () => {
+  const c = ctx({ semPararAte: 50 })
+  assert.equal(pesoBase(serie(1, { blocos: [bloco({ repeticoes: 10, distancia: 200 })] }), 'principal', c), 0)
+  assert.ok(pesoBase(serie(1, { blocos: [bloco({ repeticoes: 10, distancia: 100 })] }), 'principal', c) > 0)
+  // 100 sem material possível: peso 1/3; com a opção de material: peso cheio
+  const sem = serie(1, { blocos: [bloco({ repeticoes: 10, distancia: 100 })] })
+  const com = serie(2, { blocos: [bloco({ repeticoes: 10, distancia: 100 })], variacoes: [{ equipamentos: [[]] }, { equipamentos: [['pe_de_pato']] }] })
+  assert.equal(pesoBase(sem, 'principal', c), PESOS.semFase / PESOS.comMaterialAcimaDoSemParar)
+  assert.equal(pesoBase(com, 'principal', c), PESOS.semFase)
+  assert.ok(materialNosLongos(com, com.variacoes[1], 50) && !materialNosLongos(com, com.variacoes[0], 50))
+  let r = 1
+  const random = () => ((r = (r * 9301 + 49297) % 233280) / 233280)
+  let comPe = 0
+  for (let i = 0; i < 2000; i++) if (escolherVariacao(com, c, [], random) === 1) comPe++
+  assert.ok(comPe > 1150, String(comPe)) // 3 contra 1,75 (Transição) ≈ 63%
+  // sem a distância sem parar (não informada): sem a regra
+  assert.ok(pesoBase(serie(1, { blocos: [bloco({ repeticoes: 2, distancia: 800 })] }), 'principal', ctx({ semPararAte: null })) > 0)
 })

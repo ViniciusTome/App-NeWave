@@ -112,19 +112,22 @@ export function computeLevel(profile, time400, opcoes = {}) {
   if (i === -1) i = idx('avancado2')
 
   // Requisitos (item 5)
+  // Teto pela distância sem parar (usuário, 2026-12-05): até 50 m → Iniciante 1; de 50 a 200 m → até Iniciante 2;
+  // de 200 a 400 m → até Intermediário 1; mais de 400 m → sem teto (os pontos decidem)
   const semParar = profile.continuousDistance
-  const maisDe100 = !['ate_50', '50_100'].includes(semParar)
+  const maisDe50 = semParar !== 'ate_50'
+  const maisDe200 = ['200_400', '400_1000', '1000_2000', 'mais_2000'].includes(semParar)
   const maisDe400 = ['400_1000', '1000_2000', 'mais_2000'].includes(semParar)
   // Velocista: tem teste de 50 ou 100 m, ou a prova alvo é de 50 ou 100 m
   const testeCurto = tempos.some((t) => [50, 100].includes(t.distance) && testLevelPoints(t))
   const velocista = testeCurto || [50, 100].includes(provaAlvo)
   if (velocista && testeCurto) {
     // Com teste de 50/100 m: chega a intermediário ou avançado sem o mínimo sem parar
-  } else if (velocista && !maisDe400) {
-    i = idx('iniciante2') // sem teste: Iniciante 2 (salvo se nadar mais de 400 m sem parar)
   } else {
-    if (!maisDe100) i = Math.min(i, idx('iniciante1')) // Iniciante 2: mais de 100 m sem parar
-    if (!maisDe400) i = Math.min(i, idx('iniciante2')) // Intermediário: mais de 400 m sem parar
+    // (o velocista sem teste segue a mesma tabela)
+    if (!maisDe50) i = Math.min(i, idx('iniciante1'))
+    if (!maisDe200) i = Math.min(i, idx('iniciante2'))
+    if (!maisDe400) i = Math.min(i, idx('intermediario1'))
   }
   if (!comTempo) i = Math.min(i, idx('intermediario3')) // sem nenhum tempo: teto no Intermediário 3 (Avançado exige teste)
   // Elite: Avançado 2 + tempo de elite em alguma distância
