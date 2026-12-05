@@ -169,3 +169,26 @@ Pendência 22. É uma aba nova no admin, ao lado de "Séries", que continua só 
 **4. Variação:** só as cadastradas que o atleta pode fazer. A já usada na periodização perde a vez para as outras. A variação sem material tem peso ×1,25 na Acumulação, ×1,75 na Transição e ×3 na Realização.
 
 **Gerador atual:** desde a v0.6.93, Iniciante 1 e 2 e Intermediário 1 não recebem AC, a não ser que competam em 50 ou 100 (`semACPeloNivel`).
+
+## Etapa 2.3 — ajustar ao tempo e tempos do atleta (v0.6.94, desligado)
+
+`server/geradorNovo/tempo.js` e `server/geradorNovo/montagem.js`.
+
+- **Saídas** pelos tempos do atleta (as funções do gerador atual): sem modo = A1; NEG, POS, saída e chegada e
+  Virada = ritmo livre; N AC; Forte = saída da velocidade; RP = ritmo da meta da prova (sem meta: A3);
+  descanso escrito somado ao tempo de nado; fator do estilo pelo nado mais lento do bloco. Sem teste de 400 m:
+  o descanso no lugar da saída. **Tempo em faixa:** de cima = saída − descanso mínimo; de baixo = 10" a menos.
+- **Cortes (só diminui):** comum — número de séries e repetições na mesma proporção; travada — só o número de
+  séries; fixa — inteira ou nenhuma; pirâmide — degraus do fim até o meio (mínimo 2), depois a metade e de novo
+  do fim. Blocos por tempo contam pela metragem equivalente do atleta.
+- **Pendência 23:** cortada abaixo de uma completa que cabe → a completa (do nível ou sem nível). A escolhida
+  preenche pelo menos **75%** da metragem da parte quando houver alguma (valor inicial).
+- **Sobra:** iniciante ≥ 30% → mais uma principal alternando crawl / estilo; saúde ≥ 300 m → mais uma série;
+  só 50/100 → velocidade um nível abaixo (Forte → A3 → A2 → A1; a partir de 100 m; não no dia com principal 2).
+- **Principal 2:** 35% dos treinos, 60/40 sorteando a maior, Acumulação e Transição, quem compete só 50/100.
+- **Complemento** (só 50/100): Transição 70%; Acumulação 10% → 40% do começo ao fim; Realização fora
+  (valores iniciais).
+- **Dia de volume:** Acumulação, intermediário para cima, prova de 200 / 400+ ou sem prova; 1x/semana → a cada 3
+  semanas, 2–3x → a cada 2, 4x+ → toda semana; ≥ 1h30 igual à principal única e longa; > 1h: aquecimento 10%,
+  perna 15%, principal 75% + 100 m de soltura; ≤ 1h: aquecimento 10%, principal 90% + 100 m (30 min sem
+  soltura); velocidade no máximo 4 x 25 forte se sobrar tempo.

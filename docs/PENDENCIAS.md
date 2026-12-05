@@ -169,6 +169,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       nível do atleta ou sem nível; nunca de outro nível. Há opção de sobra: 81 aeróbicas sem nível, de 400 a
       2.800 m (contagem de 2026-12-05).
 
+    - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** série cortada abaixo de uma completa que cabe → a completa (do nível ou sem nível); a escolhida preenche pelo menos 75% da metragem da parte quando houver (valor inicial, ajustável).
 24. **Biblioteca nova, Etapa 2: versões de nado e tempo de espera** (usuário, 2026-12-04; aprovado, fazer na
     Etapa 2). Detalhes em `_reversa_sdd/forward/biblioteca-nova.md` ("Versões de nado" e "Tempo de espera").
     Perguntar ao usuário antes de fazer:
@@ -256,6 +257,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       treinos (o usuário ajusta depois se precisar), divisão **60/40**; no dia com principal 2, a velocidade da
       sobra (pendência 32) não entra (três séries fortes seguidas seria demais). Pendência 30 toda decidida.
 
+    - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** complemento: Transição 70%; Acumulação de 10% no começo a 40% no fim; Realização 0 (valores iniciais, ajustáveis). Principal 2: 35%, 60/40 sorteando a maior, só quem compete só 50/100, Acumulação e Transição.
 31. ✅ **Feito em 2026-12-05 (na anamnese o atleta continua marcando só "Paraquedas"; confirmar).** **Paraquedas em 3 tamanhos e aviso** (usuário, 2026-12-05; proposta, aguardando ok). Pequeno (PqP), médio
     (PqM), grande (PqG). No treino, um aviso como o do solto: "Se não sair do lugar com o PqG, use o PqM até
     ganhar força" (um nível abaixo; PqM → PqP). ✅ Decidido (usuário, 2026-12-05): a anamnese continua só com
@@ -267,6 +269,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     Decidido: o máximo é o Forte; Forte → A3 → A2 → A1 (o A1 fica como está). AC, NEG, POS e saída e chegada
     não entram em séries de velocidade (não mudam).
 
+    - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** velocidade da sobra um nível abaixo (a partir de 100 m de sobra); não entra no dia com principal 2.
 33. **Iniciante: segunda série principal quando sobra muita metragem** (usuário, 2026-12-05; Etapa 2). Vale para
     o iniciante com qualquer número de provas. Se a principal escolhida for curta (ex.: 8 x 25) e sobrar muita
     metragem, entra mais uma série principal:
@@ -274,6 +277,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - nada outro estilo: se a primeira foi de crawl, a segunda é de estilo, e vice-versa.
     Decidido: "muita metragem" = sobrar 30% ou mais do volume da principal. Enquanto continuar sobrando 30% ou
     mais, vai entrando mais série, sempre alternando crawl / estilo (quem só nada crawl: todas de crawl).
+    - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** iniciante: sobra ≥ 30% → mais uma principal, alternando crawl / estilo.
 34. **Séries com nados específicos só para quem nada medley / 4 estilos** (usuário, 2026-12-05) — Etapa 2 (gerador).
     Séries que trazem borboleta, costas ou peito escritos (ex.: 4 x 75 com 50 borboleta + 25 costas, 50 costas +
     25 peito...) só vão para quem nada medley ou os 4 estilos. Quem não nada não recebe.
@@ -292,6 +296,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - Velocidade curta (no máximo 4 x 25 forte) só quando sobrar tempo, nos grupos de até 1h e de 1h a 1h30.
     - Sem técnica e sem solto. Principal aeróbica (A1/A2), podendo ter um pouco de A3 no fim (o usuário
       ainda vai criar uma regra própria para a 1ª Acumulação).
+    - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** dia de volume: quando entra (fase, nível, prova, frequência) e as partes pelo tempo do treino.
 36. **Card mais limpo, no estilo do caderno do treinador** (usuário, 2026-12-05) — Etapa 2, junto com a biblioteca nova. **Decidido (usuário, 2026-12-05): este é o formato oficial de exibição da série principal, no card e na tela cheia.**
     - O que é igual em todas as séries vai uma vez só, na linha de cima (vezes x repetições x metragem, nado,
       intervalo entre as séries). O que muda vai embaixo, uma série (ou um bloco) por linha, uma abaixo da outra.
@@ -354,6 +359,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - **Metragem que sobra** (usuário, 2026-12-05): no treino de saúde, se sobra metragem depois da série
       principal, o gerador põe mais uma série, e assim por diante (como hoje no módulo de saúde).
 
+    - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** saúde: sobra ≥ 300 m → mais uma série (o mesmo limite do módulo de saúde de hoje).
 39. **Regras do gerador com a biblioteca nova** (usuário, 2026-12-05) — Etapa 2.
     - **Prioridade do nível (decidido: por peso):** dentro do que o atleta pode receber (séries do subnível dele ou
       sem nível), as marcadas para o subnível dele têm o dobro de chance; soma-se aos pesos de fase ("Fases no
