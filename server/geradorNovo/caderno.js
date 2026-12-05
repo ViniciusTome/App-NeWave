@@ -160,9 +160,19 @@ export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
   const saidaUnica = todosIguais(todas.map((c) => c.saida)) ? todas[0].saida : null
   const base = { frase: frase(athlete, serie), colunas: null, saida: saidaUnica }
   const saidaDa = (c) => (saidaUnica ? null : c.saida)
-  const seta = (c) => (c.sub.length ? {
-    linhas: c.sub.map((x) => ({ rotulo: x.rotulo, partes: partes(normal(x.nado), menor(x.modo), normal(x.material)) })),
-  } : null)
+  // Repetições iguais SEGUIDAS juntam numa linha: "2x c/PÉ + PALM", "2x c/PALM"; alternadas não (usuário, 2026-12-05)
+  const seta = (c) => {
+    if (!c.sub.length) return null
+    const linhas = c.sub.map((x) => ({ rotulo: x.rotulo, partes: partes(normal(x.nado), menor(x.modo), normal(x.material)) }))
+    const grupos = []
+    for (const l of linhas) {
+      const ultimo = grupos.at(-1)
+      if (ultimo && JSON.stringify(ultimo.partes) === JSON.stringify(l.partes)) ultimo.n++
+      else grupos.push({ ...l, n: 1 })
+    }
+    if (grupos.length === linhas.length) return { linhas }
+    return { linhas: grupos.map(({ n, partes: p }) => ({ rotulo: `${n}x`, partes: p })) }
+  }
   const seriesIguais = vezes === 1 || serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i])))
   const umBloco = serie.blocos.length === 1
 
