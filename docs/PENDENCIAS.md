@@ -243,8 +243,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       o atleta; o usuário vai pensar).
     - ✅ **Principal 1 e 2** (usuário, 2026-12-05): para quem compete só 50 e 100, a ordem é aquecimento → técnica →
       complemento → principal → às vezes **principal 2**. Pode entrar na **Acumulação e na Transição**. O tempo da
-      principal se divide entre as duas por sorteio (sorteia qual é a maior). Proposta (a confirmar): entra em
-      ~30% dos treinos, divisão 60/40; no dia com principal 2, a velocidade da sobra (pendência 32) não entra.
+      principal se divide entre as duas por sorteio (sorteia qual é a maior). **Decidido:** entra em **40%** dos
+      treinos (o usuário abaixa depois se ficar alto), divisão **60/40**. A confirmar: no dia com principal 2, a
+      velocidade da sobra (pendência 32) não entra.
 
 31. ✅ **Feito em 2026-12-05 (na anamnese o atleta continua marcando só "Paraquedas"; confirmar).** **Paraquedas em 3 tamanhos e aviso** (usuário, 2026-12-05; proposta, aguardando ok). Pequeno (PqP), médio
     (PqM), grande (PqG). No treino, um aviso como o do solto: "Se não sair do lugar com o PqG, use o PqM até
