@@ -1,0 +1,188 @@
+// Gerador novo, Etapa 2 (parte 4): a série principal no formato do caderno do treinador (pendência 36), o
+// formato oficial no card e na tela cheia. O servidor monta o modelo; o card só desenha (SerieCaderno).
+// - À esquerda da barra: as vezes (e o bloco, quando todas as séries são iguais e de um bloco só), o nado e o
+//   intervalo entre as séries. Dentro da barra: uma linha por bloco ou por série.
+// - Em cada linha: modo com o tempo do atleta entre parênteses, "·", o material e o a/c à direita.
+// - O que é igual em todas as linhas vai uma vez só (material e saída: na linha de cima).
+// - Material mudando por série com os blocos iguais: colunas 1ª, 2ª... (até 4), a/c embaixo do bloco.
+// - Na 1ª preparação, uma frase por extenso embaixo (o card mostra só quando `extenso`).
+import { bestTimeFor } from '../generator.js'
+import { repSeconds } from '../series/regras.js'
+import { fatorDoBloco, saidaDoBloco } from './tempo.js'
+
+const tempo = (s) => {
+  const r = Math.round(s)
+  return r >= 60 ? `${Math.floor(r / 60)}'${r % 60 ? `${String(r % 60).padStart(2, '0')}"` : ''}` : `${r}"`
+}
+const metros = (d) => String(d).replace('.', ',')
+const NADO = { crawl: 'CR', costas: 'CO', peito: 'PE', borboleta: 'BO', medley: 'MD', livre: 'Livre' }
+const NADO_EXTENSO = { crawl: 'crawl', costas: 'costas', peito: 'peito', borboleta: 'borboleta', medley: 'medley', livre: 'livre' }
+const COMO = { perna: 'PR', braco: 'BR', ondulacao: 'ondulação submersa' }
+const EQUIP = { pe_de_pato: 'PÉ', palmar: 'PALM', pull_buoy: 'BOIA', prancha: 'Prancha', paraquedas_p: 'PqP', paraquedas_m: 'PqM', paraquedas_g: 'PqG', elastico: 'Elástico', snorkel: 'SNK' }
+const MODO = { '': 'A1', 'sai/che': 'sai/che', virada: 'Virada', forte: 'Forte', solto: 'Solto' }
+const COM_TEMPO = /^(A[123]|\d+ AC|RP)$/
+
+// Os nados "do atleta" viram o nado dele
+function nadoReal(athlete, n) {
+  const provaEstilo = athlete.prova?.estilo === 'livre' ? 'crawl' : athlete.prova?.estilo
+  return ({ melhor_estilo: athlete.bestStroke, segundo_estilo: athlete.secondStroke, pior_estilo: athlete.worstStroke, estilo_da_prova: provaEstilo })[n] ?? n
+}
+const sigla = (athlete, n) => NADO[nadoReal(athlete, n)] ?? 'CR'
+const ORDEM = Object.keys(EQUIP)
+const material = (lista) => (lista?.length
+  ? `c/${[...lista].sort((a, b) => ORDEM.indexOf(a) - ORDEM.indexOf(b)).map((x) => EQUIP[x] ?? x).join(' + ')}`
+  : 'NAD')
+
+// Tempo de nado de uma repetição (o que o atleta tem que fazer), sem o descanso
+export function tempoDeNado(rules, athlete, bloco, modo, fator = 1) {
+  if (!athlete.tabela) return null
+  const m = modo || 'A1'
+  if (/^A[123]$/.test(m)) return (repSeconds(rules, athlete.tabela, bloco.distancia, m) ?? NaN) * fator || null
+  const ac = /^(\d+) AC$/.exec(m)
+  if (ac) {
+    const melhor = bestTimeFor(rules, athlete, bloco.distancia)
+    return melhor === null ? null : (melhor + Number(ac[1])) * fator
+  }
+  if (m === 'RP' && athlete.prova?.goalHundredths && athlete.prova.distancia) {
+    return ((athlete.prova.goalHundredths / 100 / athlete.prova.distancia) * bloco.distancia) * fator
+  }
+  if (m === 'RP') return tempoDeNado(rules, athlete, bloco, 'A3', fator)
+  return null
+}
+
+// "A2 (1'25")", "10 AC (38")", "NEG", "A2 (2'20" a 2'30")" (tempo em faixa)
+function modoComTempo(rules, athlete, bloco, modo, fator, faixa = null) {
+  const nome = MODO[modo ?? ''] ?? modo
+  if (faixa) return `${nome} (${tempo(faixa.de)} a ${tempo(faixa.ate)})`
+  if (!COM_TEMPO.test(modo || 'A1') || bloco.tempo) return nome
+  const t = tempoDeNado(rules, athlete, bloco, modo, fator)
+  return t ? `${nome} (${tempo(t)})` : nome
+}
+
+// O nado de um bloco numa série: "CR", "PR CO", "BO/CR T/25", "alternando CR / CO"
+function textoDoNado(athlete, b, nado) {
+  if (b.como === 'ondulacao') return COMO.ondulacao
+  const como = COMO[b.como] ? `${COMO[b.como]} ` : ''
+  if (b.troca) return `${como}${b.troca.nados.map((n) => sigla(athlete, n)).join('/')} T/${b.troca.aCada}`
+  if (Array.isArray(nado)) return `${como}alternando ${nado.map((n) => sigla(athlete, n)).join(' / ')}`
+  return `${como}${sigla(athlete, nado)}`
+}
+
+const textoDosTrechos = (athlete, trechos, b) => trechos.map((t) => {
+  const nado = t.nado || t.como ? ` ${textoDoNado(athlete, { ...b, como: t.como || b.como, troca: null }, t.nado || b.nado)}` : ''
+  return `${metros(t.metros)} ${t.modo ? MODO[t.modo] ?? t.modo : 'NAD'}${nado}`
+}).join(' + ')
+
+const quantidade = (b) => `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : metros(b.distancia)}${b.doMeio ? ' do meio' : ''}`
+
+function saidaTexto(s) {
+  if (s.saida) return `a/c ${tempo(s.saida)}`
+  if (s.descanso) return `D${tempo(s.descanso)} de descanso`
+  return null
+}
+
+// Uma célula: o bloco i na série k
+function celula(rules, athlete, serie, v, k, i) {
+  const b0 = serie.blocos[i]
+  const nps = serie.nadosPorSerie?.[k]?.[i]
+  const alterna = nps?.alterna ?? b0.alterna
+  const nado = nps && !nps.alterna ? nps : b0.nado
+  const b = { ...b0, nado: Array.isArray(nado) ? nado[0] : nado, alterna }
+  const athleteDoBloco = athlete
+  const real = { ...b, nado: nadoReal(athlete, b.nado), alterna: alterna?.map((x) => ({ ...x, nado: nadoReal(athlete, x.nado) })) ?? null }
+  const s = saidaDoBloco(rules, athleteDoBloco, real)
+  const fator = fatorDoBloco(rules, athlete, real)
+  const mat = v.porSerie ? v.porSerie[k]?.[i] : v.equipamentos?.[i]
+  let modo
+  let sub = []
+  if (alterna) {
+    const mesmoNado = alterna.every((x) => x.nado === alterna[0].nado && (x.como ?? b.como) === (alterna[0].como ?? b.como))
+    let r = 0
+    sub = alterna.map((x) => {
+      const de = r + 1
+      r += x.vezes ?? 1
+      const xb = { ...real, nado: nadoReal(athlete, x.nado), como: x.como ?? b.como, troca: x.troca ?? null }
+      const texto = [x.trechos ? textoDosTrechos(athlete, x.trechos, xb) : modoComTempo(rules, athlete, xb, x.modo, fatorDoBloco(rules, athlete, xb)),
+        mesmoNado ? null : textoDoNado(athlete, xb, x.nado)].filter(Boolean).join(' ')
+      return { rotulo: r > de ? `${de}º–${r}º` : `${de}º`, texto }
+    })
+    modo = null
+  } else if (b.trechos) modo = textoDosTrechos(athlete, b.trechos, b)
+  else modo = modoComTempo(rules, athlete, real, b.modo, fator, s.faixa)
+  const porRep = !v.porSerie && v.porRepeticao?.[i]
+  if (porRep) sub = porRep.map((m, r) => ({ rotulo: `${r + 1}º`, texto: material(m) }))
+  const nadoTexto = alterna && alterna.every((x) => x.nado === alterna[0].nado) ? textoDoNado(athlete, { ...b, como: alterna[0].como ?? b.como }, alterna[0].nado)
+    : alterna ? null : textoDoNado(athlete, b, nado)
+  return {
+    bloco: quantidade(b), nado: nadoTexto, modo, material: porRep ? null : material(mat), saida: saidaTexto(s), sub,
+    // (entre os blocos: "1' de intervalo", sem o "c/", que no glossário é o intervalo entre as séries)
+    depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
+    alternando: Boolean(alterna) && alterna.reduce((t, x) => t + (x.vezes ?? 1), 0) < b.repeticoes,
+  }
+}
+
+const juntar = (...p) => p.filter(Boolean).join(' · ')
+const todosIguais = (lista) => lista.every((x) => JSON.stringify(x) === JSON.stringify(lista[0]))
+
+// Frase por extenso (1ª preparação)
+function frase(athlete, serie) {
+  const nadoExt = (b) => (b.como === 'ondulacao' ? 'ondulação submersa' : `${b.como === 'perna' ? 'perna de ' : b.como === 'braco' ? 'braço de ' : ''}${NADO_EXTENSO[nadoReal(athlete, b.nado)] ?? 'crawl'}`)
+  const rep = (b) => `${b.repeticoes} ${b.repeticoes > 1 ? 'repetições' : 'repetição'} de ${b.tempo ? tempo(b.tempo) : `${metros(b.distancia)} m`}`
+  const nados = serie.blocos.map(nadoExt)
+  const umNado = !serie.nadosPorSerie && nados.every((n) => n === nados[0])
+  const blocos = serie.blocos.map((b, i) => `${rep(b)}${serie.nadosPorSerie || umNado ? '' : ` ${nados[i]}`}`)
+  const lista = blocos.length > 1 ? `${blocos.slice(0, -1).join(', ')} e ${blocos.at(-1)}` : blocos[0]
+  const comNado = umNado ? `${lista} ${nados[0]}` : lista
+  const vezes = serie.vezes > 1 ? `${serie.vezes} séries de ${comNado}` : comNado[0].toUpperCase() + comNado.slice(1)
+  const intervalo = serie.vezes > 1 && serie.intervaloSeries ? `, com ${tempo(serie.intervaloSeries)} de descanso entre as séries` : ''
+  return `${vezes}${intervalo}.`
+}
+
+export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
+  const v = serie.variacoes?.[variacao] ?? { equipamentos: serie.blocos.map(() => []) }
+  const vezes = serie.vezes
+  const cel = Array.from({ length: vezes }, (_, k) => serie.blocos.map((_, i) => celula(rules, athlete, serie, v, k, i)))
+  const intervalo = vezes > 1
+    ? (serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)}` : serie.intervaloSeriesACada ? 'c/ intervalo do a/c' : null)
+    : null
+  const todas = cel.flat()
+  const nadoUnico = todosIguais(todas.map((c) => c.nado)) ? todas[0].nado : null
+  const matUnico = todosIguais(todas.map((c) => c.material)) && todas[0].material ? todas[0].material : null
+  const saidaUnica = todas.length > 1 && todosIguais(todas.map((c) => c.saida)) ? todas[0].saida : null
+  const base = { frase: frase(athlete, serie), colunas: null }
+  const linha = (c, { comBloco = true, comNado = !nadoUnico, rotulo = null } = {}) => ({
+    rotulo: rotulo ?? (c.alternando && !comBloco ? 'Alternando:' : c.sub.length && !comBloco ? (vezes > 1 ? 'Cada série:' : 'Cada repetição:') : null),
+    texto: juntar(comBloco ? [c.bloco, comNado ? c.nado : null].filter(Boolean).join(' ') : comNado ? c.nado : null, c.modo, matUnico ? null : c.material),
+    saida: saidaUnica ? null : c.saida,
+    sub: c.sub,
+  })
+  const topo = juntar(matUnico, saidaUnica) || null
+  const seriesIguais = vezes === 1 || serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i])))
+
+  // Todas as séries iguais
+  if (seriesIguais) {
+    const s = cel[0]
+    if (s.length === 1) {
+      return { ...base, esquerda: { quantidade: `${vezes > 1 ? `${vezes} x ` : ''}${s[0].bloco}`, nado: s[0].nado, intervalo }, topo: null,
+        linhas: [{ ...linha(s[0], { comBloco: false, comNado: false }), texto: juntar(s[0].modo, s[0].material), saida: s[0].saida }] }
+    }
+    return { ...base, esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo }, topo,
+      linhas: s.flatMap((c) => [linha(c), ...(c.depois ? [{ rotulo: null, texto: c.depois, saida: null, sub: [], nota: true }] : [])]) }
+  }
+
+  // Blocos iguais e só o material mudando de uma série para outra: colunas (até 4)
+  const soMaterial = !serie.nadosPorSerie && serie.blocos.every((_, i) => todosIguais(cel.map((s) => ({ ...s[i], material: null }))))
+  if (soMaterial && vezes <= 4) {
+    return { ...base, esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo }, topo: saidaUnica,
+      colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
+      linhas: serie.blocos.map((_, i) => ({ texto: juntar([cel[0][i].bloco, nadoUnico ? null : cel[0][i].nado].filter(Boolean).join(' '), cel[0][i].modo),
+        saida: saidaUnica ? null : cel[0][i].saida, celulas: cel.map((s) => s[i].material), sub: cel[0][i].sub })) }
+  }
+
+  // Uma série por linha ("1ª série: ..."); com vários blocos, os blocos embaixo
+  const umBloco = serie.blocos.length === 1
+  return { ...base, esquerda: { quantidade: umBloco ? `${vezes} x ${cel[0][0].bloco}` : `${vezes}x`, nado: nadoUnico, intervalo }, topo,
+    linhas: cel.map((s, k) => (umBloco
+      ? linha(s[0], { comBloco: false, rotulo: `${k + 1}ª série:` })
+      : { rotulo: `${k + 1}ª série:`, texto: '', saida: null, sub: s.map((c) => ({ rotulo: null, texto: linha(c).texto, saida: saidaUnica ? null : c.saida })) })) }
+}

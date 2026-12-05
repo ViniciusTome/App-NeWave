@@ -332,6 +332,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - **Tela cheia** (usuário, 2026-12-05): a série principal aparece só no formato novo, igual ao card (sai a
       tabela Metragem/Modo/Estilo/Material/Saída dela); as outras partes seguem com a tabela atual. O "Relógio de
       saída" continua.
+    - ✅ **Feito no gerador novo (v0.6.95, aparece quando a Etapa 3 ligar):** `server/geradorNovo/caderno.js` monta o
+      modelo e o card desenha (`SerieCaderno`), no carrossel e na tela cheia; frase por extenso só na 1ª preparação;
+      repetições alternando que se repetem na série aparecem como "Alternando:"; fotos em docs/fotos/caderno-*.png.
 37. **Tempo em faixa** (usuário, 2026-12-05) — Etapa 2 (regra fechada no fim deste item).
     - Como ele faz hoje: parte da saída e do descanso que quer garantir. Ex.: 6 x 150 CR a/c 3', descanso mínimo
       de 30" → nadar entre 2'20" e 2'30" (no card: A2 (2'20" a 2'30") · NAD  a/c 3').

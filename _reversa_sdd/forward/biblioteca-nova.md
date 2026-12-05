@@ -192,3 +192,16 @@ Pendência 22. É uma aba nova no admin, ao lado de "Séries", que continua só 
   semanas, 2–3x → a cada 2, 4x+ → toda semana; ≥ 1h30 igual à principal única e longa; > 1h: aquecimento 10%,
   perna 15%, principal 75% + 100 m de soltura; ≤ 1h: aquecimento 10%, principal 90% + 100 m (30 min sem
   soltura); velocidade no máximo 4 x 25 forte se sobrar tempo.
+
+## Etapa 2.4 — card no formato do caderno (v0.6.95)
+
+`server/geradorNovo/caderno.js` → `cadernoDaSerie(rules, athlete, serie, variacao)` devolve o modelo
+`{ esquerda: { quantidade, nado, intervalo }, topo, colunas, linhas: [{ rotulo, texto, saida, celulas, sub }], frase }`;
+o treino guarda em `parte.caderno` e `src/components/Training/SerieCaderno.jsx` desenha no card e na tela cheia
+(no lugar do texto/tabela só na série principal). Casos: séries iguais com um bloco (vezes e bloco à esquerda);
+vários blocos (uma linha por bloco, intervalo entre blocos embaixo); material mudando por série com blocos iguais
+(colunas até 4, a/c embaixo do bloco); senão, uma série por linha. Material e saída iguais em tudo: uma vez na
+linha de cima. Repetições diferentes: "Cada série:" (ou "Alternando:" quando a sequência se repete) e uma por
+linha. Tempo do atleta entre parênteses no A1/A2/A3, AC e RP; NEG/POS/sai-che/Virada/Forte sem tempo; tempo em
+faixa "A2 (2'20" a 2'30")"; sem teste de 400 m, o descanso no lugar do a/c. Ícone do glossário na quantidade
+("Como ler a série") e nos termos; frase por extenso só na 1ª preparação.

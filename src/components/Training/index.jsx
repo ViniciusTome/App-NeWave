@@ -5,6 +5,7 @@ import { Stopwatch } from "../Clock/Stopwatch"
 import { planoDaSerie } from "../../utils/seriesClock"
 import { MainSeries } from "./MainSeries"
 import { SerieTabela } from "./SerieTabela"
+import { SerieCaderno } from "./SerieCaderno"
 import { serieEmTabela } from "../../utils/serieTabela"
 import { Release } from "./Release"
 import { Speed } from "./Speed"
@@ -51,6 +52,9 @@ export const Training = ({ training, tabela = false }) => {
                     <div key={i} className={styles.section}>
                         <h3>{parte.titulo}</h3>
                         {(() => {
+                            // Gerador novo (Etapa 3): a série principal vem no formato do caderno, no card e na tela
+                            // cheia (pendência 36); as outras partes seguem como estão
+                            if (parte.caderno) return <SerieCaderno caderno={parte.caderno} extenso={Boolean(parte.extenso)} />
                             const emTabela = tabela && EM_TABELA.includes(parte.parte) ? serieEmTabela(parte.texto) : null
                             return emTabela
                                 ? <SerieTabela tabela={emTabela} extenso={Boolean(parte.extenso)} />
