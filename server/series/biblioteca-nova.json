@@ -3068,7 +3068,8 @@
     "id": 29,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "aquecimento"
@@ -3123,7 +3124,8 @@
     "id": 30,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "aquecimento"
@@ -3175,7 +3177,8 @@
     "id": 31,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "aquecimento"
@@ -11776,7 +11779,8 @@
     "id": 103,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "aquecimento"
@@ -11824,7 +11828,8 @@
     "id": 104,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "aquecimento"
@@ -11875,7 +11880,8 @@
     "id": 105,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "aquecimento"
@@ -11926,7 +11932,8 @@
     "id": 106,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "aquecimento"
@@ -11985,7 +11992,10 @@
     ],
     "parte": "aquecimento",
     "fases": [],
-    "provas": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
     "niveis": [],
     "outrosPublicos": [],
     "tipo": "aerobica",
@@ -15956,7 +15966,8 @@
     "id": 140,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "principal"
@@ -20790,7 +20801,8 @@
     "id": 179,
     "ativa": true,
     "objetivos": [
-      "treino"
+      "treino",
+      "saude"
     ],
     "partes": [
       "principal"
@@ -25155,11 +25167,15 @@
             "trechos": [
               {
                 "metros": 50,
-                "modo": ""
+                "modo": "",
+                "nado": null,
+                "como": null
               },
               {
                 "metros": 25,
-                "modo": "forte"
+                "modo": "forte",
+                "nado": null,
+                "como": null
               }
             ],
             "vezes": 1
@@ -25172,15 +25188,21 @@
             "trechos": [
               {
                 "metros": 25,
-                "modo": ""
+                "modo": "",
+                "nado": null,
+                "como": null
               },
               {
                 "metros": 25,
-                "modo": "forte"
+                "modo": "forte",
+                "nado": null,
+                "como": null
               },
               {
                 "metros": 25,
-                "modo": ""
+                "modo": "",
+                "nado": null,
+                "como": null
               }
             ],
             "vezes": 1
@@ -25193,11 +25215,15 @@
             "trechos": [
               {
                 "metros": 25,
-                "modo": "forte"
+                "modo": "forte",
+                "nado": null,
+                "como": null
               },
               {
                 "metros": 50,
-                "modo": ""
+                "modo": "",
+                "nado": null,
+                "como": null
               }
             ],
             "vezes": 1
@@ -25210,15 +25236,21 @@
             "trechos": [
               {
                 "metros": 25,
-                "modo": ""
+                "modo": "",
+                "nado": null,
+                "como": null
               },
               {
                 "metros": 25,
-                "modo": "forte"
+                "modo": "forte",
+                "nado": null,
+                "como": null
               },
               {
                 "metros": 25,
-                "modo": ""
+                "modo": "",
+                "nado": null,
+                "como": null
               }
             ],
             "vezes": 1
@@ -26219,6 +26251,8672 @@
           [
             "pe_de_pato"
           ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 244,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "melhor_estilo",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "borboleta",
+        "descanso": null,
+        "troca": {
+          "aCada": 50,
+          "nados": [
+            "borboleta",
+            "costas"
+          ]
+        },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "costas",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "peito",
+        "descanso": null,
+        "troca": {
+          "aCada": 50,
+          "nados": [
+            "peito",
+            "crawl"
+          ]
+        },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "melhor_estilo",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [
+            "pe_de_pato"
+          ],
+          [
+            "palmar",
+            "pe_de_pato"
+          ],
+          [
+            "palmar"
+          ],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 245,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "10 AC",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "NEG",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "forte",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [
+            "pe_de_pato"
+          ],
+          [
+            "palmar",
+            "pe_de_pato"
+          ],
+          [
+            "palmar"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 246,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "melhor_estilo",
+        "crawl",
+        "melhor_estilo",
+        "crawl"
+      ],
+      [
+        "crawl",
+        "melhor_estilo",
+        "crawl",
+        "melhor_estilo"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "10 AC",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "NEG",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "forte",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 247,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "melhor_estilo",
+        "segundo_estilo",
+        "melhor_estilo",
+        "segundo_estilo"
+      ],
+      [
+        "segundo_estilo",
+        "melhor_estilo",
+        "segundo_estilo",
+        "melhor_estilo"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "10 AC",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "NEG",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "forte",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 248,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 4,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "NEG",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 249,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 4,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ],
+      [
+        "melhor_estilo",
+        "melhor_estilo",
+        "melhor_estilo"
+      ],
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ],
+      [
+        "melhor_estilo",
+        "melhor_estilo",
+        "melhor_estilo"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "NEG",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 250,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 4,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "borboleta",
+        "borboleta",
+        "borboleta"
+      ],
+      [
+        "costas",
+        "costas",
+        "costas"
+      ],
+      [
+        "peito",
+        "peito",
+        "peito"
+      ],
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "NEG",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 251,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 4,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "melhor_estilo",
+        "melhor_estilo",
+        "melhor_estilo"
+      ],
+      [
+        "segundo_estilo",
+        "segundo_estilo",
+        "segundo_estilo"
+      ],
+      [
+        "melhor_estilo",
+        "melhor_estilo",
+        "melhor_estilo"
+      ],
+      [
+        "segundo_estilo",
+        "segundo_estilo",
+        "segundo_estilo"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "NEG",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 252,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "100",
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 4,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ],
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ],
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ],
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "5 AC",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 253,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "100",
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 4,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ],
+      [
+        "melhor_estilo",
+        "melhor_estilo",
+        "melhor_estilo"
+      ],
+      [
+        "crawl",
+        "crawl",
+        "crawl"
+      ],
+      [
+        "melhor_estilo",
+        "melhor_estilo",
+        "melhor_estilo"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "5 AC",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 254,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "100",
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 4,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "estilo_da_prova",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "5 AC",
+        "nado": "estilo_da_prova",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "estilo_da_prova",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 255,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 256,
+    "ativa": true,
+    "objetivos": [
+      "treino",
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 257,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 258,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 259,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "costas",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 260,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "borboleta",
+        "descanso": 20,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 2
+          },
+          {
+            "modo": "A2",
+            "nado": "costas",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 2
+          },
+          {
+            "modo": "A2",
+            "nado": "peito",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 2
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 2
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 261,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "borboleta",
+        "descanso": 20,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "costas",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "peito",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 262,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 60,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        {
+          "alterna": [
+            {
+              "modo": "A2",
+              "nado": "crawl",
+              "troca": null,
+              "como": "perna",
+              "trechos": null,
+              "vezes": 1
+            },
+            {
+              "modo": "A2",
+              "nado": "crawl",
+              "troca": null,
+              "como": "perna",
+              "trechos": null,
+              "vezes": 1
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "alterna": [
+            {
+              "modo": "A2",
+              "nado": "melhor_estilo",
+              "troca": null,
+              "como": "perna",
+              "trechos": null,
+              "vezes": 1
+            },
+            {
+              "modo": "A2",
+              "nado": "melhor_estilo",
+              "troca": null,
+              "como": "perna",
+              "trechos": null,
+              "vezes": 1
+            }
+          ]
+        }
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 263,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 60,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "crawl"
+      ],
+      [
+        "medley"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 264,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 60,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "melhor_estilo"
+      ],
+      [
+        "segundo_estilo"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 265,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 60,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "crawl"
+      ],
+      [
+        "medley"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 266,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 267,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Se for peito fazer sem o pé de pato.",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 268,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Se for peito fazer sem o pé de pato.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 269,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Se for peito fazer sem o pé de pato ou outro estilo.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "costas",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 270,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Se for peito fazer sem o pé de pato ou outro estilo.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 271,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 400,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 272,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Se for peito fazer sem o pé de pato ou outro estilo.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A2",
+        "nado": "melhor_estilo",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "segundo_estilo",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 273,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 274,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A2",
+        "nado": "medley",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 275,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A2",
+        "nado": "melhor_estilo",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 276,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A2",
+        "nado": "segundo_estilo",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 277,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 400,
+        "modo": "A2",
+        "nado": "medley",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 278,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 279,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "costas",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 280,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "peito",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 281,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "borboleta",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 282,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 283,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "costas",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 284,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "costas",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 285,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 286,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "peito",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 287,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 288,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "costas",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 289,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 290,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": {
+          "aCada": 25,
+          "nados": [
+            "crawl",
+            "peito"
+          ]
+        },
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 291,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": {
+          "aCada": 25,
+          "nados": [
+            "crawl",
+            "costas"
+          ]
+        },
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 292,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": {
+          "aCada": 25,
+          "nados": [
+            "crawl",
+            "borboleta"
+          ]
+        },
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 293,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": {
+          "aCada": 25,
+          "nados": [
+            "crawl",
+            "medley"
+          ]
+        },
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 294,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "medley",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 295,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 296,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "costas",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 297,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 298,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "crawl",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "",
+            "nado": "costas",
+            "troca": null,
+            "como": "perna",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 299,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "peito",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 300,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "",
+        "nado": "peito",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 301,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "peito",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 302,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 303,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "costas",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 304,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "borboleta",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 305,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "borboleta",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 306,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "costas",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 307,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "perna"
+    ],
+    "parte": "perna",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "perna",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 308,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "borboleta",
+            "como": null
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "costas",
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 309,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "costas",
+            "como": null
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "peito",
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 310,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "costas",
+            "como": null
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "costas",
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 311,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "peito",
+            "como": null
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "peito",
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 312,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "crawl",
+            "como": "perna"
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "crawl",
+            "como": "perna"
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 313,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "costas",
+            "como": "perna"
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "costas",
+            "como": "perna"
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 314,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "peito",
+            "como": "perna"
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "peito",
+            "como": "perna"
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 315,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "borboleta",
+            "como": "perna"
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "borboleta",
+            "como": "perna"
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 316,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "borboleta",
+            "como": "perna"
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "costas",
+            "como": "perna"
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 317,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "aquecimento"
+    ],
+    "parte": "aquecimento",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "costas",
+            "como": "perna"
+          },
+          {
+            "metros": 75,
+            "modo": "",
+            "nado": "crawl",
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "",
+            "nado": "peito",
+            "como": "perna"
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 318,
+    "ativa": true,
+    "objetivos": [
+      "treino",
+      "saude"
+    ],
+    "partes": [
+      "solto",
+      "soltura"
+    ],
+    "parte": "solto",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "recuperacao",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Pode ser feito com pull buoy.",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "solto",
+        "nado": "livre",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 319,
+    "ativa": true,
+    "objetivos": [
+      "treino",
+      "saude"
+    ],
+    "partes": [
+      "solto",
+      "soltura"
+    ],
+    "parte": "solto",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "recuperacao",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Pode ser feito com pull buoy.",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "solto",
+        "nado": "livre",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 320,
+    "ativa": true,
+    "objetivos": [
+      "treino",
+      "saude"
+    ],
+    "partes": [
+      "soltura"
+    ],
+    "parte": "soltura",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "recuperacao",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Pode ser feito com pull buoy.",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 400,
+        "modo": "solto",
+        "nado": "livre",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 321,
+    "ativa": true,
+    "objetivos": [
+      "treino",
+      "saude"
+    ],
+    "partes": [
+      "solto",
+      "soltura"
+    ],
+    "parte": "solto",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "recuperacao",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Pode ser feito com pull buoy.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "solto",
+        "nado": "livre",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 322,
+    "ativa": true,
+    "objetivos": [
+      "treino",
+      "saude"
+    ],
+    "partes": [
+      "solto",
+      "soltura"
+    ],
+    "parte": "solto",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "recuperacao",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Pode ser feito com pull buoy.",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "solto",
+        "nado": "livre",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 323,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 324,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 10,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 325,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 12,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 15,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 326,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 327,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 60,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 328,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 40,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 329,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Forte, com descanso longo.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 60,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 330,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 2,
+    "intervaloSeries": 60,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 3,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 331,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 45,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 332,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 25,
+            "modo": "A1",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "A2",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 333,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 3,
+        "tempo": null,
+        "distancia": 75,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 40,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 25,
+            "modo": "A1",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "A2",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 25,
+            "modo": "A1",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 334,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 335,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Nade leve; se precisar, pare na borda e siga.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": 120,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 60,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 336,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Nade o máximo de metros que conseguir, em ritmo leve.",
+    "blocos": [
+      {
+        "repeticoes": 3,
+        "tempo": 180,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 45,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 337,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Ritmo moderado.",
+    "blocos": [
+      {
+        "repeticoes": 5,
+        "tempo": 60,
+        "distancia": null,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 45,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 338,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": 60,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 45
+      },
+      {
+        "repeticoes": 1,
+        "tempo": 120,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 45
+      },
+      {
+        "repeticoes": 1,
+        "tempo": 180,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 45
+      },
+      {
+        "repeticoes": 1,
+        "tempo": 120,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 45
+      },
+      {
+        "repeticoes": 1,
+        "tempo": 60,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 339,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 340,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "braco",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pull_buoy"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 341,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 30
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 30
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 75,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 30
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 30
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 342,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Se precisar, pare a cada 25 m.",
+    "blocos": [
+      {
+        "repeticoes": 3,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 45,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 343,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 10,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 15,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 344,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 345,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 150,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 346,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 400,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 45,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 347,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 3,
+    "intervaloSeries": 60,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 10,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 348,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 12,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 15,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 349,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 45,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 350,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 75,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 45,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 351,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 2,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 352,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 5,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 60,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 353,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 25,
+            "modo": "A3",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 75,
+            "modo": "A1",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 354,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 3,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 50,
+            "modo": "A2",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 50,
+            "modo": "A1",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 50,
+            "modo": "A2",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 50,
+            "modo": "A1",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 355,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Alternando 50 leve e 50 moderado; entre A1 e A2.",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 400,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 356,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Cada 25 m mais forte que o anterior.",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 357,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Nade o máximo de metros que conseguir, em ritmo moderado.",
+    "blocos": [
+      {
+        "repeticoes": 3,
+        "tempo": 180,
+        "distancia": null,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 358,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Progressivo: em cada tiro, nade mais metros que no anterior.",
+    "blocos": [
+      {
+        "repeticoes": 3,
+        "tempo": 180,
+        "distancia": null,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": 60,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 359,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Ritmo leve.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": 240,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 360,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Contínuo, ritmo leve.",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": 600,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 361,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 75,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 362,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Com palmar, se tiver.",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "braco",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pull_buoy"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 363,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 20
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 20
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 150,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 20
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 20
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          [],
+          [],
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 364,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 10,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 15,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 365,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 3,
+        "tempo": null,
+        "distancia": 400,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 366,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 3,
+    "intervaloSeries": 60,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 15,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 367,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 20,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 10,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 368,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 2,
+        "tempo": null,
+        "distancia": 800,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 60,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "palmar"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 369,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 370,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 10,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 371,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 45,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 372,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 3,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 75,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 373,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "resistencia",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 60,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 374,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 20,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 10,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 375,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 5,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "A3",
+        "nado": "crawl",
+        "descanso": 20,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 50,
+            "modo": "A3",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 150,
+            "modo": "A1",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 376,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "100 leve + 50 moderado, repetindo; entre A1 e A2.",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 800,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 377,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Contínuo, alternando 200 leve e 100 moderado; entre A1 e A2.",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": 1800,
+        "distancia": null,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 378,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 300,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": [
+          {
+            "metros": 100,
+            "modo": "A1",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 100,
+            "modo": "A2",
+            "nado": null,
+            "como": null
+          },
+          {
+            "metros": 100,
+            "modo": "A3",
+            "nado": null,
+            "como": null
+          }
+        ],
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 379,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Progressivo: em cada tiro, nade mais metros que no anterior.",
+    "blocos": [
+      {
+        "repeticoes": 5,
+        "tempo": 240,
+        "distancia": null,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": 60,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 380,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": 300,
+        "distancia": null,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 381,
+    "ativa": true,
+    "objetivos": [
+      "saude"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [],
+    "provas": [],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "Entre A1 e A2.",
+    "blocos": [
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 20
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 20
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 300,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 20
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 200,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": 20
+      },
+      {
+        "repeticoes": 1,
+        "tempo": null,
+        "distancia": 100,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [],
+          [],
+          [],
+          [],
+          []
         ]
       }
     ]
