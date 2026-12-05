@@ -8,6 +8,7 @@
 // - Pesos: fase (3 marcada, 2 sem fase), nível do atleta (×2), resistência na Transição, aeróbica na
 //   1ª Acumulação, espera de 4 semanas (gêmea em outro nado: peso 1 por 2 semanas), nunca na mesma semana.
 // - Variação de equipamento: só as cadastradas que o atleta pode fazer; sem material ganha peso perto da prova.
+import { SEM_PARAR } from '../generator.js'
 
 const DIA = 86_400_000
 const dias = (de, ate) => Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / DIA)
@@ -101,6 +102,9 @@ export function contextoDaEscolha(athlete, extra = {}) {
     secondStroke: athlete.secondStroke ?? null,
     worstStroke: athlete.worstStroke ?? null,
     equipment: athlete.equipment ?? [],
+    // quanto nada sem parar (m) e o tempo do treino (min): regras do solto e da soltura (pendência 38)
+    semPararAte: SEM_PARAR[athlete.continuousDistance] ?? null,
+    minutos: athlete.sessionMinutes ?? null,
     ...extra,
   }
 }
@@ -158,6 +162,21 @@ function pesoDoPublico(publico, serie, ctx) {
   return fase * (niveis.length ? PESOS.doNivel : 1)
 }
 
+// Solto e soltura (pendência 38, as regras da biblioteca antiga, pelo formato da série):
+// - fracionado (4 x 25, 2 x 50): só para quem nada até 100 m sem parar;
+// - quem nada até 100 m sem parar não recebe repetição maior do que nada (o app não divide séries);
+// - 400 ou mais: só em treino de mais de 1h30, e menos vezes (peso 0,25).
+export const SOLTO = { fracionadoAte: 100, longoAPartirDe: 400, longoAcimaDeMinutos: 90, pesoDoLongo: 0.25 }
+export function pesoDoSolto(serie, ctx) {
+  const metros = serie.vezes * serie.blocos.reduce((t, b) => t + (b.tempo ? 0 : b.repeticoes * b.distancia), 0)
+  const fracionado = metros <= SOLTO.fracionadoAte && serie.blocos.some((b) => b.repeticoes > 1)
+  const nadaPouco = ctx.semPararAte !== null && ctx.semPararAte !== undefined && ctx.semPararAte <= SOLTO.fracionadoAte
+  if (fracionado && !nadaPouco) return 0
+  if (nadaPouco && serie.blocos.some((b) => !b.tempo && b.distancia > ctx.semPararAte)) return 0
+  if (metros >= SOLTO.longoAPartirDe) return ctx.minutos > SOLTO.longoAcimaDeMinutos ? SOLTO.pesoDoLongo : 0
+  return 1
+}
+
 // A série serve para o atleta nesta parte? Devolve o peso base (0 = não serve)
 export function pesoBase(serie, parte, ctx) {
   if (serie.ativa === false) return 0
@@ -172,6 +191,8 @@ export function pesoBase(serie, parte, ctx) {
   if (!nadaOsNados(serie, ctx)) return 0
   if (!variacoesPossiveis(serie, ctx).length) return 0
   let peso = Math.max(0, ...[serie, ...(serie.outrosPublicos ?? [])].map((p) => pesoDoPublico(p, serie, ctx)))
+  if (!peso) return 0
+  if (parte === 'solto' || parte === 'soltura') peso *= pesoDoSolto(serie, ctx)
   if (!peso) return 0
   if (ctx.objetivo === 'treino') {
     if (ctx.fase === 'transicao' && ctx.compete && serie.tipo === 'resistencia') peso *= PESOS.resistenciaNaTransicao

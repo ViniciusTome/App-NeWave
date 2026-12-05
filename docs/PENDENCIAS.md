@@ -369,6 +369,12 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       principal, o gerador põe mais uma série, e assim por diante (como hoje no módulo de saúde).
 
     - ✅ **Feito no gerador novo (v0.6.94, desligado até a Etapa 3):** saúde: sobra ≥ 300 m → mais uma série (o mesmo limite do módulo de saúde de hoje).
+    - ✅ **Feito no gerador novo (v0.6.96, desligado até a Etapa 3):** solto e soltura pelo formato da série (sem
+      depender do número): fracionado (até 100 m em repetições) só para quem nada até 100 m sem parar; quem nada até
+      100 m não recebe repetição maior do que nada (o app não divide séries; escolha do app, a confirmar); 400 m ou
+      mais só em treino de mais de 1h30, com peso 0,25. Dia de saúde: séries de saúde (sem nível, sem fase, sem
+      prova), volume da principal de 85% subindo 1% por treino até 100% e velocidade em 5% dos dias (as regras de
+      server/saude/regras.json).
 39. **Regras do gerador com a biblioteca nova** (usuário, 2026-12-05) — Etapa 2.
     - **Prioridade do nível (decidido: por peso):** dentro do que o atleta pode receber (séries do subnível dele ou
       sem nível), as marcadas para o subnível dele têm o dobro de chance; soma-se aos pesos de fase ("Fases no
