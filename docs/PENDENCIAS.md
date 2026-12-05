@@ -237,6 +237,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     paraquedas). Ordem do treino de velocista: aquecimento → técnica (na maioria dos dias) → esta parte (de vez
     em quando) → principal (às vezes principal 1 e 2). Nome sugerido: "Complemento" (ou "Reforço"/"Específico").
     A decidir: com que frequência entra, se só para provas de 50/100, e como fica a principal 1 e 2.
+    - ✅ **Decidido (usuário, 2026-12-05):** só para quem nada **50 e 100**. **Transição:** chance alta.
+      **Acumulação:** pouca, crescendo perto da troca para a Transição (no fim da Acumulação aparece mais que no
+      começo). **Realização:** fica de fora por enquanto (se entrar um dia, com intervalo maior, para não exaurir
+      o atleta; o usuário vai pensar). Falta: a principal 1 e 2 (explicada ao usuário em 2026-12-05).
 
 31. ✅ **Feito em 2026-12-05 (na anamnese o atleta continua marcando só "Paraquedas"; confirmar).** **Paraquedas em 3 tamanhos e aviso** (usuário, 2026-12-05; proposta, aguardando ok). Pequeno (PqP), médio
     (PqM), grande (PqG). No treino, um aviso como o do solto: "Se não sair do lugar com o PqG, use o PqM até
