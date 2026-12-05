@@ -49,14 +49,15 @@ export const OPCOES = {
 const valores = (lista) => new Set(lista.map(([v]) => v))
 const OBJETIVOS = valores(OPCOES.objetivos)
 const PARTES = valores(OPCOES.partes)
-const FASES = valores(OPCOES.fases)
-const PROVAS = valores(OPCOES.provas)
 const TIPOS = valores(OPCOES.tipos)
 const MODOS = valores(OPCOES.modos)
 const NADOS = valores(OPCOES.nados)
 const EQUIPAMENTOS = valores(OPCOES.equipamentos)
 const COMOS = valores(OPCOES.comos)
 
+const fasesDe = (l) => OPCOES.fases.map(([v]) => v).filter((v) => Array.isArray(l) && l.includes(v))
+const niveisDe = (l) => OPCOES.niveis.map(([v]) => v).filter((v) => Array.isArray(l) && l.includes(v))
+const provasDe = (l) => OPCOES.provas.map(([v]) => v).filter((v) => Array.isArray(l) && l.includes(v))
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
 const segundosOuNulo = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
 
@@ -80,11 +81,19 @@ export function validarSerie(entrada) {
   const objetivos = OPCOES.objetivos.map(([v]) => v).filter((v) => pedidos.includes(v))
   if (objetivos.length === 0 || pedidos.some((v) => !OBJETIVOS.has(v))) erros.push('Escolha para quem é a série.')
   if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
-  const fases = [...new Set((Array.isArray(e.fases) ? e.fases : []).filter((f) => FASES.has(f)))]
-  const niveis = OPCOES.niveis.map(([v]) => v).filter((v) => Array.isArray(e.niveis) && e.niveis.includes(v))
+  const fases = fasesDe(e.fases)
+  const niveis = niveisDe(e.niveis)
+  // Outros públicos (usuário, 2026-12-05): a MESMA série (idêntica) para outro grupo de atletas, cada um com as
+  // próprias fases, níveis e provas; a série serve a quem servir a qualquer público (o 1º são os campos de cima).
+  // Ex.: 10 x 50 A2 para Iniciante 1 e 2 em qualquer fase, e para provas de 50/100 só na Acumulação
+  const outrosPublicos = (Array.isArray(e.outrosPublicos) ? e.outrosPublicos : []).map((x) => ({ fases: fasesDe(x?.fases), niveis: niveisDe(x?.niveis), provas: provasDe(x?.provas) }))
+  if (outrosPublicos.length > 4) erros.push('No máximo 5 públicos.')
   // Metragem livre, de 5 em 5 m (usuário, 2026-12-01): séries para provas de 50 ou 100 m, ou de velocidade
   const livre = metragemLivre(e)
-  const provas = [...new Set((Array.isArray(e.provas) ? e.provas : []).filter((p) => PROVAS.has(p)))]
+  const provas = provasDe(e.provas)
+  const chaveDoPublico = (x) => JSON.stringify([x.fases, x.niveis, x.provas])
+  const publicos = [{ fases, niveis, provas }, ...outrosPublicos].map(chaveDoPublico)
+  if (new Set(publicos).size !== publicos.length) erros.push('Há públicos repetidos (mesmas fases, níveis e provas).')
   const vezes = Number(e.vezes ?? 1)
   if (!inteiro(vezes, 1, 20)) erros.push('Número de séries: de 1 a 20.')
   // Intervalo entre as séries igual ao a cada (saída) do atleta (usuário, 2026-12-04): ex.: velocidade 3 x 4 x 25
@@ -210,7 +219,7 @@ export function validarSerie(entrada) {
   if (erros.length) return { erros }
   return {
     serie: {
-      objetivos, partes, parte: partes[0], fases, provas, niveis, tipo: e.tipo, vezes, intervaloSeries, intervaloSeriesACada, nadosPorSerie,
+      objetivos, partes, parte: partes[0], fases, provas, niveis, outrosPublicos, tipo: e.tipo, vezes, intervaloSeries, intervaloSeriesACada, nadosPorSerie,
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro),
       // Cadeado (usuário, 2026-12-01): repetições e metragem travadas; o gerador só muda o nº de séries
       travada: Boolean(e.travada), observacao, blocos, variacoes,
@@ -224,7 +233,7 @@ export function validarSerie(entrada) {
 // fica fora: a série igual é procurada entre as que têm algum 'para quem' em comum (objetivosDa)
 // Na metragem livre também vale meia piscina de 25: 12,5 m, 37,5 m… (usuário, 2026-12-04)
 const metragemLivreOk = (d) => typeof d === 'number' && d >= 5 && d <= 3000 && (Number.isInteger(d) ? d % 5 === 0 : (d * 2) % 25 === 0)
-export const metragemLivre = (e) => (Array.isArray(e?.provas) && e.provas.some((p) => p === '50' || p === '100')) ||
+export const metragemLivre = (e) => [e, ...(Array.isArray(e?.outrosPublicos) ? e.outrosPublicos : [])].some((x) => Array.isArray(x?.provas) && x.provas.some((p) => p === '50' || p === '100')) ||
   e?.tipo === 'velocidade' || (Array.isArray(e?.partes) && e.partes.includes('velocidade'))
 
 export const objetivosDa = (serie) => serie.objetivos ?? [serie.objetivo ?? 'treino']

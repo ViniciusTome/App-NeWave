@@ -284,3 +284,18 @@ test('biblioteca nova: parte Complemento e paraquedas P/M/G com o aviso de usar 
   assert.match(textoDaSerie(r.serie, 1), /c\/PqM\nSe não conseguir sair do lugar com o PqM, use o PqP/)
   assert.equal(textoDaSerie(r.serie, 2), '4 x 15 m · Forte · perna · crawl · c/PqP')
 })
+
+// Outros públicos (usuário, 2026-12-05): a mesma série para outro grupo de atletas
+test('biblioteca nova: outros públicos (fases, níveis e provas próprios) e público repetido', async () => {
+  const { validarSerie } = await import('./bibliotecaNova.js')
+  const base = { objetivos: ['treino'], partes: ['principal'], tipo: 'aerobica', vezes: 1, blocos: [{ repeticoes: 10, distancia: 50, modo: 'A2', nado: 'crawl' }] }
+  const r = validarSerie({ ...base, niveis: ['iniciante2', 'iniciante1'], outrosPublicos: [{ fases: ['acumulacao', 'x'], niveis: [], provas: ['100', '50'] }] })
+  assert.equal(r.erros, undefined)
+  assert.deepEqual(r.serie.niveis, ['iniciante1', 'iniciante2'])
+  assert.deepEqual(r.serie.outrosPublicos, [{ fases: ['acumulacao'], niveis: [], provas: ['50', '100'] }])
+  // Sem outros públicos: como antes
+  assert.deepEqual(validarSerie(base).serie.outrosPublicos, [])
+  assert.match(validarSerie({ ...base, fases: ['acumulacao'], outrosPublicos: [{ fases: ['acumulacao'] }] }).erros.join(' '), /públicos repetidos/)
+  // Provas de 50/100 num outro público liberam a metragem de 5 em 5
+  assert.equal(validarSerie({ ...base, blocos: [{ repeticoes: 8, distancia: 35, modo: 'A2', nado: 'crawl' }], outrosPublicos: [{ provas: ['50'] }] }).erros, undefined)
+})

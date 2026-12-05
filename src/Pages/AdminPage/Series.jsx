@@ -17,7 +17,7 @@ const doisTrechos = (dist, modo) => {
 }
 const medidaDo = (b) => (b.porTempo ? (b.minutos ? `${b.minutos}'` : '?') : b.distancia || '?')
 const MEDLEY = ['borboleta', 'costas', 'peito', 'crawl']
-const NOVA = { objetivos: ['treino'], partes: [], fases: [], provas: [], niveis: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
+const NOVA = { objetivos: ['treino'], partes: [], fases: [], provas: [], niveis: [], outrosPublicos: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
 const paraEnvio = (f) => ({
     ...f,
@@ -36,7 +36,7 @@ const paraEnvio = (f) => ({
 })
 
 const doServidor = (s) => ({
-    id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloSeriesACada: Boolean(s.intervaloSeriesACada), nadosPorSerie: s.nadosPorSerie ?? null,
+    id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], outrosPublicos: s.outrosPublicos ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloSeriesACada: Boolean(s.intervaloSeriesACada), nadosPorSerie: s.nadosPorSerie ?? null,
     piramide: s.piramide, fixa: s.fixa, travada: Boolean(s.travada), parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
         ...b, descanso: b.descanso ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
@@ -66,7 +66,7 @@ export const SeriesAdmin = () => {
     const provaDa = Object.fromEntries(dados.opcoes.provas ?? [])
     const nivelDa = Object.fromEntries(dados.opcoes.niveis ?? [])
     // Filtros para achar a série (usuário, 2026-12-04): parte do treino, nível (grupo) e tipo
-    const doNivel = (s) => !nivelFiltro || (nivelFiltro === 'sem' ? !s.niveis?.length : (s.niveis ?? []).some((n) => n.startsWith(nivelFiltro)))
+    const doNivel = (s) => !nivelFiltro || [s, ...(s.outrosPublicos ?? [])].some((p) => (nivelFiltro === 'sem' ? !p.niveis?.length : (p.niveis ?? []).some((n) => n.startsWith(nivelFiltro))))
     const lista = dados.series.filter((s) => (s.objetivos ?? [s.objetivo ?? 'treino']).includes(objetivo) && (!filtro || (s.partes ?? [s.parte]).includes(filtro)) &&
         doNivel(s) && (!tipoFiltro || s.tipo === tipoFiltro))
     // Cada série no seu lugar: separadas pela parte do treino, como na biblioteca atual
@@ -136,6 +136,7 @@ export const SeriesAdmin = () => {
                             {s.fases?.length ? ` · ${s.fases.map((x) => faseDa[x]).join(' + ')}` : ''}
                             {s.niveis?.length ? ` · ${s.niveis.map((x) => nivelDa[x]).join(', ')}` : ''}
                             {s.provas?.length ? ` · provas de ${s.provas.map((x) => provaDa[x]).join(' + ')}` : ''}
+                            {(s.outrosPublicos ?? []).map((p) => ` · ou: ${[p.fases.map((x) => faseDa[x]).join(' + '), p.niveis.map((x) => nivelDa[x]).join(', '), p.provas.length ? `provas de ${p.provas.map((x) => provaDa[x]).join(' + ')}` : ''].filter(Boolean).join(' · ') || 'todos'}`).join('')}
                             {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.travada ? ' · 🔒' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
                         </p>
                         <pre className={styles.texto}>{s.texto}</pre>
@@ -152,6 +153,36 @@ export const SeriesAdmin = () => {
             </div>
             ))}
         </section>
+    )
+}
+
+// Público (usuário, 2026-12-05): fases, níveis e provas; a série pode ter mais de um (a mesma série para
+// outro grupo de atletas)
+const Publico = ({ titulo, opcoes, valor, onChange, onTirar }) => {
+    const troca = (campo, v) => onChange({ [campo]: valor[campo].includes(v) ? valor[campo].filter((x) => x !== v) : [...valor[campo], v] })
+    const grupo = (campo, legenda, lista) => (
+        <fieldset className={styles.grupo}>
+            <legend>{legenda}</legend>
+            <div className={styles.opcoes}>
+                {lista.map(([v, n]) => (
+                    <label key={v} className={styles.marca}><input type='checkbox' checked={valor[campo].includes(v)} onChange={() => troca(campo, v)} /> {n}</label>
+                ))}
+            </div>
+        </fieldset>
+    )
+    const campos = (
+        <>
+            {grupo('fases', 'Fases em que é usada com prioridade (uma ou mais; nenhuma = qualquer fase)', opcoes.fases)}
+            {grupo('niveis', 'Níveis (um ou mais; nenhum = todos os níveis)', opcoes.niveis ?? [])}
+            {grupo('provas', 'Para provas de (uma ou mais; nenhuma = qualquer prova; no condicionamento todas valem)', opcoes.provas ?? [])}
+        </>
+    )
+    if (!titulo) return campos
+    return (
+        <div className={styles.variacao}>
+            <p className={styles.quem}>{titulo}{onTirar && <button type='button' className={styles.excluir} onClick={onTirar}>Tirar</button>}</p>
+            {campos}
+        </div>
     )
 }
 
@@ -203,7 +234,7 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     const muda = (campo, valor) => setF((x) => ({ ...x, [campo]: valor }))
     const envio = useMemo(() => paraEnvio(f), [f])
     // Metragem de 5 em 5 m: provas de 50 ou 100 m, ou série de velocidade
-    const livre = f.provas.some((p) => p === '50' || p === '100') || f.tipo === 'velocidade' || f.partes.includes('velocidade')
+    const livre = [f, ...(f.outrosPublicos ?? [])].some((x) => x.provas.some((p) => p === '50' || p === '100')) || f.tipo === 'velocidade' || f.partes.includes('velocidade')
 
     // Enquanto escreve: confere (erros, texto, metros e séries iguais), sem salvar
     useEffect(() => {
@@ -290,9 +321,6 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
     }))
     const tiraVariacao = (vi) => setF((x) => ({ ...x, variacoes: x.variacoes.filter((_, k) => k !== vi) }))
     const trocaParte = (p) => muda('partes', f.partes.includes(p) ? f.partes.filter((x) => x !== p) : [...f.partes, p])
-    const trocaNivel = (p) => muda('niveis', f.niveis.includes(p) ? f.niveis.filter((x) => x !== p) : [...f.niveis, p])
-    const trocaProva = (p) => muda('provas', f.provas.includes(p) ? f.provas.filter((x) => x !== p) : [...f.provas, p])
-    const trocaFase = (p) => muda('fases', f.fases.includes(p) ? f.fases.filter((x) => x !== p) : [...f.fases, p])
 
     const salvar = async () => {
         setSalvando(true)
@@ -344,32 +372,16 @@ const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo }) => {
                 </div>
             </fieldset>
 
-            <fieldset className={styles.grupo}>
-                <legend>Fases em que é usada com prioridade (uma ou mais; nenhuma = qualquer fase)</legend>
-                <div className={styles.opcoes}>
-                    {opcoes.fases.map(([v, n]) => (
-                        <label key={v} className={styles.marca}><input type='checkbox' checked={f.fases.includes(v)} onChange={() => trocaFase(v)} /> {n}</label>
-                    ))}
-                </div>
-            </fieldset>
-
-            <fieldset className={styles.grupo}>
-                <legend>Níveis (um ou mais; nenhum = todos os níveis)</legend>
-                <div className={styles.opcoes}>
-                    {(opcoes.niveis ?? []).map(([v, n]) => (
-                        <label key={v} className={styles.marca}><input type='checkbox' checked={f.niveis.includes(v)} onChange={() => trocaNivel(v)} /> {n}</label>
-                    ))}
-                </div>
-            </fieldset>
-
-            <fieldset className={styles.grupo}>
-                <legend>Para provas de (uma ou mais; nenhuma = qualquer prova; no condicionamento todas valem)</legend>
-                <div className={styles.opcoes}>
-                    {(opcoes.provas ?? []).map(([v, n]) => (
-                        <label key={v} className={styles.marca}><input type='checkbox' checked={f.provas.includes(v)} onChange={() => trocaProva(v)} /> {n}</label>
-                    ))}
-                </div>
-            </fieldset>
+            <Publico titulo={f.outrosPublicos?.length ? 'Público 1' : null} opcoes={opcoes} valor={f} onChange={(x) => setF((y) => ({ ...y, ...x }))} />
+            {(f.outrosPublicos ?? []).map((pub, k) => (
+                <Publico key={k} titulo={`Público ${k + 2}`} opcoes={opcoes} valor={pub}
+                    onChange={(x) => muda('outrosPublicos', f.outrosPublicos.map((y, z) => (z === k ? { ...y, ...x } : y)))}
+                    onTirar={() => muda('outrosPublicos', f.outrosPublicos.filter((_, z) => z !== k))} />
+            ))}
+            {(f.outrosPublicos ?? []).length < 4 && (
+                <p><button type='button' onClick={() => muda('outrosPublicos', [...(f.outrosPublicos ?? []), { fases: [], niveis: [], provas: [] }])}>+ Outro público</button>{' '}
+                    <small>A mesma série (idêntica) para outro grupo de atletas, com fases, níveis e provas próprios.</small></p>
+            )}
 
             <div className={styles.linha}>
                 <label className={styles.campo}>Tipo

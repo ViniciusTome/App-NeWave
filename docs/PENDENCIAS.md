@@ -230,3 +230,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 31. ✅ **Feito em 2026-12-05 (na anamnese o atleta continua marcando só "Paraquedas"; confirmar).** **Paraquedas em 3 tamanhos e aviso** (usuário, 2026-12-05; proposta, aguardando ok). Pequeno (PqP), médio
     (PqM), grande (PqG). No treino, um aviso como o do solto: "Se não sair do lugar com o PqG, use o PqM até
     ganhar força" (um nível abaixo; PqM → PqP). A decidir: na anamnese, o atleta marca quais tamanhos tem?
+
+32. **Provas de 50/100: principal primeiro, velocidade no que sobrar, um nível abaixo** (usuário, 2026-12-05;
+    Etapa 2, complementa a 21). Para quem nada 50 e 100, escolher a série principal primeiro; a metragem que
+    sobrar vai para uma série de velocidade, que cai um nível de intensidade (ex.: máximo → A3, A3 → A2).
+    A confirmar a escada de intensidades (ver a resposta ao usuário de 2026-12-05).
