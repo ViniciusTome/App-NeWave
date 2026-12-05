@@ -291,6 +291,12 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       a/c 55"; num 100: A2 (1'25") · ... Vale também para o AC (melhor tempo + os segundos).
       POS, NEG, sai/che e Virada: sem tempo. Repetições diferentes dentro da série: "Cada série:" e uma
       repetição por linha (ex.: 4 x 4 x 50 CR: 1º 50 POS / 2º NEG / 3º sai/che / 4º Virada).
+    - **Material variando por série em colunas** (usuário, 2026-12-05): blocos iguais e só o material mudando de
+      uma série para outra → colunas 1ª, 2ª, 3ª... lado a lado, a/c embaixo do bloco (testado no card com 4
+      séries: cabe no celular; com mais de 4, voltar a "1ª série:", "2ª série:" uma embaixo da outra).
+    - **Tela cheia** (usuário, 2026-12-05): a série principal aparece só no formato novo, igual ao card (sai a
+      tabela Metragem/Modo/Estilo/Material/Saída dela); as outras partes seguem com a tabela atual. O "Relógio de
+      saída" continua.
 37. **Tempo em faixa** (usuário, 2026-12-05) — Etapa 2 (regra fechada no fim deste item).
     - Como ele faz hoje: parte da saída e do descanso que quer garantir. Ex.: 6 x 150 CR a/c 3', descanso mínimo
       de 30" → nadar entre 2'20" e 2'30" (no card: A2 (2'20" a 2'30") · NAD  a/c 3').
