@@ -262,7 +262,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - Velocidade curta (no máximo 4 x 25 forte) só quando sobrar tempo, nos grupos de até 1h e de 1h a 1h30.
     - Sem técnica e sem solto. Principal aeróbica (A1/A2), podendo ter um pouco de A3 no fim (o usuário
       ainda vai criar uma regra própria para a 1ª Acumulação).
-36. **Card mais limpo, no estilo do caderno do treinador** (usuário, 2026-12-05) — Etapa 2, junto com a biblioteca nova.
+36. **Card mais limpo, no estilo do caderno do treinador** (usuário, 2026-12-05) — Etapa 2, junto com a biblioteca nova. **Decidido (usuário, 2026-12-05): este é o formato oficial de exibição da série principal, no card e na tela cheia.**
     - O que é igual em todas as séries vai uma vez só, na linha de cima (vezes x repetições x metragem, nado,
       intervalo entre as séries). O que muda vai embaixo, uma série (ou um bloco) por linha, uma abaixo da outra.
     - Em cada linha: **modo antes do material**, depois a saída à direita (a/c sempre escrito). Saída igual em

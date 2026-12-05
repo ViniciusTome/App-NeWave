@@ -107,3 +107,13 @@ Para os nados "segundo estilo" e "pior estilo" das séries, entre borboleta, cos
 - **Nada 1 ou nenhum:** não tem segundo nem pior.
 
 Ficam no perfil como `secondStroke` (coluna `second_stroke`) e `worstStroke` (calculado). Quem marcou medley antes dessa pergunta escolhe o segundo estilo na próxima vez que editar as respostas. O gerador passa a usar esses estilos na Etapa 2.
+
+## Exibição da série principal (decidido, 2026-12-05)
+
+O formato do caderno do treinador (pendência 36 em `docs/PENDENCIAS.md`) é o modo oficial de mostrar a série principal, no card do carrossel e no treino em tela cheia. Na tela cheia, ele substitui a tabela Metragem/Modo/Estilo/Material/Saída só na série principal; as outras partes seguem com a tabela. O resumo:
+- Vezes, bloco (ex.: "3 x 8 x 50"), nado e intervalo à esquerda de uma barra vertical; dentro dela, uma linha por série ou bloco.
+- Em cada linha: modo, o tempo do atleta entre parênteses, "·", o material e o a/c.
+- Material variando por série com os blocos iguais: colunas 1ª, 2ª... lado a lado, até 4; o a/c fica embaixo do bloco.
+- Na 1ª preparação, uma frase por extenso embaixo de cada série.
+
+Implementação na Etapa 2.
