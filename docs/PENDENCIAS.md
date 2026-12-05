@@ -403,8 +403,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       biblioteca achados na simulação: Realização de 200/400/sem prova para Iniciante 1 e 2 (1 série principal só) e
       Intermediário 1 (2); perna para quem compete em 50/100 (1 série).
 
-40. ✅ **Perna para quem compete em 50/100** (usuário, 2026-12-05) — resolvido pelo usuário. O treino de velocidade
-    é: aquecimento, técnica, complemento, principal e principal 2 — **sem parte de perna**. A pernada vem dentro das
+40. ✅ **Perna para quem compete em 50/100** (usuário, 2026-12-05) — resolvido pelo usuário. Para quem compete só
+    em 50/100, **todos os treinos** (na grande maioria são de velocidade, com as séries misturadas) seguem a
+    estrutura: aquecimento, técnica, complemento, principal e principal 2 — **sem parte de perna**. É essa estrutura
+    que baliza o cadastro das séries para esses atletas. A pernada vem dentro das
     séries de principal e de complemento que o usuário cadastra; o app só monta as partes, sem criar perna separada.
     (A Realização que falta na biblioteca — iniciante e 50/100 — o usuário cadastra depois, inclusive após a Etapa 3.)
 
