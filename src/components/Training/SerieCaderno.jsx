@@ -30,61 +30,92 @@ const Quantidade = ({ texto }) => {
 
 const Texto = ({ texto, extenso }) => (texto ? <TermText texto={texto} extenso={extenso} /> : null)
 
-const Sub = ({ sub, extenso }) => (sub?.length ? (
-    <ul className={styles.sub}>
-        {sub.map((s, i) => (
-            <li key={i} className={styles.linha}>
-                <span>{s.rotulo && <span className={styles.rotulo}>{s.rotulo} </span>}<Texto texto={s.texto} extenso={extenso} /></span>
-                {s.saida && <span className={styles.saida}><Texto texto={s.saida} extenso={extenso} /></span>}
+// Os pedaços de uma linha: bloco e nado · modo com o tempo (letra menor) · material
+const Partes = ({ partes, extenso }) => partes.map((p, i) => (
+    <span key={i} className={p.menor ? styles.menor : styles.inteiro}>
+        {i > 0 && ' '}<Texto texto={p.texto} extenso={extenso} />
+    </span>
+))
+
+const Saida = ({ texto, extenso }) => (texto ? <span className={styles.saida}><Texto texto={texto} extenso={extenso} /></span> : null)
+
+// Chave: cada linha é uma série inteira. Seta para baixo: cada linha é uma repetição. Barra: um bloco por linha.
+const Marca = ({ tipo }) => {
+    if (tipo === 'chave') {
+        return (
+            <span className={styles.chave} aria-hidden='true'><svg viewBox='0 0 12 100' preserveAspectRatio='none'>
+                <path d='M11 1 C5 1 6 4 6 10 L6 42 C6 48 4 50 1 50 C4 50 6 52 6 58 L6 90 C6 96 5 99 11 99' fill='none' stroke='currentColor' strokeWidth='2' vectorEffect='non-scaling-stroke' />
+            </svg></span>
+        )
+    }
+    return <span className={tipo === 'seta' ? styles.seta : styles.barra} aria-hidden='true' />
+}
+
+const Linhas = ({ linhas, extenso }) => (
+    <ul className={styles.linhas}>
+        {linhas.map((l, i) => (
+            <li key={i}>
+                <div className={`${styles.linha} ${l.nota ? styles.nota : ''}`}>
+                    <span>{l.rotulo && <span className={styles.rotulo}>{l.rotulo} </span>}<Partes partes={l.partes ?? []} extenso={extenso} /></span>
+                    <Saida texto={l.saida} extenso={extenso} />
+                </div>
+                {l.seta && <Grupo tipo='seta' linhas={l.seta.linhas} extenso={extenso} />}
+                {l.blocos && <Grupo tipo='barra' linhas={l.blocos} extenso={extenso} />}
             </li>
         ))}
     </ul>
-) : null)
+)
+
+const Grupo = ({ tipo, linhas, saida = null, extenso }) => (
+    <div className={styles.grupo}>
+        <Marca tipo={tipo} />
+        <div className={styles.dentro}><Linhas linhas={linhas} extenso={extenso} /></div>
+        <Saida texto={saida} extenso={extenso} />
+    </div>
+)
 
 export const SerieCaderno = ({ caderno, extenso = false }) => {
-    const { esquerda, topo, colunas, linhas, frase } = caderno
+    const { esquerda, marca, saida, colunas, linhas, frase } = caderno
+    const cabeca = (
+        <>
+            <span className={styles.cabeca}>
+                <Quantidade texto={esquerda.quantidade} />
+                {esquerda.nado && <> <Texto texto={esquerda.nado} extenso={extenso} /></>}
+                {esquerda.modo && <span className={styles.menor}> <Texto texto={esquerda.modo} extenso={extenso} /></span>}
+                {esquerda.material && <> <Texto texto={esquerda.material} extenso={extenso} /></>}
+            </span>
+            {esquerda.intervalo && <span className={styles.intervalo}><Texto texto={esquerda.intervalo} extenso={extenso} /></span>}
+        </>
+    )
     return (
         <div className={styles.caderno}>
-            <div className={styles.corpo}>
-                <div className={styles.esquerda}>
-                    <Quantidade texto={esquerda.quantidade} />
-                    {esquerda.nado && <span><Texto texto={esquerda.nado} extenso={extenso} /></span>}
-                    {esquerda.intervalo && <span className={styles.intervalo}><Texto texto={esquerda.intervalo} extenso={extenso} /></span>}
-                </div>
-                <div className={styles.barra}>
-                    {topo && <p className={styles.topo}><Texto texto={topo} extenso={extenso} /></p>}
+            {!marca ? (
+                <div className={styles.linha}><span className={styles.simples}>{cabeca}</span><Saida texto={saida} extenso={extenso} /></div>
+            ) : (
+                <div className={styles.corpo}>
+                    <div className={styles.esquerda}>{cabeca}</div>
                     {colunas ? (
-                        <table className={styles.colunas}>
-                            <thead>
-                                <tr><th aria-label='Bloco' />{colunas.map((c) => <th key={c} scope='col'>{c}</th>)}</tr>
-                            </thead>
-                            <tbody>
-                                {linhas.map((l, i) => (
-                                    <tr key={i}>
-                                        <td className={styles.blocoColuna}>
-                                            <Texto texto={l.texto} extenso={extenso} />
-                                            {l.saida && <span className={styles.saidaEmbaixo}><Texto texto={l.saida} extenso={extenso} /></span>}
-                                        </td>
-                                        {l.celulas.map((m, k) => <td key={k} className={styles.celula}><Texto texto={m} extenso={extenso} /></td>)}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    ) : (
-                        <ul className={styles.linhas}>
-                            {linhas.map((l, i) => (
-                                <li key={i}>
-                                    <div className={`${styles.linha} ${l.nota ? styles.nota : ''}`}>
-                                        <span>{l.rotulo && <span className={styles.rotulo}>{l.rotulo} </span>}<Texto texto={l.texto} extenso={extenso} /></span>
-                                        {l.saida && <span className={styles.saida}><Texto texto={l.saida} extenso={extenso} /></span>}
-                                    </div>
-                                    <Sub sub={l.sub} extenso={extenso} />
-                                </li>
-                            ))}
-                        </ul>
-                    )}
+                        <div className={styles.grupo}>
+                            <Marca tipo={marca} />
+                            <table className={styles.colunas}>
+                                <thead>
+                                    <tr><th aria-label='Bloco' />{colunas.map((c) => <th key={c} scope='col'>{c}</th>)}{!saida && <th aria-label='Saída' />}</tr>
+                                </thead>
+                                <tbody>
+                                    {linhas.map((l, i) => (
+                                        <tr key={i}>
+                                            <td className={styles.blocoColuna}><Partes partes={l.partes} extenso={extenso} /></td>
+                                            {l.celulas.map((m, k) => <td key={k} className={styles.celula}><Texto texto={m} extenso={extenso} /></td>)}
+                                            {!saida && <td className={styles.saidaColuna}><Saida texto={l.saida} extenso={extenso} /></td>}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            <Saida texto={saida} extenso={extenso} />
+                        </div>
+                    ) : <Grupo tipo={marca} linhas={linhas} saida={saida} extenso={extenso} />}
                 </div>
-            </div>
+            )}
             {extenso && frase && <p className={styles.frase}>{frase}</p>}
         </div>
     )

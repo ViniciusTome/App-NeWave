@@ -196,12 +196,18 @@ Pendência 22. É uma aba nova no admin, ao lado de "Séries", que continua só 
 ## Etapa 2.4 — card no formato do caderno (v0.6.95)
 
 `server/geradorNovo/caderno.js` → `cadernoDaSerie(rules, athlete, serie, variacao)` devolve o modelo
-`{ esquerda: { quantidade, nado, intervalo }, topo, colunas, linhas: [{ rotulo, texto, saida, celulas, sub }], frase }`;
-o treino guarda em `parte.caderno` e `src/components/Training/SerieCaderno.jsx` desenha no card e na tela cheia
-(no lugar do texto/tabela só na série principal). Casos: séries iguais com um bloco (vezes e bloco à esquerda);
-vários blocos (uma linha por bloco, intervalo entre blocos embaixo); material mudando por série com blocos iguais
-(colunas até 4, a/c embaixo do bloco); senão, uma série por linha. Material e saída iguais em tudo: uma vez na
-linha de cima. Repetições diferentes: "Cada série:" (ou "Alternando:" quando a sequência se repete) e uma por
-linha. Tempo do atleta entre parênteses no A1/A2/A3, AC e RP; NEG/POS/sai-che/Virada/Forte sem tempo; tempo em
-faixa "A2 (2'20" a 2'30")"; sem teste de 400 m, o descanso no lugar do a/c. Ícone do glossário na quantidade
-("Como ler a série") e nos termos; frase por extenso só na 1ª preparação.
+`{ esquerda: { quantidade, nado, modo, material, intervalo }, marca, saida, colunas, linhas, frase }`; o treino guarda
+em `parte.caderno` e `src/components/Training/SerieCaderno.jsx` desenha no card e na tela cheia (no lugar do
+texto/tabela só na série principal). Regras do usuário (2026-12-05):
+- **Dois desenhos:** a **chave `{`** — cada linha é uma **série inteira** ("1ª série: NAD", "2ª série: c/PÉ"...);
+  a **seta para baixo** (linha reta com a ponta embaixo) — cada linha é **uma repetição**, na ordem (1º A1, 2º A2...;
+  ou o material de cada repetição). Pirâmide / vários blocos: a barra reta, um bloco por linha (escolha do app).
+- **O a/c sempre no fim da linha**; igual em todas as linhas do desenho: uma vez só, no fim.
+- Mesmo estilo e só o material mudando: "3 x 10 x 50 CR A1 (43")" e "c/2'" à esquerda, a chave com uma série por
+  linha e o a/c no fim. **Colunas 1ª, 2ª...** só na pirâmide ou com tiros de volumes diferentes e o material
+  mudando por série (até 4), com o a/c no fim de cada linha.
+- **Descrições com letra um pouco menor**, sem parênteses: A1/A2/A3 com o tempo, AC, NEG, POS, sai/che, Virada,
+  Forte, "75 NAD + 25 Forte".
+- Série igual de um bloco: tudo numa linha ("10 x 200 CR A1 (3'05") c/PÉ   a/c 3'45"").
+- Tempo do atleta no A1/A2/A3, AC e RP; tempo em faixa "A2 (2'20" a 2'30")"; sem teste de 400 m, o descanso no
+  lugar do a/c. Ícone do glossário na quantidade e nos termos; frase por extenso só na 1ª preparação.

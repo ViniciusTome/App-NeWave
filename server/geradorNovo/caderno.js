@@ -102,26 +102,26 @@ function celula(rules, athlete, serie, v, k, i) {
       const de = r + 1
       r += x.vezes ?? 1
       const xb = { ...real, nado: nadoReal(athlete, x.nado), como: x.como ?? b.como, troca: x.troca ?? null }
-      const texto = [x.trechos ? textoDosTrechos(athlete, x.trechos, xb) : modoComTempo(rules, athlete, xb, x.modo, fatorDoBloco(rules, athlete, xb)),
-        mesmoNado ? null : textoDoNado(athlete, xb, x.nado)].filter(Boolean).join(' ')
-      return { rotulo: r > de ? `${de}º–${r}º` : `${de}º`, texto }
+      return {
+        rotulo: r > de ? `${de}º–${r}º` : `${de}º`,
+        modo: x.trechos ? textoDosTrechos(athlete, x.trechos, xb) : modoComTempo(rules, athlete, xb, x.modo, fatorDoBloco(rules, athlete, xb)),
+        nado: mesmoNado ? null : textoDoNado(athlete, xb, x.nado),
+      }
     })
     modo = null
   } else if (b.trechos) modo = textoDosTrechos(athlete, b.trechos, b)
   else modo = modoComTempo(rules, athlete, real, b.modo, fator, s.faixa)
   const porRep = !v.porSerie && v.porRepeticao?.[i]
-  if (porRep) sub = porRep.map((m, r) => ({ rotulo: `${r + 1}º`, texto: material(m) }))
+  if (porRep) sub = porRep.map((m, r) => ({ rotulo: `${r + 1}º`, material: material(m) }))
   const nadoTexto = alterna && alterna.every((x) => x.nado === alterna[0].nado) ? textoDoNado(athlete, { ...b, como: alterna[0].como ?? b.como }, alterna[0].nado)
     : alterna ? null : textoDoNado(athlete, b, nado)
   return {
     bloco: quantidade(b), nado: nadoTexto, modo, material: porRep ? null : material(mat), saida: saidaTexto(s), sub,
     // (entre os blocos: "1' de intervalo", sem o "c/", que no glossário é o intervalo entre as séries)
     depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
-    alternando: Boolean(alterna) && alterna.reduce((t, x) => t + (x.vezes ?? 1), 0) < b.repeticoes,
   }
 }
 
-const juntar = (...p) => p.filter(Boolean).join(' · ')
 const todosIguais = (lista) => lista.every((x) => JSON.stringify(x) === JSON.stringify(lista[0]))
 
 // Frase por extenso (1ª preparação)
@@ -138,6 +138,14 @@ function frase(athlete, serie) {
   return `${vezes}${intervalo}.`
 }
 
+// Pedaços de uma linha, na ordem: bloco e nado · modo (letra menor) · material
+const partes = (...lista) => lista.filter((p) => p && p.texto).map((p) => ({ texto: p.texto, ...(p.menor && { menor: true }) }))
+const normal = (texto) => ({ texto })
+const menor = (texto) => ({ texto, menor: true })
+
+// Dois desenhos (usuário, 2026-12-05): a CHAVE — cada linha é uma série inteira; a SETA para baixo — cada linha é
+// uma repetição, na ordem. Pirâmide (blocos diferentes): a barra reta. O a/c sempre no fim da linha; igual em
+// todas as linhas: uma vez só, no fim do desenho.
 export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
   const v = serie.variacoes?.[variacao] ?? { equipamentos: serie.blocos.map(() => []) }
   const vezes = serie.vezes
@@ -146,43 +154,52 @@ export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
     ? (serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)}` : serie.intervaloSeriesACada ? 'c/ intervalo do a/c' : null)
     : null
   const todas = cel.flat()
-  const nadoUnico = todosIguais(todas.map((c) => c.nado)) ? todas[0].nado : null
-  const matUnico = todosIguais(todas.map((c) => c.material)) && todas[0].material ? todas[0].material : null
-  const saidaUnica = todas.length > 1 && todosIguais(todas.map((c) => c.saida)) ? todas[0].saida : null
-  const base = { frase: frase(athlete, serie), colunas: null }
-  const linha = (c, { comBloco = true, comNado = !nadoUnico, rotulo = null } = {}) => ({
-    rotulo: rotulo ?? (c.alternando && !comBloco ? 'Alternando:' : c.sub.length && !comBloco ? (vezes > 1 ? 'Cada série:' : 'Cada repetição:') : null),
-    texto: juntar(comBloco ? [c.bloco, comNado ? c.nado : null].filter(Boolean).join(' ') : comNado ? c.nado : null, c.modo, matUnico ? null : c.material),
-    saida: saidaUnica ? null : c.saida,
-    sub: c.sub,
-  })
-  const topo = juntar(matUnico, saidaUnica) || null
+  const igual = (campo) => (todosIguais(todas.map((c) => c[campo])) ? todas[0][campo] : null)
+  const nadoUnico = igual('nado')
+  const matUnico = igual('material')
+  const saidaUnica = todosIguais(todas.map((c) => c.saida)) ? todas[0].saida : null
+  const base = { frase: frase(athlete, serie), colunas: null, saida: saidaUnica }
+  const saidaDa = (c) => (saidaUnica ? null : c.saida)
+  const seta = (c) => (c.sub.length ? {
+    linhas: c.sub.map((x) => ({ rotulo: x.rotulo, partes: partes(normal(x.nado), menor(x.modo), normal(x.material)) })),
+  } : null)
   const seriesIguais = vezes === 1 || serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i])))
+  const umBloco = serie.blocos.length === 1
 
-  // Todas as séries iguais
-  if (seriesIguais) {
-    const s = cel[0]
-    if (s.length === 1) {
-      return { ...base, esquerda: { quantidade: `${vezes > 1 ? `${vezes} x ` : ''}${s[0].bloco}`, nado: s[0].nado, intervalo }, topo: null,
-        linhas: [{ ...linha(s[0], { comBloco: false, comNado: false }), texto: juntar(s[0].modo, s[0].material), saida: s[0].saida }] }
-    }
-    return { ...base, esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo }, topo,
-      linhas: s.flatMap((c) => [linha(c), ...(c.depois ? [{ rotulo: null, texto: c.depois, saida: null, sub: [], nota: true }] : [])]) }
+  // Séries iguais de um bloco: tudo à esquerda; repetições diferentes → a seta
+  if (seriesIguais && umBloco) {
+    const c = cel[0][0]
+    const s = seta(c)
+    return { ...base, marca: s ? 'seta' : null,
+      esquerda: { quantidade: `${vezes > 1 ? `${vezes} x ` : ''}${c.bloco}`, nado: c.nado, modo: c.modo, material: c.material, intervalo },
+      linhas: s ? s.linhas : [] }
   }
-
-  // Blocos iguais e só o material mudando de uma série para outra: colunas (até 4)
+  // Séries iguais com vários blocos (pirâmide): a barra, um bloco por linha
+  if (seriesIguais) {
+    return { ...base, marca: 'barra', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, material: matUnico, intervalo },
+      linhas: cel[0].flatMap((c) => [
+        { partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(matUnico ? null : c.material)), saida: saidaDa(c), seta: seta(c) },
+        ...(c.depois ? [{ partes: [normal(c.depois)], nota: true }] : []),
+      ]) }
+  }
+  // Um bloco, mudando de uma série para outra (material, nado ou modo): a chave, uma série por linha
+  if (umBloco) {
+    const modoUnico = igual('modo')
+    return { ...base, marca: 'chave',
+      esquerda: { quantidade: `${vezes} x ${cel[0][0].bloco}`, nado: nadoUnico, modo: modoUnico, material: matUnico, intervalo },
+      linhas: cel.map(([c], k) => ({ rotulo: `${k + 1}ª série:`,
+        partes: partes(normal(nadoUnico ? null : c.nado), menor(modoUnico ? null : c.modo), normal(matUnico ? null : c.material)), saida: saidaDa(c), seta: seta(c) })) }
+  }
+  // Vários blocos (volumes diferentes) e só o material mudando por série: colunas 1ª, 2ª... (até 4), a/c no fim
   const soMaterial = !serie.nadosPorSerie && serie.blocos.every((_, i) => todosIguais(cel.map((s) => ({ ...s[i], material: null }))))
   if (soMaterial && vezes <= 4) {
-    return { ...base, esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo }, topo: saidaUnica,
+    return { ...base, marca: 'barra', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo },
       colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
-      linhas: serie.blocos.map((_, i) => ({ texto: juntar([cel[0][i].bloco, nadoUnico ? null : cel[0][i].nado].filter(Boolean).join(' '), cel[0][i].modo),
-        saida: saidaUnica ? null : cel[0][i].saida, celulas: cel.map((s) => s[i].material), sub: cel[0][i].sub })) }
+      linhas: serie.blocos.map((_, i) => ({ partes: partes(normal([cel[0][i].bloco, nadoUnico ? null : cel[0][i].nado].filter(Boolean).join(' ')), menor(cel[0][i].modo)),
+        saida: saidaDa(cel[0][i]), celulas: cel.map((s) => s[i].material) })) }
   }
-
-  // Uma série por linha ("1ª série: ..."); com vários blocos, os blocos embaixo
-  const umBloco = serie.blocos.length === 1
-  return { ...base, esquerda: { quantidade: umBloco ? `${vezes} x ${cel[0][0].bloco}` : `${vezes}x`, nado: nadoUnico, intervalo }, topo,
-    linhas: cel.map((s, k) => (umBloco
-      ? linha(s[0], { comBloco: false, rotulo: `${k + 1}ª série:` })
-      : { rotulo: `${k + 1}ª série:`, texto: '', saida: null, sub: s.map((c) => ({ rotulo: null, texto: linha(c).texto, saida: saidaUnica ? null : c.saida })) })) }
+  // Senão: a chave, uma série por linha, com os blocos de cada série embaixo
+  return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, material: matUnico, intervalo },
+    linhas: cel.map((s, k) => ({ rotulo: `${k + 1}ª série:`, partes: [],
+      blocos: s.map((c) => ({ partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(matUnico ? null : c.material)), saida: saidaDa(c), seta: seta(c) })) })) }
 }
