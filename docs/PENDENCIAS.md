@@ -274,6 +274,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
               1x  ┃ 2 x 200 · c/PÉ          a/c 2'55"
                   ┃ 4 x 100 · c/PÉ + PALM   a/c 1'25"
                   ┃ 8 x 50 · c/PÉ           a/c 45"
+      Quando todas as séries têm o mesmo bloco, vezes e bloco juntos à esquerda (ex.: "3 x 8 x 50 CR" com
+      "c/2'" embaixo) e, na barra, uma série por linha (1ª série: A1 (45") · NAD  a/c 1').
     - Uma saída só (a do atleta), siglas com o glossário (por extenso na 1ª preparação).
     - Ex.: 3 x 8 x 50 CR · c/2' de intervalo entre as séries
            1ª série: A1 (45") · NAD          a/c 1'
