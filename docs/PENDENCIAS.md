@@ -234,4 +234,5 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 32. **Provas de 50/100: principal primeiro, velocidade no que sobrar, um nível abaixo** (usuário, 2026-12-05;
     Etapa 2, complementa a 21). Para quem nada 50 e 100, escolher a série principal primeiro; a metragem que
     sobrar vai para uma série de velocidade, que cai um nível de intensidade (ex.: máximo → A3, A3 → A2).
-    Já decidido: o máximo é o Forte; Forte → A3, A3 → A2. A confirmar: A2 → A1?, AC, NEG/POS e saída e chegada.
+    Decidido: o máximo é o Forte; Forte → A3 → A2 → A1 (o A1 fica como está). AC, NEG, POS e saída e chegada
+    não entram em séries de velocidade (não mudam).
