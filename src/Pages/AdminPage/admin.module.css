@@ -324,10 +324,10 @@
 
 .trocaNados { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .trocaNados select { flex: 1 1 8rem; }
-.blocoSerie .trocaNados { align-items: center; }
-.blocoSerie .trocaNados input.curto { width: 4.5rem; flex: 0 0 4.5rem; }
-.blocoSerie .trocaNados select { width: auto; flex: 1 1 7rem; }
-.blocoSerie .trocaNados > label { display: flex; align-items: center; gap: 0.3rem; flex: 0 0 auto; color: #fff; font-size: 14px; }
+.trocaNados { align-items: center; }
+.trocaNados input.curto { width: 4.5rem; flex: 0 0 4.5rem; }
+.trocaNados select { width: auto; flex: 1 1 7rem; }
+.trocaNados > label { display: flex; align-items: center; gap: 0.3rem; flex: 0 0 auto; color: #fff; font-size: 14px; }
 .trecho { display: flex; align-items: center; gap: 0.3rem; flex: 1 1 12rem; }
 .trechos { flex: 1 1 100%; padding-left: 1.2rem; }
 .blocoSerie > .marca { color: #fff; font-size: 14px; }
