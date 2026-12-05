@@ -283,3 +283,6 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       de 30" → nadar entre 2'20" e 2'30" (no card: A2 (2'20" a 2'30") · NAD  a/c 3').
     - Quando sabe que o atleta não vai conseguir: aumenta o descanso (saída maior) ou muda a faixa. Não é fixo.
     - No criador: marcação "Tempo em faixa" no bloco (só nas séries que ele escolher). Falta decidir o cálculo.
+    - **Regra proposta pelo usuário (2026-12-05):** tempo de cima da faixa = saída − descanso mínimo; tempo de baixo
+      = o de cima − 10" (sempre 10", para testar se o atleta já melhorou). Ex.: a/c 3', descanso mínimo 30" →
+      2'30" a 2'20". Falta: o descanso mínimo é sempre 30" ou escolhido na série; os 10" valem para qualquer metragem.
