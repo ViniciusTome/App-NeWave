@@ -136,6 +136,7 @@
 /* ---------- Abas e biblioteca nova de séries ---------- */
 .abas {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 

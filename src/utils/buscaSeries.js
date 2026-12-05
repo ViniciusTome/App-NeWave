@@ -66,13 +66,14 @@ const equipamentosDa = (s) => {
 
 const publicos = (s) => [s, ...(s.outrosPublicos ?? [])]
 
-// filtros: { texto, metrosMin, metrosMax, fase, prova, modo, nado, equipamento } ('' = todos; fase/prova
+// filtros: { objetivo, texto, metrosMin, metrosMax, fase, prova, modo, nado, equipamento } ('' = todos; fase/prova
 // 'sem' = sem marcação; equipamento 'nenhum' = série sem material)
 export function filtrarSeries(series, f = {}, nomes) {
     const min = Number(f.metrosMin) || 0
     const max = f.metrosMax === '' || f.metrosMax === undefined || f.metrosMax === null ? Infinity : Number(f.metrosMax)
     const comVolume = min > 0 || max !== Infinity
     return series.filter((s) => {
+        if (f.objetivo && !(s.objetivos ?? [s.objetivo ?? 'treino']).includes(f.objetivo)) return false
         if (!bateTexto(s, f.texto, nomes)) return false
         // Volume: séries por tempo (sem metragem) ficam de fora quando o volume está filtrado
         if (comVolume && (!s.metros || s.metros < min || s.metros > max)) return false

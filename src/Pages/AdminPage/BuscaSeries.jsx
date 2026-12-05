@@ -6,7 +6,7 @@ import styles from './admin.module.css'
 
 // Aba "Buscar séries" (pendência 22, usuário, 2026-12-05): achar séries da biblioteca nova por texto
 // ("6 de 150", "pirâmide") e por volume, fase, prova, modo, nado e equipamento. A aba Séries fica para criar.
-const VAZIO = { texto: '', metrosMin: '', metrosMax: '', fase: '', prova: '', modo: '', nado: '', equipamento: '' }
+const VAZIO = { objetivo: '', texto: '', metrosMin: '', metrosMax: '', fase: '', prova: '', modo: '', nado: '', equipamento: '' }
 const PASSO = 25
 
 export const BuscaSeries = () => {
@@ -47,6 +47,11 @@ export const BuscaSeries = () => {
         <section className={styles.bloco}>
             <h3>Buscar séries</h3>
             {erro && <p className={styles.erro} role='alert'>{erro}</p>}
+            <div className={styles.abas}>
+                {[['', 'Todas'], ...dados.opcoes.objetivos].map(([v, n]) => (
+                    <button key={v} type='button' aria-pressed={f.objetivo === v} onClick={() => muda('objetivo', v)}>{n}</button>
+                ))}
+            </div>
             <label className={styles.campo}>
                 Texto da série
                 <input type='search' value={f.texto} placeholder='ex.: 6 de 150, pirâmide, 5 AC' onChange={(e) => muda('texto', e.target.value)} />
