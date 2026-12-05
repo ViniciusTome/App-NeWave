@@ -25,9 +25,9 @@ function valorDoModo(bloco) {
   const modos = bloco.alterna ? bloco.alterna.map((x) => x.modo) : bloco.trechos ? bloco.trechos.map((t) => t.modo) : [bloco.modo]
   if (bloco.trechos && modos.some((m) => m && m !== bloco.trechos[0].modo)) return 'NEG'
   // (alternando: vale o mais forte para a saída — a saída é uma só para a série)
-  const ordem = ['forte', 'RP', '5 AC', '10 AC', '15 AC', '20 AC', '30 AC', 'A3', 'NEG', 'POS', 'sai/che', 'virada', 'A2', 'A1', 'solto', '']
+  const ordem = ['forte', 'RP', '5 AC', '10 AC', '15 AC', '20 AC', '30 AC', 'A3', 'NEG', 'POS', 'sai/che', 'virada', 'saida_acima', 'A2', 'A1', 'solto', '']
   const m = [...modos].sort((a, b) => ordem.indexOf(a ?? '') - ordem.indexOf(b ?? ''))[0] ?? ''
-  if (m === 'virada') return 'NEG'
+  if (m === 'virada' || m === 'saida_acima') return 'NEG'
   return m === '' ? 'A1' : m
 }
 
