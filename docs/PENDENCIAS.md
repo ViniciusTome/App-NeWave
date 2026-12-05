@@ -247,3 +247,18 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 34. **Séries com nados específicos só para quem nada medley / 4 estilos** (usuário, 2026-12-05) — Etapa 2 (gerador).
     Séries que trazem borboleta, costas ou peito escritos (ex.: 4 x 75 com 50 borboleta + 25 costas, 50 costas +
     25 peito...) só vão para quem nada medley ou os 4 estilos. Quem não nada não recebe.
+35. **Dia de volume na Acumulação** (usuário, 2026-12-05): decidido; implementar no gerador quando o usuário pedir
+    (amplia a "principal única e longa" que já existe).
+    - Só na Acumulação. Do intermediário para cima (iniciante não). Para prova de 200 / 400+ e para
+      condicionamento sem prova.
+    - Frequência (a mesma da principal longa): 1x por semana → um a cada 3 semanas; 2 ou 3x → a cada 2
+      semanas; 4x ou mais → toda semana.
+    - Pelo tempo do treino:
+      - **mais de 1h30 (1h30 exato entra aqui):** igual à principal única e longa de hoje, sem mudar nada;
+      - **mais de 1h até menos de 1h30:** aquecimento 10%, perna 15%, principal 75% e 100 m de soltura;
+      - **até 1h (1h exato entra aqui):** aquecimento 10%, principal 90% e 100 m de soltura.
+        Vale também para quem tem uma principal só no treino.
+    - Treino de 30 min: sem a soltura (para não tirar metragem da principal).
+    - Velocidade curta (no máximo 4 x 25 forte) só quando sobrar tempo, nos grupos de até 1h e de 1h a 1h30.
+    - Sem técnica e sem solto. Principal aeróbica (A1/A2), podendo ter um pouco de A3 no fim (o usuário
+      ainda vai criar uma regra própria para a 1ª Acumulação).
