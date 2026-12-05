@@ -362,6 +362,9 @@ O servidor continua conferindo tudo; o banco ganha uma segunda trava:
 5. **Requisitos:**
    - Iniciante 2: nadar mais de 100 m sem parar.
    - Intermediário: nadar mais de 400 m sem parar; sem nenhum tempo, teto no Intermediário 3.
+   - *(Alterado pelo usuário em 2026-12-05: teto pela distância sem parar — até 50 m → Iniciante 1; de 50 a 200 m
+     → até Iniciante 2; de 200 a 400 m → até Intermediário 1; mais de 400 m → sem teto. O velocista sem teste segue
+     a mesma tabela. O condicionamento continua por distância: quem não nada 400 m sem parar não faz o teste de 400 m.)*
    - Avançado: capacidade do intermediário + **teste**.
    - **Velocista (50 e 100 m):** com teste de 50 ou 100 m, chega a intermediário/avançado sem mínimo sem parar; sem teste, Iniciante 2 (salvo se nadar mais de 400 m sem parar). 200 m é meio-fundo (regra normal).
 6. **Parado há mais de 6 meses:** desce **um subnível**. *(Ampliado pela DEC-L21: 6 meses a 1 ano −1; mais de 1 ano −2; piso no Iniciante 1.)*

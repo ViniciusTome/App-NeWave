@@ -407,3 +407,11 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     (parte separada): vai junto com os nados, para treinar potência. O usuário explica depois como fica; até lá, o
     gerador novo não depende da parte de perna para esses atletas. (A Realização que falta na biblioteca o usuário
     cadastra depois.)
+
+41. ✅ **Nível pela distância sem parar** (usuário, 2026-12-05; feito em v0.6.97). Teto: até 50 m → Iniciante 1; de 50
+    a 200 m → até Iniciante 2; de 200 a 400 m → até Intermediário 1; mais de 400 m → como estava (os pontos decidem).
+    Antes (DEC-L04): até 100 m → Iniciante 1; até 400 m → até Iniciante 2; Intermediário só com mais de 400 m.
+    - Escolhas do app (o usuário não respondeu; pode mudar): o velocista sem teste segue a mesma tabela (antes ia
+      direto para Iniciante 2); o condicionamento continua por distância — o Intermediário 1 que nada de 200 a 400 m
+      segue sem o teste de 400 m até nadar 400 m sem parar.
+    - Quem já usa o app não muda sozinho: na próxima preparação recebe a sugestão de subir (reclassificação).

@@ -269,9 +269,14 @@ test('cálculo do nível: subníveis pelos pontos, tabela de tempos, requisitos,
   assert.equal(computeLevel(base, t400(4)).level, 'avancado')
   // Sem nenhum tempo: teto no Intermediário 3 (Avançado exige teste)
   assert.equal(sub(base, null), 'intermediario3')
-  // Requisitos: até 100 m sem parar -> Iniciante 1; até 400 m -> no máximo Iniciante 2
-  assert.equal(sub({ ...base, continuousDistance: '50_100' }, t400(4)), 'iniciante1')
-  assert.equal(sub({ ...base, continuousDistance: '200_400' }, t400(4)), 'iniciante2')
+  // Teto pela distância sem parar (2026-12-05): até 50 m -> Iniciante 1; 50 a 200 m -> Iniciante 2;
+  // 200 a 400 m -> Intermediário 1
+  assert.equal(sub({ ...base, continuousDistance: 'ate_50' }, t400(4)), 'iniciante1')
+  assert.equal(sub({ ...base, continuousDistance: '50_100' }, t400(4)), 'iniciante2')
+  assert.equal(sub({ ...base, continuousDistance: '100_200' }, t400(4)), 'iniciante2')
+  assert.equal(sub({ ...base, continuousDistance: '200_400' }, t400(4)), 'intermediario1')
+  // (é teto: com poucos pontos fica abaixo)
+  assert.equal(sub({ swimmingSince: 'menos_6m', recentBreak: 'nao', continuousDistance: '200_400' }, null), 'iniciante2')
   // Faixas: 6m_2a (1) + 400_1000 (4) + 8'00" (2) = 7/17 = 41% -> Intermediário 1 (o antigo "recém-intermediário")
   const int1 = computeLevel({ swimmingSince: '6m_2a', recentBreak: 'nao', continuousDistance: '400_1000' }, t400(8))
   assert.equal(int1.subnivel, 'intermediario1')
@@ -290,8 +295,9 @@ test('cálculo do nível: subníveis pelos pontos, tabela de tempos, requisitos,
   // Velocista com teste de 50 m: chega a avançado sem o mínimo sem parar (3 + 1 + 8 = 12/17 = 71%)
   const curto = [{ distance: 50, stroke: 'crawl', hundredths: 2900, poolLength: 25 }]
   assert.equal(sub({ ...base, continuousDistance: '50_100' }, null, { tests: curto }), 'avancado1')
-  // Velocista (prova alvo de 50 m) sem teste: Iniciante 2, salvo se nadar mais de 400 m sem parar
-  assert.equal(sub({ ...base, continuousDistance: 'ate_50' }, null, { provaAlvo: 50 }), 'iniciante2')
+  // Velocista (prova alvo de 50 m) sem teste: a mesma tabela da distância sem parar
+  assert.equal(sub({ ...base, continuousDistance: 'ate_50' }, null, { provaAlvo: 50 }), 'iniciante1')
+  assert.equal(sub({ ...base, continuousDistance: '200_400' }, null, { provaAlvo: 50 }), 'intermediario1')
   assert.equal(sub(base, null, { provaAlvo: 50 }), 'intermediario3')
   // Parado há mais de 6 meses: um subnível abaixo (do Elite, Avançado 1), em readaptação; piso no Iniciante 1
   const { pontos: _p, pontosMaximos: _m, semTeto: _s, subnivelAntesDaParada: _a, ...comParada6m } = computeLevel({ ...base, recentBreak: 'mais_6m' }, t400(4))
