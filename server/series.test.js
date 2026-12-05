@@ -232,3 +232,41 @@ test('o glossário está bem formado: categorias, termos sem repetir e com expli
     assert.ok(siglas.has(s), `falta ${s}`)
   }
 })
+
+// Criador de séries (usuário, 2026-12-05): trechos dentro da repetição, grupos no alternar, saída do meio,
+// perna/braço/ondulação e nado alternando dentro de cada série
+test('biblioteca nova: trechos, grupos, saída do meio, como e nado alternando por série', async () => {
+  const { validarSerie, textoDaSerie, parecenca } = await import('./bibliotecaNova.js')
+  const base = { objetivos: ['treino'], partes: ['principal'], tipo: 'velocidade', provas: ['50'] }
+  const texto = (e) => {
+    const r = validarSerie(e)
+    assert.equal(r.erros, undefined, JSON.stringify(r.erros))
+    return textoDaSerie(r.serie)
+  }
+  // 4 x 75: cada repetição dividida de um jeito
+  assert.match(texto({ ...base, vezes: 4, blocos: [{ repeticoes: 4, distancia: 75, nado: 'crawl', alterna: [
+    { modo: '', nado: 'crawl', trechos: [{ metros: 50, modo: '' }, { metros: 25, modo: 'forte' }] },
+    { modo: '', nado: 'crawl', trechos: [{ metros: 25, modo: '' }, { metros: 25, modo: 'forte' }, { metros: 25, modo: '' }] },
+    { modo: '', nado: 'crawl', trechos: [{ metros: 25, modo: 'forte' }, { metros: 50, modo: '' }] },
+    { modo: 'forte', nado: 'crawl' }] }] }), /4 x 75 m · 1ª 50 nadando \+ 25 Forte \/ 2ª 25 nadando \+ 25 Forte \+ 25 nadando \/ 3ª 25 Forte \+ 50 nadando \/ 4ª Forte · crawl/)
+  // Trechos que não somam a metragem: erro
+  assert.match(validarSerie({ ...base, vezes: 1, blocos: [{ repeticoes: 4, distancia: 75, nado: 'crawl', trechos: [{ metros: 50, modo: '' }, { metros: 50, modo: 'forte' }] }] }).erros.join(' '), /somar 75 m/)
+  // Em grupos: 16 x 100, 1ª–4ª, 5ª–8ª...
+  assert.match(texto({ ...base, tipo: 'aerobica', provas: [], vezes: 1, blocos: [{ repeticoes: 16, distancia: 100, nado: 'crawl', alterna: [
+    { modo: 'A1', nado: 'crawl', vezes: 4 }, { modo: 'A2', nado: 'crawl', vezes: 4 }, { modo: 'A1', nado: 'crawl', vezes: 4 }, { modo: 'A3', nado: 'crawl', vezes: 4 }] }] }),
+  /16 x 100 m · 1ª–4ª A1 \/ 5ª–8ª A2 \/ 9ª–12ª A1 \/ 13ª–16ª A3 · crawl/)
+  assert.match(validarSerie({ ...base, vezes: 1, blocos: [{ repeticoes: 6, distancia: 100, nado: 'crawl', alterna: [{ modo: 'A1', nado: 'crawl', vezes: 4 }, { modo: 'A2', nado: 'crawl', vezes: 4 }] }] }).erros.join(' '), /repetições a menos/)
+  // Saída do meio; perna; ondulação submersa (sem o nado no texto)
+  const meio = { ...base, vezes: 1, blocos: [{ repeticoes: 8, distancia: 25, doMeio: true, modo: 'forte', nado: 'crawl' },
+    { repeticoes: 2, distancia: 12.5, modo: 'forte', nado: 'crawl', como: 'perna' }, { repeticoes: 4, distancia: 15, modo: 'forte', nado: 'crawl', como: 'ondulacao' }] }
+  assert.equal(texto(meio), '8 x 25 m do meio · Forte · crawl\n2 x 12,5 m · Forte · perna · crawl\n4 x 15 m · Forte · ondulação submersa')
+  assert.match(validarSerie({ ...meio, blocos: [{ ...meio.blocos[0], como: 'pe' }] }).erros.join(' '), /perna, braço ou ondulação/)
+  // Do meio e perna contam na comparação de séries iguais
+  const so = (b) => validarSerie({ ...base, vezes: 1, blocos: [b] }).serie
+  assert.equal(parecenca(so({ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl' }), so({ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl', doMeio: true })), 0)
+  assert.equal(parecenca(so({ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl' }), so({ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl', como: 'perna' })), 0)
+  assert.equal(parecenca(so({ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl' }), so({ repeticoes: 8, distancia: 25, modo: 'forte', nado: 'crawl', como: 'nadando' })), 3)
+  // Nado de cada série alternando a cada repetição
+  assert.match(texto({ ...base, tipo: 'aerobica', provas: [], vezes: 2, nadosPorSerie: [[['crawl', 'melhor_estilo']], [['medley', 'melhor_estilo']]], blocos: [{ repeticoes: 4, distancia: 75, modo: 'A1', nado: 'crawl' }] }),
+    /1ª série: 75 alternando crawl \/ melhor estilo\n2ª série: 75 alternando medley \/ melhor estilo/)
+})

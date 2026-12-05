@@ -199,25 +199,25 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 > O papel é definido só na configuração do servidor: `ADMIN_EMAILS=email1@...,email2@...`. Quem tem esse
 > email vê "Administração" no Perfil. Edição de séries pela tela: depois (até lá, pelos arquivos).
 
-25. **Nado diferente em cada série + alternar a cada repetição** (usuário, 2026-12-04; fazer amanhã). Hoje o
+25. ✅ **Feito em 2026-12-05.** **Nado diferente em cada série + alternar a cada repetição** (usuário, 2026-12-04; fazer amanhã). Hoje o
     "Nado diferente em cada série" dá um nado por série e bloco. Precisa permitir, em cada série, também
     alternar o nado a cada repetição. Ex.: 4 x 4 x 75, na 1ª série crawl / estilo / crawl / estilo; em outra,
     medley / estilo.
 
-26. **Modo dividido dentro da repetição** (usuário, 2026-12-04; discutir e fazer amanhã). Ex.: dentro da MESMA
+26. ✅ **Feito em 2026-12-05.** **Modo dividido dentro da repetição** (usuário, 2026-12-04; discutir e fazer amanhã). Ex.: dentro da MESMA
     série de 4 x 75, cada repetição dividida de um jeito: 1ª 50 nadando + 25 forte; 2ª 25 nadando + 25 forte + 25 nadando;
     3ª 25 forte + 50 nadando; 4ª 75 forte. (Repetindo nas 4 séries do 4 x 4 x 75; também deve dar para mudar por série.) Vale para qualquer nado e também para saúde e emagrecimento; o usuário quer liberdade na metragem.
     Ideia: cada repetição em trechos (metros + modo, e talvez nado), como a troca de nado, mas para o modo,
     combinando com o "alternar a cada repetição".
 
-27. **Saída do meio da piscina** (usuário, 2026-12-04; fazer amanhã). Ex.: 8 x 25, 16 x 25, 10 x 50 do meio,
+27. ✅ **Feito em 2026-12-05.** **Saída do meio da piscina** (usuário, 2026-12-04; fazer amanhã). Ex.: 8 x 25, 16 x 25, 10 x 50 do meio,
     para treinar viradas. Ideia: marcação no bloco "saída do meio da piscina" (aparece no texto).
 
-28. **Alternar a cada repetição: todas e em grupos** (usuário, 2026-12-04; fazer amanhã). Poder definir cada
+28. ✅ **Feito em 2026-12-05.** **Alternar a cada repetição: todas e em grupos** (usuário, 2026-12-04; fazer amanhã). Poder definir cada
     repetição (ex.: 8 repetições, cada uma diferente) e agrupar repetições (ex.: 16 x 100: 1ª–4ª de um jeito,
     5ª–8ª de outro, 9ª–12ª, 13ª–16ª). Principalmente para iniciação e saúde/emagrecimento.
 
-29. **Nadando / perna / braço / ondulação submersa no bloco** (usuário, 2026-12-05; proposta, aguardando ok).
+29. ✅ **Feito em 2026-12-05.** **Nadando / perna / braço / ondulação submersa no bloco** (usuário, 2026-12-05; proposta, aguardando ok).
     Campo novo no bloco, "Como": nadando (padrão), perna, braço, ondulação submersa. Permite na mesma série
     ex.: 2 x 12,5 perna crawl máximo + 4 x 12,5 nadando crawl máximo; 4 x 15 e 4 x 25 ondulação submersa.
 
