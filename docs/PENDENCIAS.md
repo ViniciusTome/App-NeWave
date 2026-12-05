@@ -323,3 +323,21 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       outros → Aeróbica. A nota de cada uma virou trechos (ex.: 25 A3 + 75 A1), alternando A1/A2 ou a observação.
     - **Metragem que sobra** (usuário, 2026-12-05): no treino de saúde, se sobra metragem depois da série
       principal, o gerador põe mais uma série, e assim por diante (como hoje no módulo de saúde).
+
+39. **Regras do gerador com a biblioteca nova** (usuário, 2026-12-05) — Etapa 2.
+    - **Prioridade do nível (decidido: por peso):** dentro do que o atleta pode receber (séries do subnível dele ou
+      sem nível), as marcadas para o subnível dele têm o dobro de chance; soma-se aos pesos de fase ("Fases no
+      sorteio" em `_reversa_sdd/forward/biblioteca-nova.md`).
+    - **Série marcada para um nível nunca vai para outro** (já era regra). Em aberto: a pendência 23 conflita.
+    - **AC para Iniciante 1 e 2 e Intermediário 1 (decidido):** só se competem em prova de 50 ou 100 m; fora
+      isso, nenhuma série com AC para eles (nem as sem nível). Hoje o gerador antigo dá AC na Transição para
+      qualquer iniciante com tempos (perguntar se corrige já ou na Etapa 2).
+    - **AC só depois da 1ª Transição (decidido):** em cada periodização, nenhuma série com AC para ninguém até o
+      atleta fazer a 1ª fase de Transição. Na 1ª Acumulação, preferência (peso maior) por séries aeróbicas.
+    - **Resistência com prioridade na Transição** para quem compete (peso maior). Em aberto: as resistências
+      marcadas só para a Acumulação (8 séries).
+    - **Variação de equipamento:** o gerador escolhe entre as variações cadastradas que o atleta pode fazer (a
+      confirmar: não inventa combinações).
+    - **Sem equipamento perto da prova (decidido):** preferência por variação sem material (nadando) pela fase:
+      Acumulação pouca, Transição média, Realização alta.
+    - **Card:** equipamento igual em todas as séries aparece uma vez só (formato da pendência 36).
