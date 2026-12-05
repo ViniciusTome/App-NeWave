@@ -340,7 +340,7 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       volumes diferentes e material mudando por série; descrições (A1 (43"), 10 AC, NEG, 75 NAD + 25 Forte) com a
       letra um pouco menor. Pirâmide e volume crescente/decrescente também em chave; a seta de um bloco fica na
       frente dele, com o bloco no meio da seta; repetições iguais seguidas juntam ("2x c/PÉ + PALM", "2x c/PALM"),
-      alternadas não; letra do caderno um pouco menor (12 px).
+      alternadas não; agrupadas em "Nx", o desenho é a chave (não a seta); letra do caderno 11 px.
 37. **Tempo em faixa** (usuário, 2026-12-05) — Etapa 2 (regra fechada no fim deste item).
     - Como ele faz hoje: parte da saída e do descanso que quer garantir. Ex.: 6 x 150 CR a/c 3', descanso mínimo
       de 30" → nadar entre 2'20" e 2'30" (no card: A2 (2'20" a 2'30") · NAD  a/c 3').

@@ -202,7 +202,8 @@ texto/tabela só na série principal). Regras do usuário (2026-12-05):
 - **Dois desenhos:** a **chave `{`** — cada linha é uma **série inteira** ("1ª série: NAD", "2ª série: c/PÉ"...);
   a **seta para baixo** (linha reta com a ponta embaixo) — cada linha é **uma repetição**, na ordem (1º A1, 2º A2...;
   ou o material de cada repetição); num bloco, a seta fica na frente dele, com o bloco no meio da seta (ex.: 4 x 12,5
-  A3 ↓ 2x c/PÉ + PALM, 2x c/PALM: repetições iguais seguidas juntam em "Nx"; alternadas, não). Pirâmide e volume crescente ou decrescente: também a chave, um bloco por linha.
+  A3 ↓ 2x c/PÉ + PALM, 2x c/PALM: repetições iguais seguidas juntam em "Nx", e aí o desenho é a chave; alternadas, não).
+- Letra do caderno: 11 px; as descrições um pouco menores. Pirâmide e volume crescente ou decrescente: também a chave, um bloco por linha.
 - **O a/c sempre no fim da linha**; igual em todas as linhas do desenho: uma vez só, no fim.
 - Mesmo estilo e só o material mudando: "3 x 10 x 50 CR A1 (43")" e "c/2'" à esquerda, a chave com uma série por
   linha e o a/c no fim. **Colunas 1ª, 2ª...** só na pirâmide ou com tiros de volumes diferentes e o material

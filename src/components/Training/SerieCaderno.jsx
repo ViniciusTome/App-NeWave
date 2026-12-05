@@ -56,10 +56,10 @@ const Linhas = ({ linhas, extenso }) => (
         {linhas.map((l, i) => (
             <li key={i}>
                 {l.seta ? (
-                    // A seta na frente do bloco: "4 x 12,5 A3 (10")" no meio dela, uma repetição por linha
+                    // A seta (ou a chave, com "2x", "3x") na frente do bloco: "4 x 12,5 A3 (10")" no meio dela
                     <div className={styles.comSeta}>
                         <span className={styles.antesDaSeta}>{l.rotulo && <span className={styles.rotulo}>{l.rotulo} </span>}<Partes partes={l.partes ?? []} extenso={extenso} /></span>
-                        <Grupo tipo='seta' linhas={l.seta.linhas} saida={l.saida} extenso={extenso} />
+                        <Grupo tipo={l.seta.marca} linhas={l.seta.linhas} saida={l.saida} extenso={extenso} />
                     </div>
                 ) : (
                     <div className={`${styles.linha} ${l.nota ? styles.nota : ''}`}>

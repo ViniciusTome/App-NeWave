@@ -1,6 +1,6 @@
 /* Série principal no formato do caderno (pendência 36) */
 .caderno {
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.35;
     text-align: left;
 }
@@ -40,7 +40,7 @@
 
 /* As descrições (A1 (43"), 10 AC, NEG, 75 NAD + 25 Forte): letra um pouco menor */
 .menor {
-    font-size: 0.85em;
+    font-size: 0.88em;
     white-space: nowrap;
 }
 

@@ -66,12 +66,14 @@ test('caderno: repetições iguais seguidas juntam ("2x c/PÉ + PALM", "2x c/PAL
   const porRepeticao = { 0: [['palmar', 'pe_de_pato'], ['palmar', 'pe_de_pato'], ['palmar'], ['palmar']] }
   const c = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 4 })], variacoes: [{ equipamentos: [[]], porRepeticao }] }))
   assert.deepEqual(c.linhas.map(texto), ['2x c/PÉ + PALM', '2x c/PALM'])
+  assert.equal(c.marca, 'chave')
   const todas = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 2 })], variacoes: [{ equipamentos: [[]], porRepeticao: { 0: [['palmar'], []] } }] }))
   assert.deepEqual(todas.linhas.map(texto), ['1º c/PALM', '2º NAD'])
   // alternado (não seguido): não junta
   const alternado = { 0: [['palmar'], [], ['palmar'], []] }
   const alt = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 4 })], variacoes: [{ equipamentos: [[]], porRepeticao: alternado }] }))
   assert.deepEqual(alt.linhas.map(texto), ['1º c/PALM', '2º NAD', '3º c/PALM', '4º NAD'])
+  assert.equal(alt.marca, 'seta')
 })
 
 test('caderno: AC com tempo, tempo em faixa, sem teste = descanso', () => {

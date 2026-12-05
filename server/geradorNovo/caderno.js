@@ -170,8 +170,9 @@ export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
       if (ultimo && JSON.stringify(ultimo.partes) === JSON.stringify(l.partes)) ultimo.n++
       else grupos.push({ ...l, n: 1 })
     }
-    if (grupos.length === linhas.length) return { linhas }
-    return { linhas: grupos.map(({ n, partes: p }) => ({ rotulo: `${n}x`, partes: p })) }
+    if (grupos.length === linhas.length) return { marca: 'seta', linhas }
+    // agrupadas ("2x", "3x"): em chave — de cima para baixo já diz a ordem (usuário, 2026-12-05)
+    return { marca: 'chave', linhas: grupos.map(({ n, partes: p }) => ({ rotulo: `${n}x`, partes: p })) }
   }
   const seriesIguais = vezes === 1 || serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i])))
   const umBloco = serie.blocos.length === 1
@@ -180,7 +181,7 @@ export function cadernoDaSerie(rules, athlete, serie, variacao = 0) {
   if (seriesIguais && umBloco) {
     const c = cel[0][0]
     const s = seta(c)
-    return { ...base, marca: s ? 'seta' : null,
+    return { ...base, marca: s ? s.marca : null,
       esquerda: { quantidade: `${vezes > 1 ? `${vezes} x ` : ''}${c.bloco}`, nado: c.nado, modo: c.modo, material: c.material, intervalo },
       linhas: s ? s.linhas : [] }
   }
