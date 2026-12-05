@@ -30,7 +30,9 @@ export const OPCOES = {
   modos: [
     ['', '(sem modo)'], ['A1', 'A1'], ['A2', 'A2'], ['A3', 'A3'],
     ['5 AC', '5 AC'], ['10 AC', '10 AC'], ['15 AC', '15 AC'], ['20 AC', '20 AC'], ['30 AC', '30 AC'],
-    ['NEG', 'NEG'], ['POS', 'POS'], ['sai/che', 'Saída e chegada'], ['forte', 'Forte'], ['solto', 'Solto'],
+    ['NEG', 'NEG'], ['POS', 'POS'], ['sai/che', 'Saída e chegada'], ['forte', 'Forte'],
+    // Máx (usuário, 2026-12-05): o máximo, como o 'máx' dos treinos de hoje
+    ['máx', 'Máx (máximo)'], ['solto', 'Solto'],
   ],
   nados: [
     ['crawl', 'Crawl'], ['costas', 'Costas'], ['peito', 'Peito'], ['borboleta', 'Borboleta'], ['medley', 'Medley'],
