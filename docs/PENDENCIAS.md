@@ -312,3 +312,14 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - **Feito no criador (v0.6.91, 2026-12-05):** marcação "Tempo em faixa" + "Descanso mínimo (seg)" no bloco
       (só de 150 m para cima; campo `faixa` do bloco, em segundos). Falta a Etapa 2: o gerador calcular a faixa
       pela saída do atleta e mostrar no card (ex.: A2 (3'10" a 3'20") · NAD  a/c 4').
+
+38. **Solto, soltura e saúde na biblioteca nova** (usuário, 2026-12-05) — feito nos dados; regras para a Etapa 2.
+    - Solto e soltura da biblioteca antiga entraram na nova (nº 318 a 322): 100, 200, 4 x 25 e 2 x 50 nas duas
+      partes e 400 só na soltura, todos "Pode ser feito com pull buoy.". A biblioteca nova não tem os campos
+      antigos; o gerador da Etapa 2 precisa manter as regras: **4 x 25 e 2 x 50 (nº 321, 322) só para quem nada até
+      100 m sem parar**; **400 (nº 320) só em treino de mais de 1h30, e menos vezes (peso 0,25)**.
+    - Séries principais de saúde da biblioteca de saúde (nº 323 a 381): todas menos o misto, **sem nível** (avulsas),
+      e as repetidas entre os níveis uma vez só (3 x 3' A2 e 3 x 3' progressivo). Intensivo → tipo Resistência; os
+      outros → Aeróbica. A nota de cada uma virou trechos (ex.: 25 A3 + 75 A1), alternando A1/A2 ou a observação.
+    - **Metragem que sobra** (usuário, 2026-12-05): no treino de saúde, se sobra metragem depois da série
+      principal, o gerador põe mais uma série, e assim por diante (como hoje no módulo de saúde).

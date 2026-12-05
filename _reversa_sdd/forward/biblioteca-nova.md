@@ -121,3 +121,7 @@ Implementação na Etapa 2.
 ## Tempo em faixa no criador (v0.6.91, 2026-12-05)
 
 Pendência 37. Em blocos de 150 m ou mais, o criador tem a marcação "Tempo em faixa" e o campo "Descanso mínimo (seg)". Fica no campo `faixa` do bloco (segundos, de 5 a 600; `null` = sem faixa). A validação recusa a faixa abaixo de 150 m e em blocos por tempo. O texto da série mostra "tempo em faixa (descanso mín. 40")". Na Etapa 2, o gerador calcula a faixa: o tempo de cima é a saída do atleta menos o descanso mínimo, e o de baixo é 10" a menos.
+
+## Solto, soltura e saúde (2026-12-05)
+
+A biblioteca vai a 381 séries: as 317 enviadas pelo usuário (74 novas, nº 244 a 317), mais o solto e a soltura da biblioteca antiga (nº 318 a 322) e 59 séries principais de saúde sem nível (nº 323 a 381; fica de fora o misto). As regras antigas que não cabem nos campos da biblioteca nova estão na pendência 38: o 4x25 e o 2x50 só para quem nada até 100 m sem parar, o 400 só em treino acima de 1h30, e a metragem que sobra vira mais uma série. O gerador as aplica na Etapa 2.
