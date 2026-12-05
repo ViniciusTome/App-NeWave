@@ -17,6 +17,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -36,6 +37,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -76,6 +80,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -95,6 +100,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -135,6 +143,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -154,6 +163,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -194,6 +206,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -213,6 +226,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -279,6 +295,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -298,6 +315,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -338,6 +358,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -357,6 +378,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -397,6 +421,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -416,6 +441,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -494,6 +522,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -513,6 +542,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -553,6 +585,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -572,6 +605,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -661,6 +697,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -680,6 +717,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -740,6 +780,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -759,6 +800,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -770,6 +814,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -781,6 +828,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -792,6 +842,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -803,6 +856,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -814,6 +870,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -825,6 +884,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -875,6 +937,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -894,6 +957,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -905,6 +971,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -916,6 +985,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -927,6 +999,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1000,6 +1075,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -1019,6 +1095,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1030,6 +1109,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1041,6 +1123,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1137,6 +1222,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -1156,6 +1242,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1223,6 +1312,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -1242,6 +1332,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1400,6 +1493,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -1419,6 +1513,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1430,6 +1527,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1441,6 +1541,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -1452,6 +1555,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1463,6 +1569,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1504,6 +1613,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -1523,6 +1633,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1534,6 +1647,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1545,6 +1661,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1556,6 +1675,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1567,6 +1689,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1603,10 +1728,11 @@
       "acumulacao"
     ],
     "provas": [
-      "400+",
-      "200"
+      "200",
+      "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -1626,6 +1752,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -1637,6 +1766,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -1648,6 +1780,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -1659,6 +1794,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -1670,6 +1808,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -1681,6 +1822,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1721,10 +1865,11 @@
       "acumulacao"
     ],
     "provas": [
-      "400+",
-      "200"
+      "200",
+      "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -1744,6 +1889,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1755,6 +1903,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1812,6 +1963,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -1831,6 +1983,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -1842,6 +1997,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -1993,6 +2151,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -2012,6 +2171,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2023,6 +2185,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2080,6 +2245,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -2099,6 +2265,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2110,6 +2279,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2253,10 +2425,11 @@
       "acumulacao"
     ],
     "provas": [
-      "400+",
-      "200"
+      "200",
+      "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -2276,6 +2449,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2287,6 +2463,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2376,6 +2555,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -2395,6 +2575,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2406,6 +2589,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2417,6 +2603,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2428,6 +2617,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2439,6 +2631,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2510,6 +2705,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -2529,6 +2725,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2540,6 +2739,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2551,6 +2753,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2562,6 +2767,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2611,10 +2819,11 @@
       "transicao"
     ],
     "provas": [
-      "400+",
-      "200"
+      "200",
+      "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -2634,6 +2843,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2673,6 +2885,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -2692,6 +2905,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2703,6 +2919,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2714,6 +2933,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2725,6 +2947,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2751,14 +2976,15 @@
     ],
     "parte": "principal",
     "fases": [
-      "transicao",
-      "acumulacao"
+      "acumulacao",
+      "transicao"
     ],
     "provas": [
       "200",
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 3,
     "intervaloSeries": null,
@@ -2778,6 +3004,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2789,6 +3018,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2800,6 +3032,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -2811,6 +3046,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2846,6 +3084,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -2865,6 +3104,9 @@
         "nado": "livre",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2894,6 +3136,7 @@
     ],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -2913,6 +3156,9 @@
         "nado": "livre",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2942,6 +3188,7 @@
     ],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -2961,6 +3208,9 @@
         "nado": "livre",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -2991,6 +3241,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -3010,6 +3261,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3021,6 +3275,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3032,6 +3289,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3043,6 +3303,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3054,6 +3317,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3095,6 +3361,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -3114,6 +3381,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3142,6 +3412,7 @@
     ],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -3161,6 +3432,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3172,6 +3446,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3183,6 +3460,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3194,6 +3474,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3227,6 +3510,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -3246,6 +3530,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3257,6 +3544,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3268,6 +3558,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3279,6 +3572,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3319,6 +3615,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -3338,6 +3635,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -3349,6 +3649,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -3360,6 +3663,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -3371,6 +3677,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3414,6 +3723,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -3439,6 +3749,9 @@
             "costas"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -3456,6 +3769,9 @@
             "peito"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -3473,6 +3789,9 @@
             "crawl"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3518,6 +3837,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -3543,6 +3863,9 @@
             "costas"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -3560,6 +3883,9 @@
             "peito"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3577,6 +3903,9 @@
             "crawl"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3623,6 +3952,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -3642,11 +3972,17 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
@@ -3658,7 +3994,10 @@
                 "costas",
                 "peito"
               ]
-            }
+            },
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -3691,6 +4030,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -3710,26 +4050,41 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "A1",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "A2",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "A1",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "A3",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -3766,6 +4121,7 @@
       "intermediario1",
       "intermediario2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -3785,6 +4141,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -3796,6 +4155,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -3807,6 +4169,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3849,6 +4214,7 @@
       "intermediario1",
       "intermediario2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -3868,6 +4234,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3879,6 +4248,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3890,6 +4262,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -3901,6 +4276,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -3969,6 +4347,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -3988,6 +4367,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -4034,6 +4416,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -4053,11 +4436,17 @@
         "nado": "borboleta",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "borboleta",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
@@ -4068,7 +4457,10 @@
                 "borboleta",
                 "costas"
               ]
-            }
+            },
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -4081,11 +4473,17 @@
         "nado": "costas",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "costas",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
@@ -4096,7 +4494,10 @@
                 "costas",
                 "peito"
               ]
-            }
+            },
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -4109,11 +4510,17 @@
         "nado": "peito",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "peito",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
@@ -4124,7 +4531,10 @@
                 "peito",
                 "crawl"
               ]
-            }
+            },
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -4166,6 +4576,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -4185,16 +4596,25 @@
         "nado": "borboleta",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "borboleta",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -4207,16 +4627,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -4229,26 +4658,41 @@
         "nado": "borboleta",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "borboleta",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "costas",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "peito",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -4288,6 +4732,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -4307,6 +4752,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -4344,6 +4792,7 @@
       "iniciante2",
       "intermediario1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -4363,6 +4812,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -4445,6 +4897,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -4464,6 +4917,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -4481,6 +4937,9 @@
             "costas"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -4492,6 +4951,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -4509,6 +4971,9 @@
             "peito"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -4520,6 +4985,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -4537,6 +5005,9 @@
             "crawl"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -4591,6 +5062,7 @@
       "iniciante2",
       "intermediario1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -4610,6 +5082,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -4747,6 +5222,7 @@
       "iniciante2",
       "intermediario1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -4766,6 +5242,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -4902,6 +5381,7 @@
       "iniciante2",
       "intermediario1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -4921,6 +5401,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -4998,6 +5481,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5017,16 +5501,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5039,16 +5532,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "borboleta",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5061,16 +5563,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "costas",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5083,16 +5594,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "peito",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -5134,6 +5654,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5153,16 +5674,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5175,16 +5705,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "segundo_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5197,16 +5736,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5219,16 +5767,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "segundo_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -5270,6 +5827,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5289,16 +5847,25 @@
         "nado": "borboleta",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "borboleta",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5311,16 +5878,25 @@
         "nado": "costas",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "costas",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5333,16 +5909,25 @@
         "nado": "peito",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "peito",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5355,6 +5940,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -5395,6 +5983,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5414,16 +6003,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5436,6 +6034,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -5447,16 +6048,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5469,6 +6079,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -5509,6 +6122,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5528,6 +6142,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -5539,6 +6156,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -5550,6 +6170,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -5561,6 +6184,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -5602,6 +6228,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -5621,6 +6248,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -5709,6 +6339,7 @@
     ],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5728,16 +6359,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -5769,6 +6409,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5788,6 +6429,9 @@
         "nado": "borboleta",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
@@ -5799,12 +6443,18 @@
                 "costas",
                 "peito"
               ]
-            }
+            },
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -5831,6 +6481,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5850,16 +6501,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5872,16 +6532,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5894,16 +6563,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -5916,16 +6594,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -5967,6 +6654,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -5986,16 +6674,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6008,16 +6705,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "segundo_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6030,16 +6736,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6052,16 +6767,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "segundo_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -6123,6 +6847,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -6142,16 +6867,25 @@
         "nado": "medley",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "20 AC",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "20 AC",
             "nado": "pior_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6164,16 +6898,25 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "15 AC",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "15 AC",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6186,6 +6929,9 @@
         "nado": "costas",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -6197,16 +6943,25 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "20 AC",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "20 AC",
             "nado": "pior_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -6248,6 +7003,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -6267,16 +7023,25 @@
         "nado": "medley",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6289,11 +7054,17 @@
         "nado": "medley",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
@@ -6304,7 +7075,10 @@
                 "borboleta",
                 "costas"
               ]
-            }
+            },
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6317,11 +7091,17 @@
         "nado": "medley",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
@@ -6332,7 +7112,10 @@
                 "costas",
                 "peito"
               ]
-            }
+            },
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -6376,6 +7159,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -6395,21 +7179,33 @@
         "nado": "medley",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "20 AC",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "20 AC",
             "nado": "peito",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "20 AC",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6422,21 +7218,33 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "15 AC",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "15 AC",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "15 AC",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6449,6 +7257,9 @@
         "nado": "costas",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -6460,21 +7271,33 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "20 AC",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "20 AC",
             "nado": "peito",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "20 AC",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -6515,6 +7338,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -6534,6 +7358,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -6545,6 +7372,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 120
       },
@@ -6556,6 +7386,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -6590,6 +7423,7 @@
     ],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -6609,21 +7443,33 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6636,21 +7482,33 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6663,21 +7521,33 @@
         "nado": "segundo_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "segundo_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "segundo_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": 120
@@ -6690,21 +7560,33 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "segundo_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -6748,6 +7630,7 @@
       "intermediario2",
       "intermediario3"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -6767,6 +7650,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -6778,6 +7664,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -6858,6 +7747,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -6877,6 +7767,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -6888,6 +7781,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -6967,6 +7863,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -6986,6 +7883,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7055,6 +7955,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -7074,6 +7975,9 @@
         "nado": "costas",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7143,6 +8047,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -7162,6 +8067,9 @@
         "nado": "peito",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7231,6 +8139,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -7250,6 +8159,9 @@
         "nado": "borboleta",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7314,11 +8226,12 @@
       "transicao"
     ],
     "provas": [
-      "200",
       "100",
+      "200",
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -7338,6 +8251,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7398,15 +8314,16 @@
     ],
     "parte": "velocidade",
     "fases": [
-      "transicao",
-      "acumulacao"
+      "acumulacao",
+      "transicao"
     ],
     "provas": [
       "100",
-      "400+",
-      "200"
+      "200",
+      "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -7426,6 +8343,9 @@
         "nado": "segundo_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7495,6 +8415,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": null,
@@ -7514,6 +8435,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7632,6 +8556,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -7651,6 +8576,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -7662,6 +8590,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -7673,6 +8604,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -7684,6 +8618,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7766,6 +8703,7 @@
     ],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -7785,6 +8723,9 @@
         "nado": "borboleta",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -7796,6 +8737,9 @@
         "nado": "costas",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -7807,6 +8751,9 @@
         "nado": "peito",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -7818,6 +8765,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -7888,6 +8838,7 @@
       "iniciante1",
       "iniciante2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -7907,6 +8858,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -7918,6 +8872,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -7929,6 +8886,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -8085,10 +9045,11 @@
       "transicao"
     ],
     "provas": [
-      "100",
-      "50"
+      "50",
+      "100"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -8108,6 +9069,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8119,6 +9083,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8130,6 +9097,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -8253,6 +9223,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -8272,6 +9243,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8283,6 +9257,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8294,6 +9271,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -8327,6 +9307,7 @@
     "niveis": [
       "iniciante1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -8346,6 +9327,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -8543,6 +9527,7 @@
     "niveis": [
       "iniciante1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -8562,6 +9547,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -8690,6 +9678,7 @@
     "niveis": [
       "iniciante1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -8709,6 +9698,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -8771,6 +9763,7 @@
     "niveis": [
       "iniciante1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 4,
     "intervaloSeries": 120,
@@ -8790,6 +9783,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8801,6 +9797,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8812,6 +9811,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -8882,6 +9884,7 @@
     "niveis": [
       "intermediario1"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -8901,6 +9904,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8912,6 +9918,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8923,6 +9932,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8934,6 +9946,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -8945,6 +9960,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -9021,6 +10039,7 @@
       "intermediario2",
       "intermediario3"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9040,6 +10059,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9051,6 +10073,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9062,6 +10087,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9073,6 +10101,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -9084,6 +10115,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -9111,8 +10145,8 @@
     ],
     "parte": "principal",
     "fases": [
-      "transicao",
-      "acumulacao"
+      "acumulacao",
+      "transicao"
     ],
     "provas": [
       "200",
@@ -9123,6 +10157,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9142,6 +10177,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9153,6 +10191,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9164,6 +10205,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9175,6 +10219,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -9186,6 +10233,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -9224,6 +10274,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9243,6 +10294,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9254,6 +10308,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9265,6 +10322,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9276,6 +10336,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -9287,6 +10350,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -9325,6 +10391,7 @@
       "intermediario2",
       "intermediario3"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9344,6 +10411,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9355,6 +10425,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9366,6 +10439,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9377,6 +10453,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": 60
       },
@@ -9388,6 +10467,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -9418,12 +10500,13 @@
       "acumulacao"
     ],
     "provas": [
-      "400+",
-      "200"
+      "200",
+      "400+"
     ],
     "niveis": [
       "intermediario1"
     ],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9443,6 +10526,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9454,6 +10540,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9465,6 +10554,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9476,6 +10568,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9487,6 +10582,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -9522,6 +10620,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9541,6 +10640,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9552,6 +10654,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9563,6 +10668,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9574,6 +10682,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -9617,6 +10728,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9636,16 +10748,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "medley",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -9677,6 +10798,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9696,16 +10818,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -9737,6 +10868,7 @@
       "400+"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -9756,16 +10888,25 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": [
           {
             "modo": "",
             "nado": "crawl",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           },
           {
             "modo": "",
             "nado": "melhor_estilo",
-            "troca": null
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
           }
         ],
         "intervaloDepois": null
@@ -9797,6 +10938,7 @@
       "iniciante1",
       "iniciante2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -9816,6 +10958,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9827,6 +10972,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9838,6 +10986,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -9849,6 +11000,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10018,6 +11172,7 @@
       "avancado2",
       "elite"
     ],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -10037,6 +11192,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10048,6 +11206,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10059,6 +11220,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10070,6 +11234,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10103,6 +11270,7 @@
     "niveis": [
       "iniciante2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -10122,6 +11290,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10133,6 +11304,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10144,6 +11318,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10155,6 +11332,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10192,6 +11372,7 @@
       "intermediario2",
       "intermediario3"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10211,6 +11392,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10240,6 +11424,7 @@
     "niveis": [
       "iniciante2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 3,
     "intervaloSeries": 120,
@@ -10259,6 +11444,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10270,6 +11458,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10281,6 +11472,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       },
@@ -10292,6 +11486,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10430,6 +11627,7 @@
     ],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10449,6 +11647,9 @@
         "nado": "livre",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10475,6 +11676,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10500,6 +11702,9 @@
             "melhor_estilo"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10526,6 +11731,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10551,6 +11757,9 @@
             "melhor_estilo"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10576,6 +11785,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10595,6 +11805,9 @@
         "nado": "livre",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10623,6 +11836,7 @@
       "iniciante1",
       "iniciante2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10642,6 +11856,9 @@
         "nado": "livre",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10670,6 +11887,7 @@
       "iniciante1",
       "iniciante2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10689,6 +11907,9 @@
         "nado": "livre",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10717,6 +11938,7 @@
       "iniciante1",
       "iniciante2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10736,6 +11958,9 @@
         "nado": "livre",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10762,6 +11987,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10787,6 +12013,9 @@
             "medley"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10813,6 +12042,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -10838,6 +12068,9 @@
             "medley"
           ]
         },
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10863,6 +12096,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 3,
     "intervaloSeries": null,
@@ -10882,6 +12116,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -10994,6 +12231,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": null,
@@ -11013,6 +12251,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -11137,6 +12378,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": null,
@@ -11163,6 +12405,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -11280,6 +12525,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": null,
@@ -11306,6 +12552,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -11428,6 +12677,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": null,
@@ -11447,6 +12697,9 @@
         "nado": "segundo_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -11568,6 +12821,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 3,
     "intervaloSeries": null,
@@ -11597,6 +12851,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -11704,6 +12961,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 3,
     "intervaloSeries": null,
@@ -11723,6 +12981,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -11852,6 +13113,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 3,
     "intervaloSeries": null,
@@ -11881,6 +13143,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -11996,6 +13261,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": null,
@@ -12022,6 +13288,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -12125,6 +13394,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": null,
@@ -12151,6 +13421,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -12264,6 +13537,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": null,
@@ -12283,6 +13557,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -12392,6 +13669,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": null,
@@ -12424,6 +13702,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -12510,6 +13791,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": null,
@@ -12542,6 +13824,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -12652,6 +13937,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": null,
@@ -12684,6 +13970,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -12794,6 +14083,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": null,
@@ -12826,6 +14116,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -12936,6 +14229,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": null,
@@ -12968,6 +14262,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -13078,6 +14375,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 4,
     "intervaloSeries": null,
@@ -13110,6 +14408,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -13220,6 +14521,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -13239,6 +14541,9 @@
         "nado": "medley",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -13294,6 +14599,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": 60,
@@ -13313,6 +14619,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -13387,6 +14696,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": 60,
@@ -13413,6 +14723,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -13501,6 +14814,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": 60,
@@ -13527,6 +14841,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -13616,6 +14933,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": 60,
@@ -13642,6 +14960,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -13744,6 +15065,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": 60,
@@ -13770,6 +15092,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -13887,6 +15212,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": 60,
@@ -13913,6 +15239,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14020,6 +15349,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 2,
     "intervaloSeries": 60,
@@ -14046,6 +15376,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14164,6 +15497,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -14183,6 +15517,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14238,6 +15575,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -14257,6 +15595,9 @@
         "nado": "melhor_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14312,6 +15653,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -14331,6 +15673,9 @@
         "nado": "segundo_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14386,6 +15731,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "velocidade",
     "vezes": 1,
     "intervaloSeries": null,
@@ -14405,6 +15751,9 @@
         "nado": "pior_estilo",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14460,6 +15809,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -14479,6 +15829,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14534,6 +15887,7 @@
     "fases": [],
     "provas": [],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "resistencia",
     "vezes": 1,
     "intervaloSeries": null,
@@ -14553,6 +15907,9 @@
         "nado": "medley",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14613,6 +15970,7 @@
       "iniciante1",
       "iniciante2"
     ],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -14632,6 +15990,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14693,6 +16054,7 @@
       "100"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 2,
     "intervaloSeries": 120,
@@ -14712,6 +16074,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14805,6 +16170,7 @@
       "100"
     ],
     "niveis": [],
+    "outrosPublicos": [],
     "tipo": "aerobica",
     "vezes": 1,
     "intervaloSeries": null,
@@ -14824,6 +16190,9 @@
         "nado": "crawl",
         "descanso": null,
         "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
         "alterna": null,
         "intervaloDepois": null
       }
@@ -14880,6 +16249,7 @@
   },
   {
     "id": 143,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -14965,11 +16335,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 144,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -15055,11 +16425,11 @@
           []
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 145,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -15145,11 +16515,11 @@
           []
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 146,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -15235,11 +16605,11 @@
           []
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 147,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -15325,11 +16695,11 @@
           []
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 148,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -15415,11 +16785,11 @@
           []
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 149,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -15556,11 +16926,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 150,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -15696,11 +17066,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 151,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -15848,11 +17218,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 152,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -16000,11 +17370,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 153,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -16157,11 +17527,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 154,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -16306,11 +17676,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 155,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -16451,11 +17821,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 156,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -16608,11 +17978,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 157,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -16761,11 +18131,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 158,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -16899,11 +18269,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 159,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -17047,11 +18417,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 160,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -17184,11 +18554,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 161,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -17311,11 +18681,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 162,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -17462,11 +18832,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 163,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -17613,11 +18983,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 164,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -17764,11 +19134,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 165,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -17915,11 +19285,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 166,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -18066,11 +19436,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 167,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -18149,11 +19519,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 168,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -18251,11 +19621,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 169,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -18374,11 +19744,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 170,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -18498,11 +19868,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 171,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -18635,11 +20005,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 172,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -18787,11 +20157,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 173,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -18929,11 +20299,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 174,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -19082,11 +20452,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 175,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -19165,11 +20535,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 176,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -19248,11 +20618,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 177,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -19331,11 +20701,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 178,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -19414,11 +20784,11 @@
           ]
         ]
       }
-    ],
-    "ativa": true
+    ]
   },
   {
     "id": 179,
+    "ativa": true,
     "objetivos": [
       "treino"
     ],
@@ -19497,7 +20867,1463 @@
           ]
         ]
       }
+    ]
+  },
+  {
+    "id": 180,
+    "ativa": true,
+    "objetivos": [
+      "treino"
     ],
-    "ativa": true
+    "partes": [
+      "velocidade"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "velocidade",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": true,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 181,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "velocidade"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "velocidade",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "melhor_estilo",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": true,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 182,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "velocidade",
+      "complemento"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": true,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 183,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "velocidade"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "velocidade",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "melhor_estilo",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": true,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 184,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "velocidade"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "velocidade",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 16,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "borboleta",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": true,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "forte",
+            "nado": "borboleta",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          },
+          {
+            "modo": "forte",
+            "nado": "costas",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          },
+          {
+            "modo": "forte",
+            "nado": "peito",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          },
+          {
+            "modo": "forte",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 185,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "velocidade"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "velocidade",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": true,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "forte",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          },
+          {
+            "modo": "forte",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 186,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "velocidade"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "velocidade",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": true,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "forte",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 2
+          },
+          {
+            "modo": "forte",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 2
+          },
+          {
+            "modo": "forte",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 2
+          },
+          {
+            "modo": "forte",
+            "nado": "segundo_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 2
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 187,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "velocidade"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "velocidade",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "melhor_estilo",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "forte",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          },
+          {
+            "modo": "forte",
+            "nado": "segundo_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 188,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "velocidade"
+    ],
+    "parte": "velocidade",
+    "fases": [
+      "transicao",
+      "realizacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "velocidade",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "forte",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": true,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "forte",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          },
+          {
+            "modo": "forte",
+            "nado": "segundo_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 4
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 189,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 16,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 190,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          []
+        ]
+      },
+      {
+        "equipamentos": [
+          [
+            "palmar",
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 191,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 9,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A3",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      },
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 192,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "porSerie": [
+          [
+            []
+          ],
+          [
+            [
+              "pe_de_pato"
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 193,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 3,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 194,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 195,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 16,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 20,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 2
+          },
+          {
+            "modo": "A2",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 2
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          [
+            "palmar"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 196,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 2
+          },
+          {
+            "modo": "A2",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 2
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          [
+            "pe_de_pato"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          [
+            "palmar"
+          ]
+        ]
+      },
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 197,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 9,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A3",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A1",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A3",
+            "nado": "melhor_estilo",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
+  },
+  {
+    "id": 198,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 2,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "crawl"
+      ],
+      [
+        "melhor_estilo"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 8,
+        "tempo": null,
+        "distancia": 25,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "porSerie": [
+          [
+            []
+          ],
+          [
+            [
+              "pe_de_pato"
+            ]
+          ]
+        ]
+      },
+      {
+        "porSerie": [
+          [
+            [
+              "pe_de_pato"
+            ]
+          ],
+          [
+            []
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": 199,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "50",
+      "100"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 3,
+    "intervaloSeries": 120,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": [
+      [
+        "crawl"
+      ],
+      [
+        "melhor_estilo"
+      ],
+      [
+        "segundo_estilo"
+      ]
+    ],
+    "piramide": false,
+    "fixa": false,
+    "parametro": false,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 4,
+        "tempo": null,
+        "distancia": 50,
+        "modo": "A1",
+        "nado": "crawl",
+        "descanso": 30,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": [
+          {
+            "modo": "A1",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          },
+          {
+            "modo": "A2",
+            "nado": "crawl",
+            "troca": null,
+            "como": "nadando",
+            "trechos": null,
+            "vezes": 1
+          }
+        ],
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
+    ]
   }
 ]
