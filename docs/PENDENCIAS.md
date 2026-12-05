@@ -403,10 +403,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       biblioteca achados na simulação: Realização de 200/400/sem prova para Iniciante 1 e 2 (1 série principal só) e
       Intermediário 1 (2); perna para quem compete em 50/100 (1 série).
 
-40. **Perna para quem compete em 50/100** (usuário, 2026-12-05) — a explicar. Não entra como a perna de 200/400+
-    (parte separada): vai junto com os nados, para treinar potência. O usuário explica depois como fica; até lá, o
-    gerador novo não depende da parte de perna para esses atletas. (A Realização que falta na biblioteca o usuário
-    cadastra depois.)
+40. ✅ **Perna para quem compete em 50/100** (usuário, 2026-12-05) — resolvido pelo usuário. O treino de velocidade
+    é: aquecimento, técnica, complemento, principal e principal 2 — **sem parte de perna**. A pernada vem dentro das
+    séries de principal e de complemento que o usuário cadastra; o app só monta as partes, sem criar perna separada.
+    (A Realização que falta na biblioteca — iniciante e 50/100 — o usuário cadastra depois, inclusive após a Etapa 3.)
 
 41. ✅ **Nível pela distância sem parar** (usuário, 2026-12-05; feito em v0.6.97). Teto: até 50 m → Iniciante 1; de 50
     a 200 m → até Iniciante 2; de 200 a 400 m → até Intermediário 1; mais de 400 m → como estava (os pontos decidem).
