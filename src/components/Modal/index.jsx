@@ -4,7 +4,8 @@ import styles from './modal.module.css'
 // Janela flutuante reutilizável.
 // Uso: <Modal open={aberto} onClose={() => setAberto(false)} title='Título'>conteúdo</Modal>
 // Fecha com o botão X, com a tecla Esc ou clicando fora da janela.
-export const Modal = ({ open, onClose, title, children }) => {
+// `tom='treino'`: o fundo azul do app (tela cheia do treino, usuário, 2026-12-06)
+export const Modal = ({ open, onClose, title, children, tom = null }) => {
     const dialogRef = useRef(null)
     const titleId = useId()
 
@@ -23,12 +24,14 @@ export const Modal = ({ open, onClose, title, children }) => {
     return (
         <dialog
             ref={dialogRef}
-            className={styles.dialog}
+            className={`${styles.dialog} ${tom === 'treino' ? styles.dialogTreino : ''}`}
             aria-labelledby={titleId}
-            onClose={onClose}
+            // (só o fechamento desta janela: o de uma janela aberta dentro dela — ex.: o glossário de um termo
+            // na tela cheia do treino — chega aqui pela árvore do React e não pode fechar esta)
+            onClose={(event) => { if (event.target === event.currentTarget) onClose() }}
             onClick={handleClick}
         >
-            <div className={styles.panel}>
+            <div className={`${styles.panel} ${tom === 'treino' ? styles.treino : ''}`}>
                 <header className={styles.header}>
                     <h2 id={titleId} className={styles.title}>{title}</h2>
                     <button type='button' className={styles.close} onClick={onClose} aria-label='Fechar'>

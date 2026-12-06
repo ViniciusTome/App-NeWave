@@ -59,3 +59,70 @@
     outline: 2px solid #0b2f57;
     outline-offset: 2px;
 }
+
+/* Tela cheia (usuário, 2026-12-06): cada parte num cartão branco sobre o fundo azul da janela, letra maior */
+.telaCheia .section {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(4, 24, 46, 0.15);
+}
+
+.telaCheia .section h3 {
+    font-size: 17px;
+    margin-bottom: 6px;
+    color: #1d6fb8;
+}
+
+.telaCheia .text {
+    font-size: 16px;
+}
+
+.telaCheia .note {
+    font-size: 14px;
+}
+
+/* O relógio pendurado embaixo do cartão, da largura toda dele, no azul escuro do app; sai de baixo do cartão
+   (fica atrás dele: o "isolation" segura a aba em cima do fundo da janela) — usuário, 2026-12-06 */
+.telaCheia {
+    isolation: isolate;
+}
+
+.telaCheia .section {
+    position: relative;
+}
+
+.telaCheia .section.comRelogio {
+    margin-bottom: 52px;
+}
+
+.telaCheia .clock {
+    position: absolute;
+    z-index: -1;
+    top: calc(100% - 14px);
+    left: 0;
+    right: 0;
+    margin: 0;
+    font-size: 15px;
+    padding: 22px 12px 10px;
+    border: none;
+    border-radius: 0 0 12px 12px;
+    background: #0b2f57;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(4, 24, 46, 0.25);
+}
+
+.telaCheia .clock:hover {
+    background: #123f70;
+}
+
+.telaCheia .clock:focus-visible {
+    outline: 2px solid #ffc93c;
+    outline-offset: 2px;
+}
+
+/* A série em tabela (formato antigo) também cresce */
+.telaCheia table:not([class*="colunas"]) {
+    zoom: 1.25;
+}

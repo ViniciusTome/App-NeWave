@@ -9,7 +9,7 @@ import { borboletaLongaComPe, borboletaLongaPode, partsForLevel, pauseOf } from 
 import { textoDaSerie } from '../bibliotecaNova.js'
 import { montarTecnica, parteDaTecnica } from '../tecnica/index.js'
 import { ajustarModosAoAlvo, contextoDaEscolha, materialDaVariacao, metrosPorModo, variacoesPossiveis } from './escolha.js'
-import { chanceDoComplemento, divisaoDaPrincipal, montarPrincipal, serieQueCabe, soVelocista } from './montagem.js'
+import { chanceDoComplemento, divisaoDaPrincipal, montarPrincipal, partesDoDiaDeVolume, podeTerDiaDeVolume, serieQueCabe, soVelocista } from './montagem.js'
 import { contextoDaSaude, velocidadeNaSaude } from './saude.js'
 import { segundosDaSerie } from './tempo.js'
 import { cadernoDaSerie } from './caderno.js'
@@ -120,6 +120,12 @@ export function montarTreinoNovo({
     ? ['aquecimento', ...(random() < chanceDoComplemento(ctx, progressoDaFase) ? ['complemento'] : []), 'principal']
     : partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p, i, todas) => !semVelocidade ||
       (p !== 'velocidade' && !(p === 'solto' && todas[i - 1] === 'velocidade' && deSaude)))
+  // Dia de volume (pendência 35): no dia marcado pela periodização (`diaDeVolume`), treino de menos de 90 min
+  // só com aquecimento, perna (acima de 60 min), a principal e 100 m de soltura (sem soltura em 30 min);
+  // sem técnica, velocidade nem solto
+  const volume = athlete.diaDeVolume && !velocista && !deSaude && !athlete.serieDeTeste && podeTerDiaDeVolume(ctx, athlete.level)
+    ? partesDoDiaDeVolume(athlete.sessionMinutes) : null
+  if (volume) estrutura = ['aquecimento', ...(volume.partes.perna ? ['perna'] : []), 'principal', ...(volume.soltura ? ['soltura'] : [])]
   if (athlete.serieDeTeste) {
     const primeira = estrutura.indexOf('principal')
     estrutura = estrutura.filter((p, i) => p !== 'principal' || i === primeira)
@@ -130,14 +136,17 @@ export function montarTreinoNovo({
   const porMetro = segundosPorMetro(rules, athlete, pace)
   const metrosDoTreino = segundosLivres / porMetro
   const multiplo = rules.divisao?.multiplo ?? 50
-  const pesoDa = (p) => (pesosDasPartes(rules)[p] ?? 0) * (p === 'velocidade' ? athlete.fatorDaVelocidade ?? 1 : 1)
+  const pesoDa = (p) => (volume?.partes[p] !== undefined ? volume.partes[p] * 100 : (pesosDasPartes(rules)[p] ?? 0) * (p === 'velocidade' ? athlete.fatorDaVelocidade ?? 1 : 1))
   const reducao = reducaoDaEtapa(rules, estrutura, segundosLivres * Math.max(0, 1 - volumeDaEtapa), numero)
   // Recuperação e Acumulação sem A3: as séries fortes saem (se houver outra que sirva)
   const semA3 = proibidas.includes('A3')
   // Regras de estilo (peito com palmar + boia, borboleta longa, volta da parada): só séries com uma variação que
   // respeite; a variação sorteada que não respeita troca por uma que respeita
   const comEstilo = (parte) => (s) => variacoesPermitidas(rules, athlete, ctx, s, parte).length > 0
-  const filtroDaPrincipal = (s) => (!semA3 || !temA3(s)) && (!leve || soLeve(s)) && comEstilo('principal')(s)
+  // (o treino depois da série balizadora: sem repetições de 100 m na principal — usuário, 2026-12-06)
+  const sem100 = proibidas.includes('rep100')
+  const com100 = (s) => s.blocos.some((b) => !b.tempo && b.distancia === 100)
+  const filtroDaPrincipal = (s) => (!semA3 || !temA3(s)) && (!leve || soLeve(s)) && (!sem100 || !com100(s)) && comEstilo('principal')(s)
   const acertarVariacao = (r, parte) => {
     if (!r || variacaoPermitida(rules, athlete, r.serie, r.serie.variacoes?.[r.variacao], parte)) return r
     const ok = variacoesPermitidas(rules, athlete, ctx, r.serie, parte)
@@ -156,12 +165,13 @@ export function montarTreinoNovo({
   // Técnica (educativos da biblioteca de técnica): no aquecimento ou no solto depois da velocidade; quem
   // compete só 50/100 tem técnica em todo treino, depois do aquecimento
   const soltoDepoisDaVelocidade = estrutura.some((p, i) => p === 'solto' && estrutura[i - 1] === 'velocidade')
-  const parteComTecnica = !tecnica ? null : velocista ? 'aquecimento' : parteDaTecnica({ tecnica, athlete, soltoDepoisDaVelocidade, random })
+  const parteComTecnica = !tecnica || volume ? null : velocista ? 'aquecimento' : parteDaTecnica({ tecnica, athlete, soltoDepoisDaVelocidade, random })
   const tecnicas = new Map()
 
   estrutura.forEach((parte, i) => {
     if (parte === 'principal' || pauseOf(rules, parte)) return
     let metros = parte === 'complemento' ? VELOCISTA.metrosDoComplemento
+      : volume && parte === 'soltura' ? volume.soltura
       : Math.max(0, Math.round(((metrosDoTreino * pesoDa(parte)) / 100 - (reducao[parte] ?? 0) / porMetro) / multiplo) * multiplo)
     // (velocista: o aquecimento é uma parte do teto, não da aula toda)
     if (velocista && parte === 'aquecimento') metros = Math.min(metros, Math.round((teto * VELOCISTA.aquecimentoDoTeto) / multiplo) * multiplo)
@@ -222,6 +232,22 @@ export function montarTreinoNovo({
   if (!p.series.length) p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, { ...opcoes, filtro: comEstilo('principal') })
   if (!p.series.length) return null
   p.series = p.series.map((r) => acertarVariacao(r, 'principal'))
+  // Dia de volume (pendência 35): a série não chega no tempo da aula → mais uma (até 2), com os metros pelo
+  // tempo que sobra no ritmo real da série já escolhida (com os intervalos dela)
+  if (volume) {
+    const usadosNoDia = [...usos, ...p.series.map((r) => ({ id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte: 'principal' }))]
+    for (let k = 0; k < 2; k++) {
+      const gastos = p.series.reduce((s, r) => s + segundosDaSerie(rules, doAtleta, r.serie), 0)
+      const metrosGastos = p.series.reduce((s, r) => s + r.metros, 0)
+      const resto = segundosLivres - usado - reducaoTotal - gastos - tempoMorto(rules)
+      const metros = Math.floor((resto * (metrosGastos / Math.max(1, gastos))) / 50) * 50
+      if (metros < 300) break
+      const r = acertarVariacao(serieQueCabe(biblioteca, 'principal', metros, ctx, usadosNoDia, doAtleta, { random, filtro: filtroDaPrincipal }), 'principal')
+      if (!r || segundosDaSerie(rules, doAtleta, r.serie) > resto * 1.05) break
+      p.series.push(r)
+      usadosNoDia.push({ id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte: 'principal' })
+    }
+  }
   // Distribuição do A1/A2/A3 (pendência 18): o modo de alguns blocos muda um degrau para aproximar a fase do
   // alvo (fora do dia leve; sem A3 onde o dia não pode). Uma série por vez, contando a anterior.
   if (ctx.alvoDosModos && !leve) {
@@ -274,7 +300,7 @@ export function montarTreinoNovo({
       })
     }
   })
-  return { partes, faltas }
+  return { partes, faltas, ...(volume && { diaDeVolume: true }) }
 }
 
 // ---------- Etapa 3.3: as regras do gerador atual valendo no formato novo ----------

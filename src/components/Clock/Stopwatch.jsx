@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, notifyAthleteChanged, notifyTrainingsChanged } from '../../services/api'
 import { cronometro } from '../../utils/seriesClock'
 import { todayIso } from '../../utils/format'
-import { useClockTheme, useTick, useWakeLock } from './common'
+import { useClockTheme, useTick, useWakeLock, lugarDoRelogio } from './common'
 import { Numeros } from './Numeros'
 import { createPortal } from 'react-dom'
 import styles from './clock.module.css'
@@ -112,7 +112,7 @@ export const Stopwatch = ({ onClose, onSaved, distanciaInicial = 400 }) => {
             )}
             {mensagem && <p className={styles.mensagem} role='status'>{mensagem}</p>}
         </div>,
-        document.body,
+        lugarDoRelogio(),
 
     )
 }

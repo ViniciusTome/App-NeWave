@@ -1267,6 +1267,8 @@ test('readaptação (DEC-L21): começa na volta, termina com 3 treinos seguidos 
   const comMaisDez = () => db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND date >= ?').all(user.id, hoje)
     .filter((r) => JSON.parse(r.plan).maisDez === 'readaptacao').length
   const antesDoFim = comMaisDez()
+  // (parado de 1 a 3 meses: a readaptação não soma os +10" — só de 3 meses para cima, usuário, 2026-12-06)
+  assert.equal(antesDoFim, 0)
   const fim = await nivel()
   assert.equal(fim.returning, false)
   // Terminou: os +10" da readaptação saem dos treinos que faltam
@@ -1279,6 +1281,30 @@ test('readaptação (DEC-L21): começa na volta, termina com 3 treinos seguidos 
   const faltas = await nivel()
   assert.equal(faltas.returning, true)
   assert.equal(faltas.readaptacao.motivo, 'faltas')
+  db.close()
+})
+
+test('volta de 3+ meses: até a readaptação terminar, só crawl; depois os estilos entram aos poucos (usuário, 2026-12-06)', async () => {
+  const cookie = await userFor('periodizacao') // (o limite de cadastros por hora: reaproveita um usuário)
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  db.prepare('DELETE FROM trainings WHERE user_id = ?').run(user.id)
+  db.prepare('UPDATE athlete_profiles SET readaptation_trigger_date = NULL, readaptation_end_date = NULL WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, recentBreak: 'nao', reported400Hundredths: 42000 })
+  const hoje = daysFromToday(0)
+  const r = (await saveProfile(cookie, { ...sampleProfile, recentBreak: '4_6m', reported400Hundredths: 42000 })).body
+  assert.equal(r.level.readaptacao.motivo, 'anamnese')
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'condicionamento' } })
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  const treinos = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
+  assert.ok(treinos.length > 0)
+  // (o nado das séries e a sigla nas linhas; "crawl com pernada de borboleta" é educativo de crawl)
+  const estilos = /"nado":"(peito|costas|borboleta|medley)"|· (PE|CO|BO|MD)\b/
+  for (const t of treinos) {
+    const texto = JSON.stringify(t.partes ?? t.sections ?? t)
+    const i = texto.search(estilos); assert.ok(i < 0, `${t.date}: ${texto.slice(Math.max(0, i - 300), i + 80)}`)
+  }
   db.close()
 })
 
@@ -1967,7 +1993,17 @@ test('microtestes, balizadora e tentativas do teste (DEC-C11, C13, C38, C49, C51
   assert.ok(todos.some((t) => t.plano.microteste), 'microtestes nos treinos')
   const bal = todos.filter((t) => t.plano.balizadora)
   assert.ok(bal.length >= 2, 'balizadora a cada 4 semanas')
-  assert.ok(bal.every((t) => t.partes.some((p) => p.balizadora && /^4 x 100 m · A2 · CR/.test(p.texto))))
+  assert.ok(bal.every((t) => t.partes.some((p) => p.balizadora && /(^|\n)4 x 100 m · A2 · CR/.test(p.texto))))
+  // (o atleta não sabe que é a balizadora; o treino antes e o depois sem repetições de 100 m na principal — usuário, 2026-12-06)
+  assert.ok(bal.every((t) => t.partes.every((p) => p.titulo !== 'Série balizadora' && !/balizadora/i.test(p.texto ?? ''))))
+  // (a balizadora tem a preferência do volume: fica inteira e o treino cabe na aula — usuário, 2026-12-06)
+  for (const t of bal) assert.ok(t.partes.reduce((s, p) => s + p.minutos, 0) <= 60, t.date)
+  const tem100 = (t) => t.partes.some((p) => p.parte === 'principal' && /(^|\n|\s)\d+ x 100( m)?\b/.test(p.texto ?? ''))
+  for (const b of bal) {
+    const k = todos.indexOf(b)
+    if (todos[k - 1]) assert.ok(!tem100(todos[k - 1]), `antes da balizadora: ${todos[k - 1].partes.find((p) => p.parte === 'principal')?.texto}`)
+    if (todos[k + 1]) assert.ok(!tem100(todos[k + 1]), `depois da balizadora: ${todos[k + 1].partes.find((p) => p.parte === 'principal')?.texto}`)
+  }
   // Balizadora feita: a 1ª é a referência; a 2ª bem mais lenta revê a carga
   const [b1, b2] = bal
   assert.equal((await api(`/api/trainings/${b1.id}/complete`, { method: 'POST', cookie, body: { difficulty: 6, balizadoraCentesimos: 9000 } })).status, 200)

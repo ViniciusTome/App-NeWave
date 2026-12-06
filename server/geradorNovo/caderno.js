@@ -8,7 +8,7 @@
 // - Na 1ª preparação, uma frase por extenso embaixo (o card mostra só quando `extenso`).
 import { bestTimeFor } from '../generator.js'
 import { repSeconds } from '../series/regras.js'
-import { atletaDoBloco, fatorDoBloco, saidaDoBloco } from './tempo.js'
+import { atletaDoBloco, fatorDoBloco, intervaloDoACada, saidaDoBloco } from './tempo.js'
 
 const tempo = (s) => {
   const r = Math.round(s)
@@ -138,9 +138,18 @@ function celula(rules, athlete, serie, v, k, i) {
   const nadoTexto = alterna && alterna.every((x) => x.nado === alterna[0].nado) ? textoDoNado(athlete, { ...b, como: alterna[0].como ?? b.como }, alterna[0].nado)
     : alterna ? null : textoDoNado(athlete, b, nado)
   return {
-    repeticoes: b.repeticoes, bloco: quantidade(b), nado: nadoTexto, modo, material: porRep ? null : material(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
+    repeticoes: b.repeticoes, bloco: quantidade(b), nado: nadoTexto, modo,
+    // (o "PR" já no nado — "PR CR" — não repete no material)
+    material: porRep || (!mat?.length && b.como === 'perna' && /\bPR\b/.test(nadoTexto ?? '')) ? null : material(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
     // (entre os blocos: "1' de intervalo", sem o "c/", que no glossário é o intervalo entre as séries)
     depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
+    // (o relógio de saída: cada repetição com a saída ou o descanso — o texto novo não traz o a/c)
+    relogio: { repeticoes: b.repeticoes, distancia: b.tempo ? null : b.distancia, nadar: b.tempo ?? null,
+      modo: b.tempo ? 'tempo' : s.saida ? 'saida' : 'descanso', segundos: s.saida ?? s.descanso ?? 0,
+      // o tempo do tiro (até ele o relógio fica laranja; dali até a saída, vermelho = descanso — usuário,
+      // 2026-12-06); Forte: até o tempo do A3
+      alvo: athlete.semTempos || b.tempo || alterna || b.trechos ? null
+        : Math.round(s.faixa ? s.faixa.ate : tempoDeNado(rules, athlete, real, b.modo === 'forte' ? 'A3' : b.modo, fator) ?? 0) || null },
   }
 }
 
@@ -177,15 +186,19 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   const v = serie.variacoes?.[variacao] ?? { equipamentos: serie.blocos.map(() => []) }
   const vezes = serie.vezes
   const cel = Array.from({ length: vezes }, (_, k) => serie.blocos.map((_, i) => celula(rules, athlete, serie, v, k, i)))
+  // (intervalo do a/c: o tempo do a/c do crawl, escrito — usuário, 2026-12-06)
+  const doACada = serie.intervaloSeriesACada ? intervaloDoACada(rules, athlete, serie) : null
   const intervalo = vezes > 1
-    ? (serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)}` : serie.intervaloSeriesACada ? 'c/ intervalo do a/c' : null)
+    ? (serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)}` : serie.intervaloSeriesACada ? (doACada ? `c/${tempo(doACada)}` : 'c/ intervalo do a/c') : null)
     : null
   const todas = cel.flat()
   const igual = (campo) => (todosIguais(todas.map((c) => c[campo])) ? todas[0][campo] : null)
   const nadoUnico = igual('nado')
   const matUnico = igual('material')
   const saidaUnica = todosIguais(todas.map((c) => c.saida)) ? todas[0].saida : null
-  const base = { frase: frase(athlete, serie), colunas: null, saida: saidaUnica }
+  const segundosDoIntervalo = vezes > 1 ? (serie.intervaloSeriesACada ? doACada ?? 0 : serie.intervaloSeries ?? 120) : 0
+  const relogio = athlete.semTempos ? null : { intervalo: segundosDoIntervalo, series: cel.map((x) => x.map((c) => c.relogio)) }
+  const base = { frase: frase(athlete, serie), colunas: null, saida: saidaUnica, relogio }
   const saidaDa = (c) => (saidaUnica ? null : c.saida)
   // Repetições iguais SEGUIDAS juntam numa linha: "2x c/PÉ + PALM", "2x c/PALM"; alternadas não (usuário, 2026-12-05)
   const seta = (c) => {
@@ -209,6 +222,7 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   const seriesIguais = vezes === 1 || serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i])))
   const umBloco = serie.blocos.length === 1
 
+  // (só "Nx" à esquerda: o nado e o material vão em cada linha, não à esquerda — usuário, 2026-12-06)
   // Séries iguais de um bloco: tudo à esquerda; repetições diferentes → a chave com 1x
   if (seriesIguais && umBloco) {
     const c = cel[0][0]
@@ -219,9 +233,9 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   }
   // Séries iguais com vários blocos (pirâmide, volume crescente ou decrescente): a chave, um bloco por linha
   if (seriesIguais) {
-    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, material: matUnico, intervalo },
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, material: null, intervalo },
       linhas: cel[0].flatMap((c) => [
-        { partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(matUnico ? null : c.material)), saida: saidaDa(c), seta: seta(c) },
+        { partes: partes(normal([c.bloco, c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(c.material)), saida: saidaDa(c), seta: seta(c) },
         ...(c.depois ? [{ partes: [normal(c.depois)], nota: true }] : []),
       ]) }
   }
@@ -239,21 +253,44 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   // "1ª série: NAD", "2ª série: c/PÉ"... — usuário, 2026-12-06)
   const materialPorSerie = cel.map((s) => (todosIguais(s.map((c) => c.material)) ? s[0].material : undefined))
   if (soMaterial && materialPorSerie.every((m) => m !== undefined)) {
-    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo },
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, intervalo },
       linhas: cel[0].flatMap((c) => [
-        { partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo)), saida: saidaDa(c) },
+        { partes: partes(normal([c.bloco, c.nado].filter(Boolean).join(' ')), menor(c.modo)), saida: saidaDa(c) },
         ...(c.depois ? [{ partes: [normal(c.depois)], nota: true }] : []),
       ]),
       porSerie: materialPorSerie.map((m, k) => ({ rotulo: `${k + 1}ª série:`, partes: partes(normal(m)) })) }
   }
   if (soMaterial && vezes <= 4) {
-    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo },
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, intervalo },
       colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
-      linhas: serie.blocos.map((_, i) => ({ partes: partes(normal([cel[0][i].bloco, nadoUnico ? null : cel[0][i].nado].filter(Boolean).join(' ')), menor(cel[0][i].modo)),
+      linhas: serie.blocos.map((_, i) => ({ partes: partes(normal([cel[0][i].bloco, cel[0][i].nado].filter(Boolean).join(' ')), menor(cel[0][i].modo)),
         saida: saidaDa(cel[0][i]), celulas: cel.map((s) => s[i].material) })) }
   }
+  // Uma série por linha, com os blocos de cada série embaixo (o layout Simples usa esta também na série com o nado
+  // mudando por série: os dois layouts bem distintos — usuário, 2026-12-06)
+  const umaSeriePorLinha = () => cel.map((s, k) => ({ rotulo: `${k + 1}ª série:`, partes: [],
+    blocos: s.map((c) => ({ partes: partes(normal([c.bloco, c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(c.material)), saida: saidaDa(c), seta: seta(c) })) }))
+  // Nado (e material) mudando por série, com os mesmos blocos: uma chave só — em cada linha o bloco e o modo, depois
+  // a 1ª, 2ª... série (estilo e material) lado a lado e o a/c no fim (usuário, 2026-12-06). O tempo do modo muda
+  // com o estilo: diferente entre as séries, sai (fica o a/c de cada série, na ordem)
+  const mesmosBlocos = serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i].bloco)))
+  if (vezes <= 4 && mesmosBlocos && todas.every((c) => !c.sub.length && !c.depois)) {
+    const entreParenteses = (m) => (m && !m.includes('(') ? `(${m})` : m)
+    const semTempo = (m) => (m ?? '').replace(/\s*\([^)]*\)/g, '').trim() || null
+    const saidaDasSeries = (lista) => (todosIguais(lista) ? lista[0] : lista.map((t, k) => (k && t ? t.replace(/^a\/c\s*/, '') : t)).join(' / '))
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, intervalo },
+      colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
+      simples: { linhas: umaSeriePorLinha() },
+      linhas: serie.blocos.map((_, i) => {
+        const modos = cel.map((x) => x[i].modo)
+        return {
+          // (o modo sozinho ao lado do bloco vai entre parênteses: "1 x 100 (10 AC)" — usuário, 2026-12-06)
+          partes: partes(normal(cel[0][i].bloco), menor(entreParenteses(todosIguais(modos) ? modos[0] : semTempo(modos[0])))),
+          saida: saidaUnica ? null : saidaDasSeries(cel.map((x) => x[i].saida)),
+          celulas: cel.map((x) => [x[i].nado, x[i].material].filter(Boolean).join(' ')),
+        }
+      }) }
+  }
   // Senão: a chave, uma série por linha, com os blocos de cada série embaixo
-  return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, material: matUnico, intervalo },
-    linhas: cel.map((s, k) => ({ rotulo: `${k + 1}ª série:`, partes: [],
-      blocos: s.map((c) => ({ partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(matUnico ? null : c.material)), saida: saidaDa(c), seta: seta(c) })) })) }
+  return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, material: null, intervalo }, linhas: umaSeriePorLinha() }
 }

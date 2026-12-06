@@ -17,7 +17,7 @@ import {
 } from './series/regras.js'
 import { aplicarEspecifico, loadEspecifico, textoDaSerie } from './especifico/index.js'
 import { diaDaSemanaDaProva, treinoDaVespera, treinoDeAtivacao } from './semanaDaProva.js'
-import { aplicarAjusteDoPe, aplicarMicroteste, serieBalizadora } from './microtestes.js'
+import { aplicarAjusteDoPe, aplicarMicroteste, abrirEspacoParaBalizadora, serieBalizadora } from './microtestes.js'
 import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
 import { contextoDaEscolha } from './geradorNovo/escolha.js'
@@ -1427,7 +1427,11 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
         const parte = estrutura[i]
         // Prova num estilo: a 1ª série principal segue o foco do treino (prova, crawl ou outros)
         const focoDeEstilo = parte === 'principal' && !primeiraPrincipal ? focoDoEstilo : null
-        const escolha = pickForPart({ rules, library, parte, budget, alvo, athlete: doAtleta(parte), pace, random, recentes, primeiraPrincipal, bloqueadas, focoDeEstilo })
+        // Depois da série balizadora: a principal sem repetições de 100 m (usuário, 2026-12-06)
+        const sem100 = parte === 'principal' && proibidas.includes('rep100')
+        const daParte = sem100 ? { ...library, principal: (library.principal ?? []).filter((s) => !(s.blocos ?? []).some((b) => Number(b.distancia) === 100)) } : library
+        const escolha = (sem100 && pickForPart({ rules, library: daParte, parte, budget, alvo, athlete: doAtleta(parte), pace, random, recentes, primeiraPrincipal, bloqueadas, focoDeEstilo })) ||
+            pickForPart({ rules, library, parte, budget, alvo, athlete: doAtleta(parte), pace, random, recentes, primeiraPrincipal, bloqueadas, focoDeEstilo })
         if (escolha) {
             escolhas.set(i, escolha)
             recentes.add(escolha.serie.id)
@@ -2776,6 +2780,9 @@ function gerarTreinos({
     let testeMarcado = false
     let ultimaBalizadora = athlete.ultimaBalizadora ?? null // série balizadora (DEC-C51): a última feita ou montada
     let ultimaUmaPrincipal = null // treino com uma principal só (aulas de duas principais, na Acumulação)
+    // Série balizadora (usuário, 2026-12-06): o treino antes e o depois dela não têm repetições de 100 m na principal
+    let anteriorCom100 = false
+    let depoisDaBalizadora = false
     // Periodização: todos os treinos até o fim, com a fase de cada um
     const faseDe = periodizacao ? periodPhases(rules, periodizacao.inicio, periodizacao.fim, athlete.level, athlete.trainingDays?.length ?? null, Boolean(periodizacao.semProva),
         { subnivel: athlete.subnivel ?? null, bagagem: Boolean(athlete.bagagem), evolucao: athlete.evolucaoNaRemontada ?? null })
@@ -2897,8 +2904,13 @@ function gerarTreinos({
             // Transição 2 (força específica): palmar e palmar + pull buoy, se o feedback não pediu outra coisa
             foco: athlete.foco ?? efeitos.foco ?? null,
             serieDeTeste: deSaude ? continuoDaSaude : serieDeTeste,
+            // Volta de 3 meses ou mais (usuário, 2026-12-06): só crawl até a readaptação acabar; depois os estilos
+            // entram aos poucos (voltaDosEstilos)
+            ...(athlete.soCrawlNaVolta && { strokes: ['crawl'], bestStroke: 'crawl', secondStroke: null, worstStroke: null }),
         }
         const proibidas = []
+        if (depoisDaBalizadora) proibidas.push('rep100')
+        depoisDaBalizadora = false
         // Acumulação: só A1/A2
         if (efeitos.semA3) proibidas.push('A3')
         // Triatleta (não Elite): no máximo 3 A3 por semana, pela carga da bike e da corrida (DEC-C86)
@@ -2966,15 +2978,23 @@ function gerarTreinos({
                 // (prioridade "fôlego" do atleta, DEC-C58: a principal longa vem com o dobro da frequência)
                 intervaloDaPrincipalUnica(cfgUma, athlete.trainingDays?.length ?? 0) / ((athlete.prioridades ?? []).includes('folego') ? 2 : 1)))
         if (umaPrincipal) ultimaUmaPrincipal = date
+        // Dia de volume (pendência 35): nas aulas de uma principal (menos de 90 min), com a mesma frequência, o
+        // treino só com aquecimento, (perna,) principal e soltura. O gerador novo confere o nível e as provas.
+        const candidatoAVolume = Boolean(cfgUma && !umaPrincipal && !deSaude && !testeSemTempo && !testeNaTransicao && !doDia.serieDeTeste &&
+            (cfgUma.fases ?? []).includes(fase) && athlete.level !== 'iniciante' && athlete.sessionMinutes < 90 &&
+            partsForLevel(rules, athlete.level, athlete.sessionMinutes).filter((p) => p === 'principal').length < 2 &&
+            (!ultimaUmaPrincipal || daysBetween(ultimaUmaPrincipal, date) >=
+                intervaloDaPrincipalUnica(cfgUma, athlete.trainingDays?.length ?? 0) / ((athlete.prioridades ?? []).includes('folego') ? 2 : 1)))
         if (faseAnterior === 'transicao' && fase !== 'transicao') primeiraTransicaoFeita = true
         faseAnterior = fase
         const novo = novoLigado && !testeSemTempo && !testeNaTransicao ? montarTreinoNovo({
             rules: rulesVoltando(rules, athlete, date, historico), biblioteca: bibliotecaNova,
-            athlete: { ...doDia, fatorDaVelocidade: speedFactor(rules, athlete, date, historico), umaPrincipal },
+            athlete: { ...doDia, fatorDaVelocidade: speedFactor(rules, athlete, date, historico), umaPrincipal, diaDeVolume: candidatoAVolume },
             pace, random, recentes, proibidas, fatorPrincipal: fatorDaPrincipalNoTreino, volumeDaEtapa: volumeDaEtapaNoTreino, numero,
             tecnica, estadoTecnica, usos: usosNovos, deSaude, fatorDaSaude, primeiraTransicaoFeita, progressoDaFase: progressoNaFase(i),
             reserva: (parte, metros, doAtleta) => parteDaBibliotecaAntiga({ rules, library, athlete: doAtleta, parte, metros, pace, random, recentes, bloqueadas }),
         }) : null
+        if (novo?.diaDeVolume) ultimaUmaPrincipal = date
         const doGeral = novo ? novo.partes : testeSemTempo || testeNaTransicao
             ? buildTestTraining({ rules, library, athlete: doDia, pace, random, recentes })
             : buildTraining({
@@ -3034,6 +3054,7 @@ function gerarTreinos({
         const cfgMt = rules.microtestes
         let microteste = null
         let balizadora = false
+        let vezesNaBalizadora = 0
         // (iniciante sem tempos, pendência 14: o desafio é no descanso — 5" nadando ou com palmar, 10" com pé de pato)
         const semTempos = !doDia.tabela && Boolean(novo) && athlete.level === 'iniciante' && cfgMt?.semTempos
         if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && (doDia.tabela || semTempos) &&
@@ -3045,11 +3066,22 @@ function gerarTreinos({
             const provasDoAtleta = [...(athlete.provas ?? []), ...(athlete.prova ? [athlete.prova] : [])].filter((p) => p?.distancia)
             const soCurtas = provasDoAtleta.length > 0 && provasDoAtleta.every((p) => Number(p.distancia) <= 100)
             if (cfgMt.balizadora && athlete.objetivo === 'competir' && !soCurtas && periodizacao && !periodizacao.semProva && principal >= 0 &&
-                (!ultimaBalizadora || daysBetween(ultimaBalizadora, date) >= intervaloBal) && daysBetween(inicioDosTreinos, date) >= 7) {
+                (!ultimaBalizadora || daysBetween(ultimaBalizadora, date) >= intervaloBal) && daysBetween(inicioDosTreinos, date) >= 7 && !anteriorCom100) {
                 const a2 = repSeconds(rules, doDia.tabela, 100, 'A2')
                 const saida = Math.max(60, Math.ceil(((a2 ?? (pace * 0.95)) + 20) / 5) * 5)
-                partes = partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos }) : p))
+                const intervalo = cfgMt.balizadora.intervaloEntreSeries ?? 120
+                // A balizadora tem a preferência do volume: as outras partes saem até ela caber inteira; nem assim
+                // cabendo, ela diminui uma vez de cada (4 → 3 → 2 → 1 x 4 x 100) — usuário, 2026-12-06
+                const minutosDoTreino = (ps) => ps.reduce((s, p) => s + p.minutos, 0) + minutosDeTroca(rules, ps)
+                const comBalizadora = (v) => abrirEspacoParaBalizadora(
+                    partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos, vezes: v, intervalo }) : p)),
+                    athlete.sessionMinutes, minutosDoTreino)
+                vezesNaBalizadora = vezesDaBalizadora(cfgMt.balizadora, athlete)
+                let comEla = comBalizadora(vezesNaBalizadora)
+                while (vezesNaBalizadora > 1 && minutosDoTreino(comEla) > athlete.sessionMinutes) comEla = comBalizadora(--vezesNaBalizadora)
+                partes = comEla
                 balizadora = true
+                depoisDaBalizadora = true
                 ultimaBalizadora = date
             } else if (athlete.preferenciaDeNivel !== 'manter') {
                 const cada = athlete.estagnado ? cfgMt.cadaTreinosEstagnado ?? 2 : cfgMt.cadaTreinos ?? 4
@@ -3093,6 +3125,7 @@ function gerarTreinos({
         if (anterior.intensidade === 'A3') a3NaSemana.set(semanaDe(date), (a3NaSemana.get(semanaDe(date)) ?? 0) + 1)
         if (a3SeguidoPermitido && anterior.intensidade === 'A3') semanasComA3Seguido.add(a3SeguidoPermitido)
         const principais = partes.filter((p) => p.parte === 'principal')
+        anteriorCom100 = !balizadora && principais.some((p) => temRepeticoesDe100(p.texto))
         return {
             date,
             title: `Treino ${numero}`,
@@ -3134,9 +3167,10 @@ function gerarTreinos({
                 ...((temBorboletaLonga(rules, montagem) || temBorboletaLongaNova(rules, doDia, montagem)) && { borboletaLonga: borboletaLongaComPe(rules, doDia) ? 'comPe' : 'livre' }),
                 // Uma principal só, longa (a cada 2 semanas na Acumulação)
                 ...(umaPrincipal && { umaPrincipal: true }),
+                ...(novo?.diaDeVolume && { diaDeVolume: true }),
                 ...(comDiaEspecial && { diaDaProva: diaEspecial }),
                 ...(microteste && { microteste }),
-                ...(balizadora && { balizadora: { serie: '4x100-A2' } }),
+                ...(balizadora && { balizadora: { serie: `${vezesNaBalizadora}x4x100-A2` } }),
                 montagem,
                 tecnica: tecnicaDoTreino,
                 ...(novo && { geradorNovo: true, ...(novo.faltas.length && { faltouNaBiblioteca: novo.faltas }) }),
@@ -3145,6 +3179,15 @@ function gerarTreinos({
         }
     })
 }
+
+// Série balizadora pelo subnível (usuário, 2026-12-06): iniciante 4 x 100; Intermediário 1, 2 x 4 x 100;
+// Intermediário 2, 3 x 4 x 100; do Intermediário 3 para cima, 4 x 4 x 100
+export function vezesDaBalizadora(cfg, athlete) {
+    const tabela = cfg?.vezesPorSubnivel ?? {}
+    return tabela[athlete.subnivel] ?? (athlete.level === 'iniciante' ? tabela.iniciante : null) ?? tabela.padrao ?? 4
+}
+// A série tem repetições de 100 m? ("4 x 100 m", "(2x) ... 3 x 100 m")
+export const temRepeticoesDe100 = (texto) => /(^|\n|\s)\d+ x 100( m)?\b/.test(texto ?? '')
 
 // Texto de cada parte do jeito que os campos antigos do treino guardam
 // (aquecimento, velocidade, série principal, soltura), para o histórico e o feedback.

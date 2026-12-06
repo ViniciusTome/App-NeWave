@@ -258,3 +258,46 @@ test('prancha (usuário, 2026-12-06): toda perna leva prancha; quem não marcou 
   assert.ok(!escritaDaMontagem(rules, prepareAthlete(rules, com), m).observacao?.includes(SEM_PRANCHA))
   assert.ok(escritaDaMontagem(rules, prepareAthlete(rules, sem), m).observacao.includes(SEM_PRANCHA))
 })
+
+test('dia de volume (pendência 35): na Acumulação, só aquecimento, (perna,) principal e soltura, de 2 em 2 semanas', () => {
+  // (a principal pode vir em 2 ou 3 séries, para encher o tempo da aula)
+  const partesDe = (t) => t.partes.map((p) => p.parte).filter((p, i, l) => p !== 'tecnica' && !(p === 'principal' && l[i - 1] === 'principal'))
+  // 60 min, 3x por semana, prova de 200: aquecimento, principal e 100 m de soltura
+  const treinos = gerar(atleta({ prova: prova(200), provas: [prova(200)] }))
+  const volume = treinos.filter((t) => t.plano.diaDeVolume)
+  assert.ok(volume.length >= 2, `${volume.length}`)
+  for (const t of volume) {
+    assert.equal(t.plano.fase, 'acumulacao')
+    assert.deepEqual(partesDe(t), ['aquecimento', 'principal', 'soltura'], t.date)
+    assert.equal(t.partes.find((p) => p.parte === 'soltura').metros, 100)
+    assert.ok(t.minutos >= 45 && t.minutos <= 65, `${t.date}: ${t.minutos} min`)
+  }
+  // (de 2 em 2 semanas)
+  for (let k = 1; k < volume.length; k++) {
+    assert.ok((new Date(volume[k].date) - new Date(volume[k - 1].date)) / 86_400_000 >= 14)
+  }
+  // 75 min: com perna
+  const longo = gerar(atleta({ sessionMinutes: 75, prova: prova(400), provas: [prova(400)] })).filter((t) => t.plano.diaDeVolume)
+  assert.ok(longo.length >= 1)
+  for (const t of longo) assert.deepEqual(partesDe(t), ['aquecimento', 'perna', 'principal', 'soltura'], t.date)
+  // Iniciante e quem compete só 50/100: nunca
+  assert.ok(gerar(atleta({ level: 'iniciante', subnivel: 'iniciante2' })).every((t) => !t.plano.diaDeVolume))
+  assert.ok(gerar(atleta({ prova: prova(50), provas: [prova(50)] })).every((t) => !t.plano.diaDeVolume))
+})
+
+test('série balizadora sem tempo na aula: as outras partes saem e, nem assim cabendo, ela diminui (4 → 3 → 2 x 4 x 100)', () => {
+  const doAvancado = (sessionMinutes) => gerar(atleta({ level: 'avancado', subnivel: 'avancado1', sessionMinutes, prova: prova(200), provas: [prova(200)] }))
+    .filter((t) => t.plano.balizadora)
+  const longa = doAvancado(90)
+  assert.ok(longa.length >= 1)
+  assert.ok(longa.every((t) => t.plano.balizadora.serie === '4x4x100-A2'))
+  const curta = doAvancado(40)
+  assert.ok(curta.length >= 1)
+  for (const t of curta) {
+    const vezes = Number(t.plano.balizadora.serie[0])
+    assert.ok(vezes < 4, t.plano.balizadora.serie)
+    assert.ok(t.minutos <= 40 || vezes === 1, `${t.date}: ${t.minutos} min`)
+    const bal = t.partes.find((p) => p.balizadora)
+    assert.equal(bal.metros >= 400 * vezes, true)
+  }
+})

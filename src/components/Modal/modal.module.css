@@ -124,3 +124,19 @@
         padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
     }
 }
+
+/* Tela cheia do treino: o mesmo azul dos cards da Início */
+.panel.treino {
+    background: linear-gradient(180deg, #8fd3ff 0%, #5fb3ec 40%, #1d6fb8 100%);
+}
+
+/* (tablet e computador: mais largo, para o a/c caber na frente do bloco — usuário, 2026-12-06) */
+@media screen and (min-width: 769px) {
+    .dialog.dialogTreino {
+        max-width: min(780px, calc(100vw - 32px));
+    }
+}
+
+.panel.treino .body {
+    background: transparent;
+}

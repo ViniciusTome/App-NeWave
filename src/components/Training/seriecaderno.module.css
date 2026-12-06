@@ -211,3 +211,155 @@
 .comSeta > .grupo {
     margin: 0;
 }
+
+/* Tela cheia (usuário, 2026-12-06): a letra maior; o resto acompanha (em) */
+.caderno.grande {
+    font-size: 16px;
+}
+
+/* Layout simples: uma linha de texto por bloco ou série */
+.simplesLista p {
+    margin: 2px 0;
+    line-height: 1.4;
+}
+
+.simplesForte {
+    font-weight: 400;
+}
+
+/* (letra maior: a chave do tamanho do que tem dentro e o a/c logo depois dela, no meio da altura — usuário,
+   2026-12-06) */
+.grande .grupo {
+    flex-wrap: nowrap;
+    align-items: center;
+}
+
+.grande .grupo > .dentro {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.grande .grupo > .saida {
+    flex: none;
+    align-self: center;
+    margin-left: 4px;
+}
+
+/* (as vezes, o nado, o modo e o intervalo à esquerda: um embaixo do outro, a caixa do tamanho do texto, para a
+   chave ficar perto) */
+.grande .esquerda .cabeca > * {
+    display: block;
+}
+
+.grande .esquerda {
+    max-width: 45%;
+}
+
+.grande .dentro .inteiro {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Um espaço entre os blocos e as séries, para não ficar espremido (usuário, 2026-12-06) */
+.linhas > li + li {
+    margin-top: 6px;
+}
+
+.grande .linhas > li + li {
+    margin-top: 10px;
+}
+
+.simplesLista p + p {
+    margin-top: 8px;
+}
+
+/* Tela cheia: o a/c logo depois do texto, na mesma linha; não cabendo, desce inteiro (usuário, 2026-12-06) */
+.grande .linha {
+    display: block;
+}
+
+.grande .linha > .saida {
+    display: inline-block;
+    margin-left: 8px;
+}
+
+/* Tela cheia no celular, material em colunas (1ª, 2ª...): as vezes em cima da tabela, o bloco e o a/c quebram
+   a linha, para caber tudo na largura */
+@media screen and (max-width: 600px) {
+    .grande .corpo:has(.colunas) {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .grande .corpo:has(.colunas) > .esquerda {
+        flex-direction: row;
+        gap: 6px;
+        max-width: none;
+    }
+
+    .grande .corpo:has(.colunas) > .grupo {
+        width: 100%;
+    }
+
+    .grande .blocoColuna .inteiro,
+    .grande .saidaColuna .saida {
+        white-space: normal;
+    }
+
+    .grande .colunas .celula {
+        font-size: 0.9em;
+    }
+}
+
+/* "+" empilhado quando não cabe: 75 NAD / + / 25 Forte (usuário, 2026-12-06) */
+.mais .pedaco + .pedaco::before {
+    content: ' ';
+}
+
+.mais.empilhado {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    vertical-align: top;
+}
+
+.mais.empilhado .pedaco + .pedaco::before {
+    content: none;
+}
+
+.mais.empilhado .pedaco {
+    display: block;
+}
+
+.mais.empilhado .sinalMais {
+    display: block;
+    line-height: 1.1;
+}
+
+.mais.empilhado .pedaco {
+    white-space: nowrap;
+}
+
+/* O "+" empilhado no meio da altura do bloco ("1 × 100" centralizado) */
+.mais.empilhado {
+    vertical-align: middle;
+}
+
+/* (a chave, a seta e a barra com a altura toda do grupo) */
+.grande .grupo > .chave,
+.grande .grupo > .seta,
+.grande .grupo > .barra {
+    align-self: stretch;
+}
+
+/* Mais de 2 séries em colunas: o modo embaixo da metragem — "1 x 100" / "(10 AC)" —, sobra largura para as
+   colunas (usuário, 2026-12-06) */
+.colunasMuitas .blocoColuna .menor {
+    display: block;
+}
+
+/* A 2ª chave (o material de cada série) do tamanho do texto: não espreme até sumir; os blocos é que quebram */
+.grande .grupo > .grupo {
+    flex: 0 0 auto;
+    max-width: 50%;
+}

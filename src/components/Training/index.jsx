@@ -2,10 +2,11 @@ import { useState } from "react"
 import { TermText } from "../TermText"
 import { IntervalClock } from "../Clock/IntervalClock"
 import { Stopwatch } from "../Clock/Stopwatch"
-import { planoDaSerie } from "../../utils/seriesClock"
+import { chaveDoRelogio, planoDaParte, relogioSalvo } from "../../utils/seriesClock"
 import { MainSeries } from "./MainSeries"
 import { SerieTabela } from "./SerieTabela"
 import { SerieCaderno } from "./SerieCaderno"
+import { SerieSimples } from "./SerieSimples"
 import { serieEmTabela } from "../../utils/serieTabela"
 import { Release } from "./Release"
 import { Speed } from "./Speed"
@@ -36,37 +37,50 @@ const EM_TABELA = ['velocidade', 'principal', 'perna', 'complemento']
 
 // `tabela`: a série em tabela (DEC-C94), no treino aberto em tela cheia; o card do carrossel fica como
 // prévia, em texto (a proposta da decisão para o celular)
-export const Training = ({ training, tabela = false }) => {
-    const [relogio, setRelogio] = useState(null) // { tipo: 'saida' | 'teste', parte }
+// `telaCheia`: letra maior e cada parte num cartão branco (o fundo é o da janela); `layout`: 'caderno' (o
+// formato do caderno) ou 'simples' (as mesmas séries em linhas de texto) — usuário, 2026-12-06
+export const Training = ({ training, tabela = false, telaCheia = false, layout = 'caderno' }) => {
+    // { tipo: 'saida' | 'teste', parte }. Na tela cheia, o relógio de saída que estava rodando neste treino volta
+    // sozinho, em bolinha (o app foi fechado pelo sistema, ou o treino foi fechado) — usuário, 2026-12-06
+    const [relogio, setRelogio] = useState(() => {
+        const salvo = telaCheia && training?.partes ? relogioSalvo() : null
+        const parte = salvo && training.partes.find((p) => COM_RELOGIO.includes(p.parte) && chaveDoRelogio(p.titulo, p.texto) === salvo.chave)
+        return parte ? { tipo: 'saida', parte, plano: planoDaParte(parte), minimizado: true } : null
+    })
     // (o clique no botão não abre o treino inteiro, nos cards que abrem ao clicar)
     const abrir = (e, valor) => {
         e.stopPropagation()
         setRelogio(valor)
     }
 
+    // Nomes por extenso: na tela cheia, pelo layout — Padrão tudo abreviado, Simples a descrição completa (usuário,
+    // 2026-12-06); no card, por extenso só na 1ª preparação
+    const extensoDa = (parte) => (telaCheia ? layout === 'simples' : Boolean(parte.extenso))
+
     // Treino gerado: as partes na ordem, com observação e o tempo estimado
     if (training?.partes) {
         return (
-            <div>
+            <div className={telaCheia ? styles.telaCheia : undefined}>
                 {training.partes.map((parte, i) => (
-                    <div key={i} className={styles.section}>
+                    <div key={i} className={`${styles.section}${(COM_RELOGIO.includes(parte.parte) && planoDaParte(parte)) || parte.parte === 'teste' ? ` ${styles.comRelogio}` : ''}`}>
                         <h3>{parte.titulo}</h3>
                         {(() => {
                             // Gerador novo (Etapa 3): a série principal vem no formato do caderno, no card e na tela
                             // cheia (pendência 36); as outras partes seguem como estão
-                            if (parte.caderno) return <SerieCaderno caderno={parte.caderno} extenso={Boolean(parte.extenso)} />
+                            if (parte.caderno && layout === 'simples') return <SerieSimples caderno={parte.caderno} extenso={extensoDa(parte)} grande={telaCheia} />
+                            if (parte.caderno) return <SerieCaderno caderno={parte.caderno} extenso={extensoDa(parte)} grande={telaCheia} />
                             const emTabela = tabela && EM_TABELA.includes(parte.parte) ? serieEmTabela(parte.texto) : null
                             return emTabela
-                                ? <SerieTabela tabela={emTabela} extenso={Boolean(parte.extenso)} />
-                                : <p className={styles.text}><TermText texto={parte.texto} extenso={Boolean(parte.extenso)} /></p>
+                                ? <SerieTabela tabela={emTabela} extenso={extensoDa(parte)} />
+                                : <p className={styles.text}><TermText texto={parte.texto} extenso={extensoDa(parte)} /></p>
                         })()}
                         {parte.parte === 'teste' && (
                             <button type='button' className={styles.clock} onClick={(e) => abrir(e, { tipo: 'teste', parte })}>
                                 ⏱ Cronômetro do teste
                             </button>
                         )}
-                        {COM_RELOGIO.includes(parte.parte) && planoDaSerie(parte.texto) && (
-                            <button type='button' className={styles.clock} onClick={(e) => abrir(e, { tipo: 'saida', parte })}>
+                        {COM_RELOGIO.includes(parte.parte) && planoDaParte(parte) && (
+                            <button type='button' className={styles.clock} onClick={(e) => abrir(e, { tipo: 'saida', parte, plano: planoDaParte(parte) })}>
                                 ⏱ Relógio de saída
                             </button>
                         )}
@@ -78,7 +92,7 @@ export const Training = ({ training, tabela = false }) => {
                     </div>
                 ))}
                 {relogio?.tipo === 'saida' && (
-                    <IntervalClock titulo={relogio.parte.titulo} texto={relogio.parte.texto} onClose={() => setRelogio(null)} />
+                    <IntervalClock titulo={relogio.parte.titulo} texto={relogio.parte.texto} plano={relogio.plano} minimizado={relogio.minimizado} onClose={() => setRelogio(null)} />
                 )}
                 {relogio?.tipo === 'teste' && <Stopwatch onClose={() => setRelogio(null)} />}
             </div>

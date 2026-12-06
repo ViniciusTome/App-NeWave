@@ -218,8 +218,9 @@
       "acumulacaoMaxima": 45, "acumulacaoMinimaParaCiclo": 14, "primeiraAcumulacaoMinima": 21, "minimoParaDividir": 7,
       "curtas": { "minimo": 21, "ate42": 42, "ate44": 44, "padraoAte": 59 }
     },
-    "_comentarioMaisDez": "+10 segundos de descanso na Acumulação (DEC-L20 L20.8 + DEC-L21): só no 1º A1 da periodização, para a 1ª periodização do atleta, a volta de mais de 6 meses parado, problema de saúde (lesão na anamnese ou 'sim' no PAR-Q) e Iniciante 1 e 2; em readaptação, em toda Acumulação enquanto ela durar. Os outros A1 ficam iguais ao A2.",
+    "_comentarioMaisDez": "+10 segundos de descanso na Acumulação (DEC-L20 L20.8 + DEC-L21): só no 1º A1 da periodização, para a 1ª periodização do atleta, a volta de mais de 6 meses parado, problema de saúde (lesão na anamnese ou 'sim' no PAR-Q) e Iniciante 1 e 2; em readaptação, em toda Acumulação enquanto ela durar (só de quem parou 3 meses ou mais: maisDezNaReadaptacao). Os outros A1 ficam iguais ao A2.",
     "maisDezSegundos": 10,
+    "maisDezNaReadaptacao": { "_comentario": "Usuário, 2026-12-06: os +10\" em toda Acumulação da readaptação só para quem ficou parado 3 meses ou mais (resposta da anamnese); parada menor e a readaptação pelas faltas não somam. ('1_6m', resposta antiga, não entra: não dá para saber se passou de 3 meses.)", "paradas": ["4_6m", "6m_1a", "1_2a", "mais_2a", "mais_6m"] },
     "_comentarioReducao": "Volume da etapa no treino todo (DEC-L02 + DEC-C84): a redução sai 50% da principal, 25% da perna, 12,5% da velocidade e 12,5% do aquecimento ou da soltura (alternando); o solto não reduz. A Realização cai até 50% (DEC-L20 L20.1).",
     "reducaoDaEtapa": { "principal": 0.5, "perna": 0.25, "velocidade": 0.125, "aquecimentoOuSoltura": 0.125 },
     "_comentarioVelocidadeCurta": "Semana de recuperação do Intermediário 3 em diante (L20.4.4): velocidade curta (4 a 6 x 25 m, descanso completo), que não conta como A3; a proibição de A3 continua.",
@@ -290,7 +291,7 @@
     "segundos": 5,
     "ajusteMaximoDoPe": 15,
     "semTempos": { "_comentario": "Pendência 14 (usuário, 2026-12-06): o iniciante sem tempos (descanso no lugar da saída) também tem o microteste, no descanso: 'segundos' a menos nadando ou com palmar, 'comPeDePato' com pé de pato (alternando como o do pé de pato). Nunca abaixo de 10\".", "segundos": 5, "comPeDePato": 10 },
-    "balizadora": { "dias": 28, "diasIniciante": 21, "melhor": 0.03, "pior": 0.05 }
+    "balizadora": { "dias": 28, "diasIniciante": 21, "melhor": 0.03, "pior": 0.05, "_comentarioVezes": "Usuário, 2026-12-06: 4 x 100 A2 crawl repetida pelo subnível (iniciante 1x, Intermediário 1 2x, Intermediário 2 3x, do Intermediário 3 para cima 4x), com intervaloEntreSeries segundos entre as séries. O atleta não sabe que é a balizadora. O treino antes e o depois dela não têm repetições de 100 m na principal.", "vezesPorSubnivel": { "iniciante": 1, "iniciante1": 1, "iniciante2": 1, "intermediario1": 2, "intermediario2": 3, "padrao": 4 }, "intervaloEntreSeries": 120 }
   },
   "reclassificacao": {
     "_comentario": "DEC-C42 a C45, C56, C57 (usuário, 2026-11-30: aplicar). O app sugere subir de subnível e o atleta decide. Evidência = o subnível calculado (pontos da DEC-L04) acima do confirmado por 'acompanhamentoEmDias' (melhora que se repete); teste novo com o nível acima sugere na hora (C56). Competição: na Realização só espera (sugere depois). Recusou: só sugere de novo com evidência nova ou depois de 'sugerirDeNovoEmDias'; com 'recusasParaPerguntar' recusas, pergunta se quer evoluir ou manter ('manter' vale por 'perguntarDeNovoEmDias'). Aceitou: 'estabilizacaoEmDias' dias de estabilização; 3 treinos seguidos pesados nesse período voltam ao subnível anterior.",

@@ -70,6 +70,25 @@ export function planoDaSerie(texto) {
     return { series, intervalo, reps }
 }
 
+// Gerador novo: o caderno traz o relógio pronto ({ intervalo, series: [[{ repeticoes, distancia, nadar, modo,
+// segundos }]] }) — o texto novo não tem o a/c
+export function planoDoCaderno(dados) {
+    if (!dados?.series?.length) return null
+    const reps = []
+    dados.series.forEach((blocos, k) => {
+        const doBloco = blocos.flatMap((b) => Array.from({ length: b.repeticoes }, () => b))
+        doBloco.forEach((b, i) => reps.push({
+            serie: k + 1, numero: i + 1, total: doBloco.length, distancia: b.distancia, nadar: b.nadar,
+            modo: b.modo, segundos: b.segundos, alvo: b.alvo ?? null,
+        }))
+    })
+    if (!reps.length || reps.every((r) => r.modo !== 'tempo' && !r.segundos)) return null
+    return { series: dados.series.length, intervalo: dados.intervalo, reps }
+}
+
+// O plano de uma parte do treino: pelo caderno (gerador novo) ou pelo texto
+export const planoDaParte = (parte) => planoDoCaderno(parte?.caderno?.relogio) ?? planoDaSerie(parte?.texto)
+
 // Espera até a próxima saída depois da repetição `i` (com descanso): o descanso dela; no fim
 // da série, o intervalo MAIS o descanso da última repetição (ela também descansa)
 export function esperaDepoisDe(plano, i) {
@@ -94,4 +113,26 @@ export const cronometro = (centesimos) => {
     const min = Math.floor(c / 6000)
     const seg = Math.floor((c % 6000) / 100)
     return `${min}:${String(seg).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`
+}
+
+// O relógio de saída guardado no aparelho (usuário, 2026-12-06): saindo do app, numa ligação ou com o app fechado pelo
+// sistema, ele volta de onde parou. `chave` = a série (título e texto); vale por 3 horas
+const CHAVE_DO_RELOGIO = 'newave:relogioDeSaida'
+const VALIDADE = 3 * 60 * 60 * 1000
+export const chaveDoRelogio = (titulo, texto) => `${titulo}|${texto}`
+export function relogioSalvo() {
+    try {
+        const salvo = JSON.parse(localStorage.getItem(CHAVE_DO_RELOGIO) ?? 'null')
+        return salvo && Date.now() - salvo.salvoEm < VALIDADE ? salvo : null
+    } catch {
+        return null
+    }
+}
+export function salvarRelogio(estado) {
+    try {
+        if (estado) localStorage.setItem(CHAVE_DO_RELOGIO, JSON.stringify({ ...estado, salvoEm: Date.now() }))
+        else localStorage.removeItem(CHAVE_DO_RELOGIO)
+    } catch {
+        // sem armazenamento: o relógio só não volta se o app for fechado
+    }
 }

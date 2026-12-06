@@ -1,0 +1,98 @@
+.aberto {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* Escolha do layout: dois botões colados */
+.layout {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(11, 47, 87, 0.35);
+}
+
+.layout button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+}
+
+.layout button.ativo {
+    background: #ffc93c;
+    color: #0b2f57;
+}
+
+.layout button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+/* Tutorial dos layouts (1ª vez), como o tutorial do app: a tela escurece (a sombra enorme dos botões), os botões
+   ficam em destaque e o balão com a setinha explica */
+.ondeFicaOLayout {
+    position: relative;
+    margin-left: auto;
+}
+
+.emDestaque {
+    position: relative;
+    z-index: 20;
+    box-shadow: 0 0 0 4px #9EDDFF, 0 0 0 9999px rgba(5, 20, 40, 0.72);
+}
+
+.balao {
+    position: absolute;
+    z-index: 21;
+    top: calc(100% + 14px);
+    right: 0;
+    width: min(320px, calc(100vw - 48px));
+    background: #ffffff;
+    color: #0b2f57;
+    border-radius: 14px;
+    padding: 14px 16px 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+/* a setinha, apontando para os botões */
+.balao::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    right: 40px;
+    width: 14px;
+    height: 14px;
+    background: #ffffff;
+    transform: rotate(45deg);
+}
+
+.balao p {
+    margin: 0 0 8px;
+}
+
+.balao button {
+    font: inherit;
+    font-weight: 700;
+    border: none;
+    border-radius: 999px;
+    padding: 7px 18px;
+    background: #ffc93c;
+    color: #0b2f57;
+    cursor: pointer;
+}

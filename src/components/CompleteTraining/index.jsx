@@ -168,7 +168,7 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
             )}
             {balizadora && (
                 <div className={styles.balizadora}>
-                    <p className={styles.balizadoraTitulo}>Tempo médio dos 100 m da série balizadora (opcional)</p>
+                    <p className={styles.balizadoraTitulo}>Tempo médio dos 100 m da série principal (opcional)</p>
                     <div className={styles.balizadoraCampos}>
                         <input inputMode='numeric' aria-label='Minutos' placeholder='min' value={minBal} onChange={(e) => setMinBal(e.target.value)} />
                         <span>:</span>

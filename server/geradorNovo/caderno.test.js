@@ -45,14 +45,14 @@ test('caderno: blocos de volumes diferentes com material mudando por série → 
   assert.ok(c.linhas.every((l) => l.saida.startsWith('a/c')))
 })
 
-test('caderno: pirâmide — a chave, um bloco por linha; material igual em todas uma vez só', () => {
+test('caderno: pirâmide — a chave, um bloco por linha; "1x" sozinho à esquerda, o material em cada linha (usuário, 2026-12-06)', () => {
   const blocos = [400, 200, 100].map((d, i) => bloco({ repeticoes: 2 ** i, distancia: d }))
   const c = cadernoDaSerie(rules, atleta(), serie({ blocos, variacoes: [{ equipamentos: blocos.map(() => ['pe_de_pato']) }] }))
   assert.equal(c.marca, 'chave')
   assert.equal(c.esquerda.quantidade, '1x')
-  assert.equal(c.esquerda.material, 'c/PÉ')
+  assert.equal(c.esquerda.material, null)
   assert.equal(c.linhas.length, 3)
-  assert.ok(c.linhas.every((l) => !texto(l).includes('PÉ') && l.saida))
+  assert.ok(c.linhas.every((l) => texto(l).includes('c/PÉ') && l.saida))
 })
 
 test('caderno: cada repetição diferente de todas → a SETA; repetindo algo → a chave com 1x; descrições com letra menor', () => {
@@ -146,4 +146,54 @@ test('ritmo pelo tipo: velocidade de 50/100/200 pelo teste da distância com deg
   assert.equal(tempoDe('resistencia', 50, 'A3'), tempoDe('aerobica', 50, 'A3'))
   assert.equal(tempoDe('velocidade', 25, 'A3'), tempoDe('aerobica', 25, 'A3'))
   assert.equal(tempoDe('velocidade', 50, '10 AC'), tempoDe('aerobica', 50, '10 AC')) // o AC não muda
+})
+
+test('velocidade com "intervalo do a/c" (usuário, 2026-12-06): o intervalo escrito é o a/c do crawl', async () => {
+  const { intervaloDoACada, saidaDoBloco } = await import('./tempo.js')
+  const a = atleta({ level: 'avancado', subnivel: 'avancado2', strokes: ['crawl', 'costas', 'peito', 'borboleta'], bestStroke: 'peito', secondStroke: 'borboleta', time400: { hundredths: 30000 } })
+  const s = serie({ tipo: 'velocidade', vezes: 3, intervaloSeriesACada: true, nadosPorSerie: [['crawl'], ['melhor_estilo'], ['segundo_estilo']],
+    blocos: [bloco({ repeticoes: 4, distancia: 25, modo: 'A3' })] })
+  const crawl = saidaDoBloco(rules, { ...a, serieDeVelocidade: true }, s.blocos[0]).saida
+  assert.equal(intervaloDoACada(rules, { ...a, serieDeVelocidade: true }, s), crawl)
+  const c = cadernoDaSerie(rules, a, s)
+  assert.ok(!JSON.stringify(c).includes('intervalo do a/c'))
+  assert.equal(c.esquerda.intervalo, `c/${crawl}"`)
+})
+
+test('caderno: só "1x" à esquerda — o nado vai em cada linha (usuário, 2026-12-06)', () => {
+  const c = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 1, distancia: 200 }), bloco({ repeticoes: 4 }), bloco({ repeticoes: 2, distancia: 100 })] }))
+  assert.equal(c.esquerda.quantidade, '1x')
+  assert.equal(c.esquerda.nado, null)
+  assert.ok(c.linhas.filter((l) => !l.nota).every((l) => /\bCR\b/.test(texto(l))), c.linhas.map(texto).join(' | '))
+})
+
+test('caderno: nado mudando por série → uma chave só; bloco e modo, a 1ª e a 2ª série lado a lado, o a/c no fim (usuário, 2026-12-06)', () => {
+  const s = serie({ vezes: 2, intervaloSeries: 120, blocos: [bloco({ repeticoes: 1, distancia: 200 }), bloco({ repeticoes: 4 })], nadosPorSerie: [['medley', 'crawl'], ['crawl', 'medley']] })
+  const c = cadernoDaSerie(rules, atleta({ strokes: ['crawl', 'costas', 'peito', 'borboleta'] }), s)
+  assert.equal(c.esquerda.quantidade, '2x')
+  assert.deepEqual(c.colunas, ['1ª', '2ª'])
+  assert.deepEqual(c.linhas.map((l) => l.partes[0].texto), ['1 x 200', '4 x 50'])
+  assert.deepEqual(c.linhas.map((l) => l.celulas), [['MD NAD', 'CR NAD'], ['CR NAD', 'MD NAD']])
+  // (a/c diferente por estilo: os dois, na ordem das séries)
+  assert.match(c.linhas[0].saida, /^a\/c \S+ \/ \S+$/)
+})
+
+test('caderno: nado mudando por série — o Simples tem uma série por linha, com os blocos embaixo (usuário, 2026-12-06)', () => {
+  const s = serie({ vezes: 2, intervaloSeries: 120, blocos: [bloco({ repeticoes: 1, distancia: 200 }), bloco({ repeticoes: 4 })], nadosPorSerie: [['medley', 'crawl'], ['crawl', 'medley']] })
+  const c = cadernoDaSerie(rules, atleta({ strokes: ['crawl', 'costas', 'peito', 'borboleta'] }), s)
+  assert.deepEqual(c.simples.linhas.map((l) => l.rotulo), ['1ª série:', '2ª série:'])
+  assert.deepEqual(c.simples.linhas[0].blocos.map(texto), [c.simples.linhas[0].blocos[0].partes.map((p) => p.texto).join(' '), c.simples.linhas[0].blocos[1].partes.map((p) => p.texto).join(' ')])
+  assert.match(texto(c.simples.linhas[0].blocos[0]), /^1 x 200 MD/)
+})
+
+test('caderno: o relógio de saída vem pronto — séries, repetições e a saída de cada uma (usuário, 2026-12-06)', () => {
+  const c = cadernoDaSerie(rules, atleta(), serie({ vezes: 3, intervaloSeries: 120, blocos: [bloco({ repeticoes: 4 })] }))
+  assert.equal(c.relogio.intervalo, 120)
+  assert.equal(c.relogio.series.length, 3)
+  const r = c.relogio.series[0][0]
+  assert.equal(r.repeticoes, 4)
+  assert.ok(r.segundos > 0)
+  assert.ok(['saida', 'descanso'].includes(r.modo))
+  // o tempo do tiro (laranja no relógio), menor que a saída
+  if (r.modo === 'saida') assert.ok(r.alvo > 0 && r.alvo < r.segundos)
 })

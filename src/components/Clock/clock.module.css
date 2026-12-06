@@ -251,6 +251,16 @@
         --altura-dos-numeros: 44dvh;
     }
 
+    /* Intervalo deitado: o aviso em cima, os números um pouco menores para o botão caber */
+    .tela:has(.avisoDoIntervalo) {
+        --altura-dos-numeros: 44dvh;
+    }
+
+    .avisoDoIntervalo {
+        font-size: 15px;
+        padding: 3px 14px;
+    }
+
     .parciais li {
         font-size: 15px;
         padding: 3px 4px;
@@ -269,4 +279,110 @@
 .numerosMenores {
     vertical-align: baseline;
     letter-spacing: 0;
+}
+
+/* Relógio de saída: laranja enquanto é o tempo do tiro, vermelho no descanso (usuário, 2026-12-06) */
+.escuro .nado {
+    color: #ff9f1a;
+}
+
+.escuro .descanso {
+    color: #ff2a2a;
+}
+
+.claro .nado {
+    color: #d96500;
+}
+
+.claro .descanso {
+    color: #d40000;
+}
+
+.dicaDasCores {
+    margin: 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--apagado);
+}
+
+.dicaDasCores b:first-child {
+    color: #ff9f1a;
+}
+
+.dicaDasCores b:last-child {
+    color: #ff2a2a;
+}
+
+/* O aviso do intervalo entre as séries, em cima dos números */
+.avisoDoIntervalo {
+    margin: 0 auto;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background-color: #ff2a2a;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+.claro .avisoDoIntervalo {
+    background-color: #d40000;
+}
+
+/* Foco: tocando na tela, os botões somem e os números crescem (usuário, 2026-12-06) */
+.dicaDoFoco {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--apagado);
+}
+
+.tela.foco {
+    --altura-dos-numeros: 64dvh;
+}
+
+.foco .topo,
+.foco .botaoPausar {
+    display: none;
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+    .tela.foco {
+        --altura-dos-numeros: 72dvh;
+    }
+}
+
+/* "Ver o treino": o relógio em uma bolinha por cima do treino, rodando (usuário, 2026-12-06) */
+.bolinha {
+    position: fixed;
+    z-index: 1200;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 18px 6px;
+    border-radius: 18px;
+    border: 2px solid var(--borda);
+    background-color: var(--fundo);
+    color: var(--numeros);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    font: inherit;
+}
+
+.bolinhaNumeros {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+}
+
+.bolinhaLegenda {
+    font-size: 11px;
+    color: var(--apagado);
 }
