@@ -29,9 +29,10 @@ function nadoReal(athlete, n) {
 }
 const sigla = (athlete, n) => NADO[nadoReal(athlete, n)] ?? 'CR'
 const ORDEM = Object.keys(EQUIP)
-const material = (lista) => (lista?.length
+// (sem material: NAD; na pernada, PR — usuário, 2026-12-06: "não vai ser nadando, vai ser perna")
+const material = (lista, como = null) => (lista?.length
   ? `c/${[...lista].sort((a, b) => ORDEM.indexOf(a) - ORDEM.indexOf(b)).map((x) => EQUIP[x] ?? x).join(' + ')}`
-  : 'NAD')
+  : como === 'perna' ? 'PR' : 'NAD')
 
 // Tempo de nado de uma repetição (o que o atleta tem que fazer), sem o descanso
 export function tempoDeNado(rules, athlete, bloco, modo, fator = 1) {
@@ -112,11 +113,11 @@ function celula(rules, athlete, serie, v, k, i) {
   } else if (b.trechos) modo = textoDosTrechos(athlete, b.trechos, b)
   else modo = modoComTempo(rules, athlete, real, b.modo, fator, s.faixa)
   const porRep = !v.porSerie && v.porRepeticao?.[i]
-  if (porRep) sub = porRep.map((m, r) => ({ rotulo: `${r + 1}º`, material: material(m) }))
+  if (porRep) sub = porRep.map((m, r) => ({ rotulo: `${r + 1}º`, material: material(m, b.como) }))
   const nadoTexto = alterna && alterna.every((x) => x.nado === alterna[0].nado) ? textoDoNado(athlete, { ...b, como: alterna[0].como ?? b.como }, alterna[0].nado)
     : alterna ? null : textoDoNado(athlete, b, nado)
   return {
-    bloco: quantidade(b), nado: nadoTexto, modo, material: porRep ? null : material(mat), saida: saidaTexto(s), sub,
+    bloco: quantidade(b), nado: nadoTexto, modo, material: porRep ? null : material(mat, b.como), saida: saidaTexto(s), sub,
     // (entre os blocos: "1' de intervalo", sem o "c/", que no glossário é o intervalo entre as séries)
     depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
   }
@@ -126,7 +127,10 @@ const todosIguais = (lista) => lista.every((x) => JSON.stringify(x) === JSON.str
 
 // Frase por extenso (1ª preparação)
 function frase(athlete, serie) {
-  const nadoExt = (b) => (b.como === 'ondulacao' ? 'ondulação submersa' : `${b.como === 'perna' ? 'perna de ' : b.como === 'braco' ? 'braço de ' : ''}${NADO_EXTENSO[nadoReal(athlete, b.nado)] ?? 'crawl'}`)
+  // (alternando nados, ex.: perna crawl / costas: "perna de crawl e costas, alternando")
+  const nadosDoBloco = (b) => [...new Set((b.alterna?.length ? b.alterna.map((x) => x.nado ?? b.nado) : [b.nado]).map((n) => NADO_EXTENSO[nadoReal(athlete, n)] ?? 'crawl'))]
+  const lista2 = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}, alternando` : l[0])
+  const nadoExt = (b) => (b.como === 'ondulacao' ? 'ondulação submersa' : `${b.como === 'perna' ? 'perna de ' : b.como === 'braco' ? 'braço de ' : ''}${lista2(nadosDoBloco(b))}`)
   const rep = (b) => `${b.repeticoes} ${b.repeticoes > 1 ? 'repetições' : 'repetição'} de ${b.tempo ? tempo(b.tempo) : `${metros(b.distancia)} m`}`
   const nados = serie.blocos.map(nadoExt)
   const umNado = !serie.nadosPorSerie && nados.every((n) => n === nados[0])

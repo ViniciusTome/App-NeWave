@@ -106,3 +106,11 @@ test('saída de cima: marcação do bloco (combina com o modo, ex.: RP); o modo 
   const as2 = validarSerie({ ...base, blocos: [{ repeticoes: 4, distancia: 50, modo: 'RP', nado: 'crawl', doMeio: true, deCima: true }] })
   assert.ok(as2.erros.some((e) => /saída de cima/.test(e)))
 })
+
+test('perna sem material: PR (não NAD); alternando nados, a frase diz os dois', () => {
+  const c = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 8, distancia: 25, modo: 'A2', como: 'perna', alterna: [{ nado: 'crawl', modo: 'A2' }, { nado: 'costas', modo: 'A2' }] })] }))
+  assert.equal(c.esquerda.material, 'PR')
+  assert.doesNotMatch(JSON.stringify(c), /NAD/)
+  assert.match(c.frase, /perna de crawl e costas, alternando/)
+  assert.equal(cadernoDaSerie(rules, atleta(), serie()).esquerda.material, 'NAD')
+})
