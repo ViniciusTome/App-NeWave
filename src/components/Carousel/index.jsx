@@ -107,6 +107,7 @@ export const Carousel = () => {
                                         training={training}
                                         className={isFeatured ? styles.featuredCard : ''}
                                         onOpen={() => setAberto(training)}
+                                        resumo
                                     />
                                     {/* Dia do teste de 400 m: dá para remarcar */}
                                     {training.partes?.some((p) => p.parte === 'teste') && (

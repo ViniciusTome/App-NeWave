@@ -185,3 +185,180 @@
 .abre {
     cursor: pointer;
 }
+
+/* ---------- Card da Início (resumo) ----------
+   Tela menor: nome da parte e metros (a série curta, o detalhe da principal e os pontos somem).
+   Tela maior (a partir de 400 px): a série curta na mesma linha e, na principal, o nado e a intensidade. */
+.resumo {
+    background: linear-gradient(180deg, #8fd3ff 0%, #5fb3ec 55%, #1d6fb8 100%);
+    width: 300px;
+    flex-shrink: 0;
+    border-radius: 16px;
+    padding: 14px 12px 12px;
+    color: #0b2f57;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+}
+
+.resumoTitulo {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 19px;
+    font-weight: 600;
+    color: #24496f;
+}
+
+.resumoTitulo strong {
+    font-weight: 800;
+    color: #0b2f57;
+}
+
+.resumoPainel {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 8px 12px;
+}
+
+.resumoNumeros {
+    display: flex;
+    justify-content: space-around;
+    gap: 12px;
+    text-align: center;
+    padding: 10px 12px;
+}
+
+.resumoNumeros b {
+    display: block;
+    font-size: 24px;
+    line-height: 1.15;
+}
+
+.resumoNumeros span {
+    font-size: 12px;
+    color: #5b7290;
+}
+
+.resumoPartes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.resumoPartes li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 6px 0;
+    font-size: 15px;
+    border-bottom: 1px solid #e6eef7;
+}
+
+.resumoPartes li:last-child {
+    border-bottom: 0;
+}
+
+.resumoNome {
+    font-weight: 700;
+}
+
+.resumoPrincipal .resumoNome {
+    color: #d9730f;
+}
+
+.resumoMetros {
+    color: #5b7290;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.resumoPonto,
+.resumoSerie,
+.resumoDetalhe {
+    display: none;
+}
+
+.resumoMateriais {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.resumoMateriais span {
+    background: #fff1d6;
+    color: #8a4b00;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.resumoVer {
+    margin-top: 2px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+@media screen and (min-width: 400px) {
+    .resumoPartes li {
+        grid-template-columns: 12px 1fr auto;
+        align-items: start;
+        padding: 5px 0;
+        font-size: 14px;
+        border-bottom: 0;
+    }
+
+    .resumoPonto {
+        display: block;
+        width: 10px;
+        height: 10px;
+        margin-top: 4px;
+        border-radius: 50%;
+        background: #9eddff;
+        border: 2px solid #1d6fb8;
+    }
+
+    .resumoNome {
+        font-weight: 400;
+    }
+
+    .resumoSerie {
+        display: inline;
+    }
+
+    .resumoPrincipal .resumoNome {
+        font-weight: 800;
+        color: #0b2f57;
+    }
+
+    .resumoPrincipal .resumoPonto {
+        background: #f28c28;
+        border-color: #f28c28;
+    }
+
+    .resumoPrincipal .resumoMetros {
+        font-weight: 800;
+        color: #0b2f57;
+    }
+
+    .resumoDetalhe {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #5b7290;
+    }
+
+    .resumo {
+        width: 340px;
+    }
+}
+
+@media screen and (max-width: 399px) {
+    .resumo {
+        width: min(300px, calc(100vw - 56px));
+    }
+}
