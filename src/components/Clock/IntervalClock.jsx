@@ -28,6 +28,9 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
     const [fimDoNado, setFimDoNado] = useState(null) // por tempo: horário em que acaba o nado
     // a/c no fim da série: primeiro acaba o a/c da última repetição, depois conta o intervalo (separado)
     const [antesDoIntervalo, setAntesDoIntervalo] = useState(false)
+    // Foco (usuário, 2026-12-06): tocando na tela, somem os botões (tela clara, fechar, pausar) e os números crescem;
+    // tocando de novo, voltam. O "Cheguei" fica: sem ele o relógio do descanso não anda
+    const [foco, setFoco] = useState(false)
     const agora = useTick(rodando)
     const ultimoBipe = useRef(null)
     useWakeLock(true)
@@ -141,6 +144,7 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
     }
 
     if (!plano) return null
+    const emAndamento = fase === 'contagem' || fase === 'nadando'
     const nadandoHa = saiuEm !== null ? ((pausadoEm ?? agora) - saiuEm) / 1000 : 0
     const ultimaSaidaComAC = fase === 'nadando' && rep.modo === 'saida'
     const emIntervalo = fase === 'contagem' && anterior && anterior.serie !== rep.serie
@@ -178,7 +182,8 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
 
     // Direto no <body>: por cima da página inteira (o card do treino tem efeito de zoom)
     return createPortal(
-        <div className={`${styles.tela} ${styles[tema]}`} role='dialog' aria-modal='true' aria-label={`Relógio de saída: ${titulo}`}>
+        <div className={`${styles.tela} ${styles[tema]}${foco && emAndamento ? ` ${styles.foco}` : ''}`}
+            onClick={(e) => { if (emAndamento && !e.target.closest('button')) setFoco((f) => !f) }} role='dialog' aria-modal='true' aria-label={`Relógio de saída: ${titulo}`}>
             <div className={styles.topo}>
                 <button type='button' className={styles.botaoPequeno} onClick={trocarTema}>
                     {tema === 'escuro' ? 'Tela clara' : 'Tela escura'}
@@ -199,6 +204,7 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
             {fase === 'parado' && reps.some((r) => r.modo === 'saida' && r.alvo) && (
                 <p className={styles.dicaDasCores}><b>Laranja</b>: o tempo do tiro · <b>Vermelho</b>: descanso</p>
             )}
+            {fase === 'parado' && <p className={styles.dicaDoFoco}>Durante a série, toque na tela para esconder os botões e aumentar os números</p>}
             <p className={styles.legenda} role='status'>{pausadoEm !== null ? 'Pausado' : legenda}</p>
 
             <div className={styles.controles}>
@@ -209,7 +215,7 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
                     </button>
                 )}
                 {(fase === 'contagem' || fase === 'nadando') && (
-                    <button type='button' className={styles.botaoGrande} onClick={pausar}>{pausadoEm !== null ? 'Continuar' : 'Pausar'}</button>
+                    <button type='button' className={`${styles.botaoGrande} ${styles.botaoPausar}`} onClick={pausar}>{pausadoEm !== null ? 'Continuar' : 'Pausar'}</button>
                 )}
                 {fase === 'fim' && <button type='button' className={styles.botaoGrande} onClick={onClose}>Fechar</button>}
             </div>
