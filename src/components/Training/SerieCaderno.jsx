@@ -81,7 +81,7 @@ const Grupo = ({ tipo, linhas, saida = null, extenso }) => (
     </div>
 )
 
-export const SerieCaderno = ({ caderno, extenso = false }) => {
+export const SerieCaderno = ({ caderno, extenso = false, grande = false }) => {
     const { esquerda, marca, saida, colunas, linhas, porSerie, frase } = caderno
     const cabeca = (
         <>
@@ -95,7 +95,7 @@ export const SerieCaderno = ({ caderno, extenso = false }) => {
         </>
     )
     return (
-        <div className={styles.caderno}>
+        <div className={`${styles.caderno} ${grande ? styles.grande : ''}`}>
             {!marca ? (
                 <div className={styles.linha}><span className={styles.simples}>{cabeca}</span><Saida texto={saida} extenso={extenso} /></div>
             ) : (

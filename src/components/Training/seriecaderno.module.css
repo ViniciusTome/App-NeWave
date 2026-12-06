@@ -211,3 +211,36 @@
 .comSeta > .grupo {
     margin: 0;
 }
+
+/* Tela cheia (usuário, 2026-12-06): a letra maior; o resto acompanha (em) */
+.caderno.grande {
+    font-size: 16px;
+}
+
+/* Layout simples: uma linha de texto por bloco ou série */
+.simplesLista p {
+    margin: 2px 0;
+    line-height: 1.4;
+}
+
+.simplesForte {
+    font-weight: 400;
+}
+
+/* (letra maior: o a/c depois da chave desce para a linha de baixo quando não cabe, sem passar por cima) */
+.grande .grupo {
+    flex-wrap: wrap;
+}
+
+.grande .grupo > .dentro {
+    flex: 1 1 auto;
+}
+
+.grande .grupo > .saida {
+    flex: 1 0 100%;
+    text-align: right;
+}
+
+.grande .dentro .inteiro {
+    white-space: nowrap;
+}

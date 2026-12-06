@@ -1,0 +1,43 @@
+.aberto {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* Escolha do layout: dois botões colados */
+.layout {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(11, 47, 87, 0.35);
+}
+
+.layout button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+}
+
+.layout button.ativo {
+    background: #ffc93c;
+    color: #0b2f57;
+}
+
+.layout button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}

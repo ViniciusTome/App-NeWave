@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Card } from '../Card'
-import { Training } from '../Training'
-import { TrainingGlossary } from '../TrainingGlossary'
+import { TreinoAberto } from '../TreinoAberto'
+import { useMesmaAltura } from '../../hooks/useMesmaAltura'
 import { CompleteTraining } from '../CompleteTraining'
 import { Modal } from '../Modal'
 import { PedidoDeAjuste } from './PedidoDeAjuste'
@@ -40,21 +40,8 @@ export const Carousel = () => {
         return () => window.removeEventListener(TRAININGS_CHANGED, load)
     }, [load])
 
-    // Todos os cards com a mesma altura (usuário, 2026-12-06): a do maior. Refaz ao mudar a tela ou os treinos
-    useLayoutEffect(() => {
-        const box = carousel.current
-        if (!box || !trainings?.length) return undefined
-        const igualar = () => {
-            const cards = [...box.querySelectorAll('[data-card-resumo]')]
-            cards.forEach((c) => { c.style.minHeight = '' })
-            const maior = Math.max(0, ...cards.map((c) => c.offsetHeight))
-            cards.forEach((c) => { c.style.minHeight = `${maior}px` })
-        }
-        igualar()
-        document.fonts?.ready.then(igualar) // a fonte chega depois e muda a altura
-        window.addEventListener('resize', igualar)
-        return () => window.removeEventListener('resize', igualar)
-    }, [trainings])
+    // Todos os cards com a mesma altura (usuário, 2026-12-06): a do maior
+    useMesmaAltura(carousel, trainings)
 
     const handleLeftClick = (e) => {
         e.preventDefault();
@@ -155,11 +142,11 @@ export const Carousel = () => {
                 open={aberto !== null}
                 onClose={() => setAberto(null)}
                 title={aberto ? `${aberto.title || 'Treino'} · ${formatDate(aberto.date)}` : ''}
+                tom='treino'
             >
                 {aberto && (
                     <>
-                        {aberto.partes && <div className={styles.glossarioAberto}><TrainingGlossary training={aberto} /></div>}
-                        <Training training={aberto} tabela />
+                        <TreinoAberto training={aberto} />
                         <PedidoDeAjuste training={aberto} onDone={() => setAberto(null)} />
                     </>
                 )}

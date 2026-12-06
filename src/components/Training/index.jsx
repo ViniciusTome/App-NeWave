@@ -6,6 +6,7 @@ import { planoDaSerie } from "../../utils/seriesClock"
 import { MainSeries } from "./MainSeries"
 import { SerieTabela } from "./SerieTabela"
 import { SerieCaderno } from "./SerieCaderno"
+import { SerieSimples } from "./SerieSimples"
 import { serieEmTabela } from "../../utils/serieTabela"
 import { Release } from "./Release"
 import { Speed } from "./Speed"
@@ -36,7 +37,9 @@ const EM_TABELA = ['velocidade', 'principal', 'perna', 'complemento']
 
 // `tabela`: a série em tabela (DEC-C94), no treino aberto em tela cheia; o card do carrossel fica como
 // prévia, em texto (a proposta da decisão para o celular)
-export const Training = ({ training, tabela = false }) => {
+// `telaCheia`: letra maior e cada parte num cartão branco (o fundo é o da janela); `layout`: 'caderno' (o
+// formato do caderno) ou 'simples' (as mesmas séries em linhas de texto) — usuário, 2026-12-06
+export const Training = ({ training, tabela = false, telaCheia = false, layout = 'caderno' }) => {
     const [relogio, setRelogio] = useState(null) // { tipo: 'saida' | 'teste', parte }
     // (o clique no botão não abre o treino inteiro, nos cards que abrem ao clicar)
     const abrir = (e, valor) => {
@@ -47,14 +50,15 @@ export const Training = ({ training, tabela = false }) => {
     // Treino gerado: as partes na ordem, com observação e o tempo estimado
     if (training?.partes) {
         return (
-            <div>
+            <div className={telaCheia ? styles.telaCheia : undefined}>
                 {training.partes.map((parte, i) => (
                     <div key={i} className={styles.section}>
                         <h3>{parte.titulo}</h3>
                         {(() => {
                             // Gerador novo (Etapa 3): a série principal vem no formato do caderno, no card e na tela
                             // cheia (pendência 36); as outras partes seguem como estão
-                            if (parte.caderno) return <SerieCaderno caderno={parte.caderno} extenso={Boolean(parte.extenso)} />
+                            if (parte.caderno && layout === 'simples') return <SerieSimples caderno={parte.caderno} extenso={Boolean(parte.extenso)} grande={telaCheia} />
+                            if (parte.caderno) return <SerieCaderno caderno={parte.caderno} extenso={Boolean(parte.extenso)} grande={telaCheia} />
                             const emTabela = tabela && EM_TABELA.includes(parte.parte) ? serieEmTabela(parte.texto) : null
                             return emTabela
                                 ? <SerieTabela tabela={emTabela} extenso={Boolean(parte.extenso)} />

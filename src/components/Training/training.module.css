@@ -59,3 +59,35 @@
     outline: 2px solid #0b2f57;
     outline-offset: 2px;
 }
+
+/* Tela cheia (usuário, 2026-12-06): cada parte num cartão branco sobre o fundo azul da janela, letra maior */
+.telaCheia .section {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(4, 24, 46, 0.15);
+}
+
+.telaCheia .section h3 {
+    font-size: 17px;
+    margin-bottom: 6px;
+    color: #1d6fb8;
+}
+
+.telaCheia .text {
+    font-size: 16px;
+}
+
+.telaCheia .note {
+    font-size: 14px;
+}
+
+.telaCheia .clock {
+    font-size: 14px;
+}
+
+/* A série em tabela (formato antigo) também cresce */
+.telaCheia table {
+    zoom: 1.25;
+}

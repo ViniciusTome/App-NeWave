@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { useMesmaAltura } from '../../hooks/useMesmaAltura'
 import { Card } from '../Card'
 import { Modal } from '../Modal'
-import { Training } from '../Training'
-import { TrainingGlossary } from '../TrainingGlossary'
+import { TreinoAberto } from '../TreinoAberto'
 import { formatDate } from '../../utils/format'
 import { FASES, formatMeters } from '../../utils/periodization'
 import chevron from '../../assets/chevron.svg'
@@ -22,6 +22,8 @@ export const CardsTraining = ({ trainings, fase, today }) => {
     const carousel = useRef(null)
     const [selected, setSelected] = useState(null)
     const nomeDaFase = FASES.find((f) => f.id === fase)?.nome
+    // (os cards resumo com a mesma altura, como na Início)
+    useMesmaAltura(carousel, trainings)
 
     // Ao trocar de fase, vai até o treino de hoje (ou o próximo)
     useEffect(() => {
@@ -60,7 +62,7 @@ export const CardsTraining = ({ trainings, fase, today }) => {
                         <span className={`${styles.status} ${styles[situacao(training, today).split(' ')[0]]}`}>
                             {situacao(training, today)}
                         </span>
-                        <Card training={training} inTrainingPage='true' />
+                        <Card training={training} inTrainingPage='true' resumo verCompleto />
                     </button>
                 ))}
             </div>
@@ -68,6 +70,7 @@ export const CardsTraining = ({ trainings, fase, today }) => {
                 open={selected !== null}
                 onClose={() => setSelected(null)}
                 title={selected ? `${titleOf(selected)} · ${formatDate(selected.date)}` : ''}
+                tom='treino'
             >
                 {selected && (
                     <>
@@ -80,8 +83,7 @@ export const CardsTraining = ({ trainings, fase, today }) => {
                                 selected.minutos > 0 && `~${selected.minutos} min`,
                             ].filter(Boolean).join(' · ')}
                         </p>
-                        {selected.partes && <div className={styles.glossary}><TrainingGlossary training={selected} /></div>}
-                        <Training training={selected} tabela />
+                        <TreinoAberto training={selected} />
                     </>
                 )}
             </Modal>

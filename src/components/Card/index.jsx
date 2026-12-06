@@ -10,8 +10,8 @@ import styles from './card.module.css'
 // - `className` permite que quem usa o cartão acrescente estilos (ex.: destaque no carrossel).
 // - `onOpen`: tocar no cartão abre o treino em tela cheia (os botões de dentro continuam com a sua função)
 // - `resumo` (Início): o card limpo — total, duração, as partes e os materiais (ver utils/resumoDoCard.js)
-export const Card = ({ treino, data, inTrainingPage, training, className = '', onOpen = null, resumo = false }) => {
-    if (resumo && training?.partes?.length) return <CardResumo training={training} className={className} onOpen={onOpen} />
+export const Card = ({ treino, data, inTrainingPage, training, className = '', onOpen = null, resumo = false, verCompleto = false }) => {
+    if (resumo && training?.partes?.length) return <CardResumo training={training} className={className} onOpen={onOpen} verCompleto={verCompleto} />
 
     const style = (inTrainingPage) ? styles.trainingPageContainer : styles.container;
     const style2 = (inTrainingPage) ? styles.trainingPageContent : styles.content;
@@ -48,7 +48,8 @@ const dataCurta = (iso) => `${DIAS[new Date(`${iso}T12:00:00`).getDay()]}, ${for
 
 // Card da Início: tela menor mostra só o nome e os metros de cada parte; tela maior, a série curta e,
 // na principal, o nado e a intensidade (o CSS escolhe qual das duas listas aparece)
-const CardResumo = ({ training, className, onOpen }) => {
+// (`verCompleto`: o link aparece mesmo sem `onOpen`, quando quem abre é o botão em volta do card)
+const CardResumo = ({ training, className, onOpen, verCompleto }) => {
     const { partes, metros, minutos, material } = resumoDoCard(training)
     return (
         <div
@@ -87,7 +88,7 @@ const CardResumo = ({ training, className, onOpen }) => {
                     {material.map((m) => <span key={m}>{m}</span>)}
                 </div>
             )}
-            {onOpen && <span className={styles.resumoVer}>Ver treino completo</span>}
+            {(onOpen || verCompleto) && <span className={styles.resumoVer}>Ver treino completo</span>}
         </div>
     )
 }

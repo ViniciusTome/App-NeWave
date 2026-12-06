@@ -7,8 +7,7 @@ import { Modal } from '../../components/Modal'
 import { TrainingSummary } from '../../components/TrainingSummary'
 import { PastPeriodizations } from '../../components/PastPeriodizations'
 import { AvaliacoesDosBlocos } from '../../components/BlockEvaluation'
-import { Training } from '../../components/Training'
-import { TrainingGlossary } from '../../components/TrainingGlossary'
+import { TreinoAberto } from '../../components/TreinoAberto'
 import { api } from '../../services/api'
 import { formatDate, todayIso } from '../../utils/format'
 import styles from './performancepage.module.css'
@@ -108,6 +107,7 @@ export const PerformancePage = () => {
                         open={selected !== null}
                         onClose={() => setSelected(null)}
                         title={selected ? `${titleOf(selected)} · ${formatDate(selected.date)}` : ''}
+                        tom='treino'
                     >
                         {selected && (
                             <>
@@ -118,8 +118,7 @@ export const PerformancePage = () => {
                                     <p className={styles.status}>Nota da série principal: {notaText(selected)}</p>
                                 )}
                                 {/* Glossário só dos termos deste treino */}
-                                {selected.partes && <div style={{ marginBottom: 12 }}><TrainingGlossary training={selected} /></div>}
-                                <Training training={selected} tabela />
+                                <TreinoAberto training={selected} />
                                 {selected.notes && (
                                     <div className={styles.modalNotes}>
                                         <h3>Anotações</h3>
