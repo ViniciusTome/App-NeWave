@@ -114,3 +114,25 @@ export const cronometro = (centesimos) => {
     const seg = Math.floor((c % 6000) / 100)
     return `${min}:${String(seg).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`
 }
+
+// O relógio de saída guardado no aparelho (usuário, 2026-12-06): saindo do app, numa ligação ou com o app fechado pelo
+// sistema, ele volta de onde parou. `chave` = a série (título e texto); vale por 3 horas
+const CHAVE_DO_RELOGIO = 'newave:relogioDeSaida'
+const VALIDADE = 3 * 60 * 60 * 1000
+export const chaveDoRelogio = (titulo, texto) => `${titulo}|${texto}`
+export function relogioSalvo() {
+    try {
+        const salvo = JSON.parse(localStorage.getItem(CHAVE_DO_RELOGIO) ?? 'null')
+        return salvo && Date.now() - salvo.salvoEm < VALIDADE ? salvo : null
+    } catch {
+        return null
+    }
+}
+export function salvarRelogio(estado) {
+    try {
+        if (estado) localStorage.setItem(CHAVE_DO_RELOGIO, JSON.stringify({ ...estado, salvoEm: Date.now() }))
+        else localStorage.removeItem(CHAVE_DO_RELOGIO)
+    } catch {
+        // sem armazenamento: o relógio só não volta se o app for fechado
+    }
+}

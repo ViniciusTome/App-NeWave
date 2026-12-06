@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { esperaDepoisDe, planoDaSerie, relogio, textoDaRepeticao } from '../../utils/seriesClock'
+import { chaveDoRelogio, esperaDepoisDe, planoDaSerie, relogio, relogioSalvo, salvarRelogio, textoDaRepeticao } from '../../utils/seriesClock'
 import { useBeep, useClockTheme, useTick, useWakeLock, lugarDoRelogio } from './common'
 import { Numeros } from './Numeros'
 import { createPortal } from 'react-dom'
@@ -13,27 +13,46 @@ const PREPARAR = 10 // segundos antes da 1ª saída
 // relógio conta o descanso até a próxima saída. Por tempo (ex.: 5 x 4' D1'): conta os 4 minutos
 // de nado, apita e conta o descanso, sozinho. No fim de cada série, o intervalo soma o descanso
 // da última repetição.
-export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) => {
+// `minimizado`: abre como a bolinha com o tempo (o relógio que voltou sozinho, ao abrir o treino)
+export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose, minimizado: comecaMinimizado = false }) => {
     const plano = useMemo(() => pronto ?? planoDaSerie(texto), [pronto, texto])
+    // (o relógio guardado desta série: continua de onde parou)
+    const chave = chaveDoRelogio(titulo, texto)
+    const [salvo] = useState(() => {
+        const r = relogioSalvo()
+        return r?.chave === chave ? r : null
+    })
     const [tema, trocarTema] = useClockTheme()
     const { liberar, bipe } = useBeep()
     // fase: parado | contagem (até a próxima saída) | nadando (descanso: até tocar Cheguei;
     // por tempo: até acabar o tempo de nado) | fim
-    const [fase, setFase] = useState('parado')
-    const [indice, setIndice] = useState(0) // a repetição da próxima saída (ou a que está nadando)
-    const [alvo, setAlvo] = useState(null) // horário da próxima saída
-    const [saiuEm, setSaiuEm] = useState(null) // horário da última saída
-    const [pausadoEm, setPausadoEm] = useState(null)
+    const [fase, setFase] = useState(salvo?.fase ?? 'parado')
+    const [indice, setIndice] = useState(salvo?.indice ?? 0) // a repetição da próxima saída (ou a que está nadando)
+    const [alvo, setAlvo] = useState(salvo?.alvo ?? null) // horário da próxima saída
+    const [saiuEm, setSaiuEm] = useState(salvo?.saiuEm ?? null) // horário da última saída
+    const [pausadoEm, setPausadoEm] = useState(salvo?.pausadoEm ?? null)
     const rodando = (fase === 'contagem' || fase === 'nadando') && pausadoEm === null
-    const [fimDoNado, setFimDoNado] = useState(null) // por tempo: horário em que acaba o nado
+    const [fimDoNado, setFimDoNado] = useState(salvo?.fimDoNado ?? null) // por tempo: horário em que acaba o nado
     // a/c no fim da série: primeiro acaba o a/c da última repetição, depois conta o intervalo (separado)
-    const [antesDoIntervalo, setAntesDoIntervalo] = useState(false)
+    const [antesDoIntervalo, setAntesDoIntervalo] = useState(salvo?.antesDoIntervalo ?? false)
     // Foco (usuário, 2026-12-06): tocando na tela, somem os botões (tela clara, fechar, pausar) e os números crescem;
     // tocando de novo, voltam. O "Cheguei" fica: sem ele o relógio do descanso não anda
     const [foco, setFoco] = useState(false)
+    // "Ver o treino": o relógio vira uma bolinha com o tempo, por cima do treino, e continua rodando
+    const [minimizado, setMinimizado] = useState(comecaMinimizado)
     const agora = useTick(rodando)
     const ultimoBipe = useRef(null)
     useWakeLock(true)
+
+    // Guarda o andamento a cada mudança (parado ou no fim: apaga)
+    useEffect(() => {
+        if (fase === 'parado' || fase === 'fim') salvarRelogio(null)
+        else salvarRelogio({ chave, fase, indice, alvo, saiuEm, pausadoEm, fimDoNado, antesDoIntervalo })
+    }, [chave, fase, indice, alvo, saiuEm, pausadoEm, fimDoNado, antesDoIntervalo])
+    const fechar = () => {
+        salvarRelogio(null)
+        onClose()
+    }
 
     const reps = plano?.reps ?? []
     const rep = reps[Math.min(indice, reps.length - 1)]
@@ -48,7 +67,8 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
         if (fase !== 'nadando' || rep?.modo !== 'tempo' || pausadoEm !== null || faltaNadar === null) return
         const segundo = Math.ceil(faltaNadar)
         if (faltaNadar <= 0) {
-            bipe(true)
+            // (voltando ao app com a saída já passada: avança sem apitar)
+            if (faltaNadar > -1.5) bipe(true)
             ultimoBipe.current = null
             const fim = fimDoNado
             setFimDoNado(null)
@@ -77,7 +97,7 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
             return
         }
         if (falta <= 0) {
-            bipe(true)
+            if (falta > -1.5) bipe(true)
             ultimoBipe.current = null
             const saida = alvo
             setSaiuEm(saida)
@@ -180,16 +200,31 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
         legenda = 'Série concluída!'
     }
 
+    if (minimizado) {
+        return createPortal(
+            <button type='button' className={`${styles.bolinha} ${styles[tema]}`} onClick={() => { liberar(); setMinimizado(false) }}
+                aria-label={`Relógio de saída: ${numeros}. Toque para abrir`}>
+                <span className={`${styles.bolinhaNumeros}${cor ? ` ${styles[cor]}` : ''}`}>{numeros}</span>
+                <span className={styles.bolinhaLegenda}>{noIntervalo ? 'Intervalo · ' : ''}toque para abrir</span>
+            </button>,
+            lugarDoRelogio(),
+        )
+    }
+
     // Direto no <body>: por cima da página inteira (o card do treino tem efeito de zoom)
     return createPortal(
         <div className={`${styles.tela} ${styles[tema]}${foco && emAndamento ? ` ${styles.foco}` : ''}`}
-            onClick={(e) => { if (emAndamento && !e.target.closest('button')) setFoco((f) => !f) }} role='dialog' aria-modal='true' aria-label={`Relógio de saída: ${titulo}`}>
+            onClick={(e) => {
+                liberar() // (o som volta depois de o app ser reaberto: precisa de um toque)
+                if (emAndamento && !e.target.closest('button')) setFoco((f) => !f)
+            }} role='dialog' aria-modal='true' aria-label={`Relógio de saída: ${titulo}`}>
             <div className={styles.topo}>
                 <button type='button' className={styles.botaoPequeno} onClick={trocarTema}>
                     {tema === 'escuro' ? 'Tela clara' : 'Tela escura'}
                 </button>
                 <span className={styles.nome}>{titulo}</span>
-                <button type='button' className={styles.botaoPequeno} onClick={onClose}>Fechar</button>
+                {emAndamento && <button type='button' className={styles.botaoPequeno} onClick={() => setMinimizado(true)}>Ver o treino</button>}
+                <button type='button' className={styles.botaoPequeno} onClick={fechar}>Fechar</button>
             </div>
 
             <p className={styles.serieTexto}>{texto.split('\n')[0]}</p>
@@ -217,7 +252,7 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
                 {(fase === 'contagem' || fase === 'nadando') && (
                     <button type='button' className={`${styles.botaoGrande} ${styles.botaoPausar}`} onClick={pausar}>{pausadoEm !== null ? 'Continuar' : 'Pausar'}</button>
                 )}
-                {fase === 'fim' && <button type='button' className={styles.botaoGrande} onClick={onClose}>Fechar</button>}
+                {fase === 'fim' && <button type='button' className={styles.botaoGrande} onClick={fechar}>Fechar</button>}
             </div>
         </div>,
         lugarDoRelogio(),

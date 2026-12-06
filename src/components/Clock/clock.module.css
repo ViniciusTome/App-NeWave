@@ -353,3 +353,36 @@
         --altura-dos-numeros: 72dvh;
     }
 }
+
+/* "Ver o treino": o relógio em uma bolinha por cima do treino, rodando (usuário, 2026-12-06) */
+.bolinha {
+    position: fixed;
+    z-index: 1200;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 18px 6px;
+    border-radius: 18px;
+    border: 2px solid var(--borda);
+    background-color: var(--fundo);
+    color: var(--numeros);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    font: inherit;
+}
+
+.bolinhaNumeros {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+}
+
+.bolinhaLegenda {
+    font-size: 11px;
+    color: var(--apagado);
+}

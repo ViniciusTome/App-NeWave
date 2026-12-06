@@ -2,7 +2,7 @@ import { useState } from "react"
 import { TermText } from "../TermText"
 import { IntervalClock } from "../Clock/IntervalClock"
 import { Stopwatch } from "../Clock/Stopwatch"
-import { planoDaParte } from "../../utils/seriesClock"
+import { chaveDoRelogio, planoDaParte, relogioSalvo } from "../../utils/seriesClock"
 import { MainSeries } from "./MainSeries"
 import { SerieTabela } from "./SerieTabela"
 import { SerieCaderno } from "./SerieCaderno"
@@ -40,7 +40,13 @@ const EM_TABELA = ['velocidade', 'principal', 'perna', 'complemento']
 // `telaCheia`: letra maior e cada parte num cartão branco (o fundo é o da janela); `layout`: 'caderno' (o
 // formato do caderno) ou 'simples' (as mesmas séries em linhas de texto) — usuário, 2026-12-06
 export const Training = ({ training, tabela = false, telaCheia = false, layout = 'caderno' }) => {
-    const [relogio, setRelogio] = useState(null) // { tipo: 'saida' | 'teste', parte }
+    // { tipo: 'saida' | 'teste', parte }. Na tela cheia, o relógio de saída que estava rodando neste treino volta
+    // sozinho, em bolinha (o app foi fechado pelo sistema, ou o treino foi fechado) — usuário, 2026-12-06
+    const [relogio, setRelogio] = useState(() => {
+        const salvo = telaCheia && training?.partes ? relogioSalvo() : null
+        const parte = salvo && training.partes.find((p) => COM_RELOGIO.includes(p.parte) && chaveDoRelogio(p.titulo, p.texto) === salvo.chave)
+        return parte ? { tipo: 'saida', parte, plano: planoDaParte(parte), minimizado: true } : null
+    })
     // (o clique no botão não abre o treino inteiro, nos cards que abrem ao clicar)
     const abrir = (e, valor) => {
         e.stopPropagation()
@@ -86,7 +92,7 @@ export const Training = ({ training, tabela = false, telaCheia = false, layout =
                     </div>
                 ))}
                 {relogio?.tipo === 'saida' && (
-                    <IntervalClock titulo={relogio.parte.titulo} texto={relogio.parte.texto} plano={relogio.plano} onClose={() => setRelogio(null)} />
+                    <IntervalClock titulo={relogio.parte.titulo} texto={relogio.parte.texto} plano={relogio.plano} minimizado={relogio.minimizado} onClose={() => setRelogio(null)} />
                 )}
                 {relogio?.tipo === 'teste' && <Stopwatch onClose={() => setRelogio(null)} />}
             </div>
