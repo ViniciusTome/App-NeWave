@@ -35,8 +35,9 @@ test('chave: regras.geradorNovo.ligado, e GERADOR_NOVO=1/0 manda mais', () => {
   assert.equal(geradorNovoLigado({ geradorNovo: { ligado: true } }, {}), true)
   assert.equal(geradorNovoLigado({ geradorNovo: { ligado: true } }, { GERADOR_NOVO: '0' }), false)
   assert.equal(geradorNovoLigado({}, { GERADOR_NOVO: '1' }), true)
-  // desligada (o padrão do app): o gerador atual, sem card do caderno
-  const atual = generateTrainings({ rules, library, athlete: atleta(), today: '2026-12-07', random: lcg(), bibliotecaNova: biblioteca, dias: 7 })
+  assert.equal(rules.geradorNovo.ligado, true) // ligada no app desde a v0.7.2 (usuário, 2026-12-06)
+  // desligada: o gerador atual, sem card do caderno
+  const atual = generateTrainings({ rules: { ...rules, geradorNovo: { ligado: false } }, library, athlete: atleta(), today: '2026-12-07', random: lcg(), bibliotecaNova: biblioteca, dias: 7 })
   assert.ok(atual.every((t) => !t.plano.geradorNovo && t.partes.every((p) => !p.caderno)))
 })
 
