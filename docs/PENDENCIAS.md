@@ -45,6 +45,11 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
    aparecem com o nome (Super Sprint, Sprint, Olímpico, 70.3, Ironman).
 5. **Anamnese:** colocar **50 min** nos tempos de treino. — ✅ feito (v0.7.8).
 
+> **Viabilidade da meta pela evolução** (usuário, 2026-12-06, v0.7.9): a maior melhora por semana que o atleta já
+> mostrou nos testes (mesmo estilo e distância, últimas 26 semanas, ≥3 semanas entre o 1º e o último, sem a
+> anamnese, teto 1%) vira o limite do compatível se for maior que 0,25%; desafiadora = +0,25% acima. Metas
+> batidas em prova não entram (o app não guarda o resultado da prova).
+
 > **Sem semana de recuperação entre periodizações** (usuário, 2026-12-06, v0.7.8): se a nova começa no dia seguinte
 > ao fim da anterior (sem dia de treino no meio; depois da prova alvo, menos no descanso completo; a cada bloco
 > novo do misto), os primeiros treinos ficam como a semana de recuperação (só ritmo leve, volume 60%): 1 treino
