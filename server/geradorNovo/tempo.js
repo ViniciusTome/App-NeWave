@@ -47,7 +47,7 @@ export function saidaDoBloco(rules, athlete, bloco) {
   const valor = valorDoModo(bloco)
   const base = { distancia: bloco.distancia, repeticoes: bloco.repeticoes, intensidade: valor === 'solto' ? 'solto' : 'A2' }
   if (!athlete.tabela) {
-    const descanso = bloco.descanso ?? descansoFor(rules, athlete, base, valor === 'solto' || valor === 'forte' || valor === 'RP' ? null : valor, fator)
+    const descanso = bloco.descanso ?? (descansoFor(rules, athlete, base, valor === 'solto' || valor === 'forte' || valor === 'RP' ? null : valor, fator) + (athlete.maisDescanso ?? 0))
     return { saida: null, descanso, nado: null, faixa: null }
   }
   let saida
@@ -57,6 +57,8 @@ export function saidaDoBloco(rules, athlete, bloco) {
     saida = nado === null ? saidaFor(rules, athlete, base, 'A3', fator) : de5em5(nado * fator + (bloco.descanso ?? 30))
   } else if (valor === 'solto') saida = saidaFor(rules, athlete, base, 'A1', fator)
   else saida = saidaFor(rules, athlete, { ...base, ...(bloco.descanso ? { descanso: bloco.descanso } : {}) }, valor, fator)
+  // (quem compete só 50/100: um pouco mais de descanso, pendência 42 — o descanso escrito já vem somado)
+  if (saida && athlete.maisDescanso && !bloco.descanso) saida += athlete.maisDescanso
   const faixa = bloco.faixa && saida ? { de: saida - bloco.faixa - 10, ate: saida - bloco.faixa } : null
   return { saida, descanso: null, nado: null, faixa }
 }

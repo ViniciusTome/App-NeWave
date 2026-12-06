@@ -478,5 +478,9 @@
         { "repeticoesPorSerie": 8, "segundos": 60 }
       ]
     }
+  },
+  "geradorNovo": {
+    "_comentario": "Etapa 3 da biblioteca nova: true = os treinos saem da biblioteca nova (séries do admin) com o card do caderno; false = gerador atual. A variável GERADOR_NOVO=1/0 no servidor manda mais.",
+    "ligado": false
   }
 }

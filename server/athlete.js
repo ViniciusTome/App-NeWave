@@ -1122,6 +1122,14 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       return null
     }
   }
+  // Séries da biblioteca nova (tabela do admin); sem a tabela (bancos antigos), nenhuma
+  const lerBibliotecaNova = () => {
+    try {
+      return db.prepare('SELECT id, ativa, dados FROM series_library').all().map((r) => ({ ...JSON.parse(r.dados), id: r.id, ativa: r.ativa === 1 }))
+    } catch {
+      return []
+    }
+  }
   const readHistory = (userId) => feedbackHistory.all(userId)
     .map((r) => ({ date: r.date, difficulty: r.difficulty, reason: r.difficulty_reason, plan: parsePlan(r.plan), nonstop: r.nonstop_ok === null ? null : r.nonstop_ok === 1 }))
   // Carga do atleta no próximo treino montado (DEC-L31 item 3; planos antigos: o fator aplicado)
@@ -1831,6 +1839,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     }
     return {
       rules, library, today, seriesAnteriores,
+      // Biblioteca nova (séries do admin): o gerador usa quando a chave está ligada (Etapa 3)
+      bibliotecaNova: lerBibliotecaNova(),
       historico: readHistory(userId),
       fatorDoProximo: nextFactor(userId, today),
       // Avaliação do bloco que terminou: o próximo começa um passo acima ou abaixo (DEC-L18 item 6)
