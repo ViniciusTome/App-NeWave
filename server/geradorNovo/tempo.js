@@ -126,22 +126,27 @@ const comBlocos = (serie, blocos, extra = {}) => ({ ...serie, ...extra, blocos }
 // Repetições de todos os blocos na mesma proporção (cada bloco com pelo menos 1); a alternância e o
 // material por repetição continuam valendo (a sequência é cortada no fim)
 // (alternando nados: o corte mantém o ciclo inteiro — 2 x 200 CR/CO não vira 1 x 200 com "1º CR, 2º CO")
+// (as repetições que o app muda ficam sempre pares: 2 x 5 x 25 não, 2 x 4 x 25 sim; o número de séries pode ser
+// ímpar — usuário, 2026-12-06)
 function repeticoesNaProporcao(serie, k) {
   return serie.blocos.map((b) => {
     const ciclo = b.alterna?.length ? b.alterna.reduce((t, x) => t + (x.vezes ?? 1), 0) : 1
-    const passo = b.repeticoes % ciclo === 0 ? ciclo : 1
-    return { ...b, repeticoes: Math.max(passo, Math.floor((b.repeticoes * k) / passo) * passo) }
+    const doCiclo = b.repeticoes % ciclo === 0 ? ciclo : 1
+    const passo = doCiclo % 2 === 0 ? doCiclo : doCiclo * 2
+    const novas = Math.max(passo, Math.floor((b.repeticoes * k) / passo) * passo)
+    return { ...b, repeticoes: Math.min(b.repeticoes, novas) }
   })
 }
 
 // Pirâmide (Reversa): tira degraus inteiros do fim até o meio (ou até 2 degraus); último recurso: volta à
-// original e corta pela metade (repetições, se todas pares; senão, a metragem, nunca abaixo de 25 m) e
+// original e corta pela metade (repetições, se continuam pares; senão, a metragem, nunca abaixo de 25 m) e
 // depois tira do fim de novo até o meio
 function cortesDaPiramide(serie) {
   const opcoes = []
   const ate = (blocos) => Math.max(2, Math.ceil(blocos.length / 2))
   for (let n = serie.blocos.length - 1; n >= ate(serie.blocos); n--) opcoes.push(comBlocos(serie, serie.blocos.slice(0, n)))
-  const pares = serie.blocos.every((b) => b.repeticoes % 2 === 0)
+  // (pela metade só se continuam pares: 4 → 2, 8 → 4; 6 → 3 não)
+  const pares = serie.blocos.every((b) => b.repeticoes % 4 === 0)
   const metade = serie.blocos.map((b) => (pares ? { ...b, repeticoes: b.repeticoes / 2 }
     : { ...b, distancia: b.tempo ? b.distancia : Math.max(25, Math.round(b.distancia / 2 / 25) * 25), tempo: b.tempo ? Math.max(30, Math.round(b.tempo / 2)) : b.tempo }))
   opcoes.push(comBlocos(serie, metade))
