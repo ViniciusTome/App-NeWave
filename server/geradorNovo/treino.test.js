@@ -151,3 +151,14 @@ test('biblioteca nova cobre tudo: solto/soltura repetem à vontade; velocidade d
     assert.deepEqual(gerar(a).flatMap((t) => t.plano.faltouNaBiblioteca ?? []), [])
   }
 })
+
+test('Específico na biblioteca nova: 74 séries marcadas, fora do Geral; fundo/águas/maratona também recebem as de 400 m ou mais', async () => {
+  const { contextoDaEscolha, pesoBase } = await import('./escolha.js')
+  const esp = biblioteca.filter((s) => s.especifico)
+  assert.equal(esp.length, 74)
+  const ctx = contextoDaEscolha(atleta({ prova: prova(1500), provas: [prova(1500)] }), { fase: 'transicao' })
+  assert.deepEqual(ctx.provas.sort(), ['400+', 'fundo'])
+  assert.ok(esp.every((s) => pesoBase(s, 'principal', ctx) === 0))
+  assert.ok(esp.some((s) => pesoBase(s, 'principal', { ...ctx, especifico: true }) > 0))
+  assert.deepEqual(contextoDaEscolha(atleta({ prova: prova(5000), provas: [prova(5000)] })).provas.sort(), ['400+', 'aguas'])
+})

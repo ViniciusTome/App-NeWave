@@ -15,7 +15,8 @@ export const OPCOES = {
     ['iniciante1', 'Iniciante 1'], ['iniciante2', 'Iniciante 2'], ['intermediario1', 'Intermediário 1'], ['intermediario2', 'Intermediário 2'],
     ['intermediario3', 'Intermediário 3'], ['avancado1', 'Avançado 1'], ['avancado2', 'Avançado 2'], ['elite', 'Elite'],
   ],
-  provas: [['50', '50 m'], ['100', '100 m'], ['200', '200 m'], ['400+', '400 m ou mais']],
+  // (usuário, 2026-12-06: + fundo, águas abertas e maratona; quem compete nelas recebe também as de "400 m ou mais")
+  provas: [['50', '50 m'], ['100', '100 m'], ['200', '200 m'], ['400+', '400 m ou mais'], ['fundo', 'Fundo (800/1.500 m)'], ['aguas', 'Águas abertas'], ['maratona', 'Maratona aquática']],
   partes: [
     ['aquecimento', 'Aquecimento'], ['velocidade', 'Velocidade'], ['solto', 'Solto'],
     ['principal', 'Série principal'], ['perna', 'Perna'], ['soltura', 'Soltura'],
@@ -251,6 +252,8 @@ export function validarSerie(entrada) {
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro),
       // Cadeado (usuário, 2026-12-01): repetições e metragem travadas; o gerador só muda o nº de séries
       travada: Boolean(e.travada), observacao, blocos, variacoes,
+      // Só no modelo Específico (usuário, 2026-12-06): as séries da prova; o Geral não sorteia estas
+      especifico: Boolean(e.especifico),
     },
   }
 }
