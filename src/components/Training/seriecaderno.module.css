@@ -233,7 +233,8 @@
 }
 
 .grande .grupo > .dentro {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-width: 120px;
 }
 
 .grande .grupo > .saida {
@@ -242,5 +243,6 @@
 }
 
 .grande .dentro .inteiro {
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
