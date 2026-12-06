@@ -225,3 +225,27 @@ texto/tabela só na série principal). Regras do usuário (2026-12-05):
 - `saude.js`: contexto do dia de saúde (objetivo saúde, sem fase e sem prova; as séries de saúde são sem nível),
   volume da principal de 85% + 1% por treino até 100%, velocidade em 5% dos dias e a sobra ≥ 300 m virando mais uma
   série (montagem.js). Usa server/saude/regras.json, as mesmas regras do módulo de saúde de hoje.
+
+## Etapa 3 — o treino sai da biblioteca nova (v0.7.0, chave desligada)
+
+Plano aprovado pelo usuário em 2026-12-06 (3.1 a 3.5). Feito nesta parte (3.1 + 3.2):
+
+- **Chave:** `geradorNovo.ligado` em `server/series/regras.json` (padrão `false`); `GERADOR_NOVO=1/0` no servidor manda
+  mais. Só as preparações geradas depois de ligar usam o gerador novo; desligar volta ao gerador atual.
+- **Montagem** (`server/geradorNovo/treino.js`): a conta do tempo e dos metros de cada parte é a mesma de hoje (tempo
+  da aula, fase, feedback, redução da etapa, duas principais, nado contínuo da série de teste). As séries de
+  aquecimento, velocidade, solto, perna, soltura e principal vêm da biblioteca nova (tabela do admin), com corte ou
+  troca por uma completa e a sobra (iniciante, saúde, 50/100). O card é o do caderno; a montagem fica no plano
+  (`novo`, série, variação, original) para refazer com tempo novo ou outra carga.
+- **Quem compete só 50/100** (pendências 40 e 42): aquecimento (até 20% do teto), técnica, complemento (sorteado),
+  **Série principal 1** e **Série principal 2** (sorteada), sem perna; teto de 1.000 m (só 50) e 1.500 m (com 100);
+  +5" no descanso de cada repetição e +30" entre as séries. Títulos "Série principal 1/2" (usuário, 2026-12-06).
+- **Recuperação e semana leve:** sem A3 (forte, RP, A3, AC até 10) nas séries quando o dia proíbe A3; só ritmo leve
+  para quem nada pouco ou na semana de recuperação (se houver série que sirva).
+- **Técnica:** continua da biblioteca de técnica, agora como parte própria ("Técnica") depois do aquecimento ou do solto.
+- **Saúde:** as séries de saúde da biblioteca nova, volume da saúde, velocidade em 5%.
+- **Reserva:** parte (não a principal) sem série que sirva na biblioteca nova → a da biblioteca antiga, e o plano anota
+  `faltouNaBiblioteca`. Sem principal que sirva → o dia sai pelo gerador atual.
+- **Já adaptado:** tempo novo refaz o card do caderno; mudança de carga corta (ou volta) a série principal.
+- **Fica para a 3.3:** treino mais leve pelo feedback e os 3 pesados, foco de respiração/força, microtestes e saída com pé
+  de pato, velocidade "sem ir ao máximo" do recém-promovido, regras de borboleta e de peito, trocar série no admin.

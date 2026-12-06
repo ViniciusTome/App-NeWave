@@ -20,6 +20,8 @@ import { diaDaSemanaDaProva, treinoDaVespera, treinoDeAtivacao } from './semanaD
 import { aplicarAjusteDoPe, aplicarMicroteste, serieBalizadora } from './microtestes.js'
 import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
+import { escritaDaMontagem, geradorNovoLigado, montarTreinoNovo, usosDoHistorico } from './geradorNovo/treino.js'
+import { ajustarAoVolume, metrosEquivalentes } from './geradorNovo/tempo.js'
 
 // PROVISÓRIO: tempo nos 400 m de quem ainda não tem teste (centésimos)
 const DEFAULT_400 = { iniciante: 9 * 6000, intermediario: 7 * 6000, avancado: 5 * 6000 + 3000 }
@@ -1279,6 +1281,62 @@ export function semACPeloNivel(athlete) {
     return !provas.some((p) => Number(p?.distancia) === 50 || Number(p?.distancia) === 100)
 }
 
+// Nado contínuo da série de teste (ou em partes, no dia de saúde do iniciante): a parte e os segundos
+export function nadoContinuo(rules, athlete, pace) {
+    const { distancia } = athlete.serieDeTeste
+    const estilo = ['costas', 'peito'].includes(athlete.prova?.estilo) && athlete.strokes?.includes(athlete.prova.estilo) ? athlete.prova.estilo : 'crawl'
+    const fator = fatorDoEstilo(rules, athlete, estilo)
+    const abrev = { crawl: 'CR', costas: 'CO', peito: 'PE' }[estilo]
+    const { fracionado } = athlete.serieDeTeste
+    // Iniciante no dia de saúde: o nado contínuo vai em partes (ex.: 8 x 50 m com 20" de descanso)
+    const reps = fracionado ? Math.max(1, Math.round(distancia / fracionado.repeticao)) : 1
+    const segundos = Math.round((distancia / 100) * pace * (rules.serieDeTeste?.ritmo ?? 1.15) * fator) + (reps - 1) * (fracionado?.descanso ?? 0)
+    const continuo = fracionado ? {
+        parte: 'continuo', titulo: 'Nado em partes', serieId: 'nado-fracionado', serieTexto: `${distancia} m em partes`,
+        texto: `${reps} x ${fracionado.repeticao} m · ${abrev} · A1 · D${fracionado.descanso}" de descanso`,
+        observacao: 'Nade todas as repetições em ritmo leve. Conforme for ficando fácil, a metragem aumenta aos poucos.',
+        nado: estilo, material: [], metros: reps * fracionado.repeticao, minutos: Math.round(segundos / 60), fracionado: true,
+    } : {
+        parte: 'continuo', titulo: NOMES_DAS_PARTES.continuo, serieId: 'nado-continuo', serieTexto: `${distancia} m contínuo`,
+        texto: `${distancia} m · ${abrev} · sem parar, em ritmo leve`,
+        observacao: 'Nade a distância toda sem parar, no seu ritmo. Se precisar parar, tudo bem: conte isso ao concluir o treino.',
+        nado: estilo, material: [], metros: distancia, minutos: Math.round(segundos / 60),
+    }
+    return { continuo, segundos }
+}
+
+// Reserva do gerador novo (Etapa 3): uma parte (não a principal) da biblioteca antiga, quando a biblioteca
+// nova não tem série que sirva para o atleta (o plano anota a falta: faltouNaBiblioteca)
+export function parteDaBibliotecaAntiga({ rules, library, athlete, parte, metros, pace, random = Math.random, recentes, bloqueadas = null }) {
+    const porMetro = segundosPorMetro(rules, athlete, pace)
+    const escolha = pickForPart({ rules, library, parte, budget: metros * porMetro, alvo: { metros, porMetro }, athlete, pace, random, recentes, primeiraPrincipal: null, bloqueadas, focoDeEstilo: null })
+    if (!escolha) return null
+    if (parte === 'velocidade') escolha.variation = withSpeedStroke(rules, escolha.variation, athlete, random)
+    if (parte === 'perna') {
+        const distancia = Math.max(...escolha.serie.blocos.map((b) => b.distancia))
+        const repeticoes = escolha.serie.blocos.reduce((s, b) => s + (b.vezes ?? 1) * b.repeticoes, 0)
+        const { _distancia, _repeticoes, ...comEstilo } = withLegStroke(rules, { ...escolha.variation, _distancia: distancia, _repeticoes: repeticoes }, athlete, random)
+        void _distancia
+        void _repeticoes
+        escolha.variation = comEstilo
+    }
+    escolha.variation = rotateSetMaterials(rules, parte, escolha.serie, escolha.variation, null, athlete, random)
+    escolha.variation = peitoSemPalmarEBoia(rules, escolha.serie, escolha.variation, athlete, random)
+    const faixa = intervalRangeFor(rules, parte, escolha.serie, athlete.level)
+    const montagem = partMontage(parte, escolha.serie, escolha.variation, faixa, null, athlete)
+    const { texto, aviso } = renderPart(rules, athlete, montagem)
+    const intervalo = intervalText(faixa)
+    return {
+        segundos: escolha.segundos,
+        parte: {
+            parte, titulo: NOMES_DAS_PARTES[parte], serieId: escolha.serie.id, serieTexto: escolha.serie.texto, texto, ...(aviso && { aviso }),
+            _montagem: montagem, ...(intervalo && { intervalo }), nado: escolha.variation.nado, material: escolha.variation.material,
+            ...(escolha.serie.observacao && { observacao: escolha.serie.observacao }),
+            metros: escolha.serie.volume, minutos: Math.round(escolha.segundos / 60), bibliotecaAntiga: true,
+        },
+    }
+}
+
 function buildTraining({ rules, library, athlete, pace, random, recentes, proibidas = [], bloqueadas, fatorPrincipal = 1, tecnica = null, estadoTecnica = null, focoDoEstilo = null, volumeDaEtapa = 1, numero = 1 }) {
     // (avançado com "sim" no PAR-Q na 1ª periodização: velocidade aos poucos, `athlete.fatorDaVelocidade`)
     const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve) || athlete.fatorDaVelocidade === 0
@@ -1358,26 +1416,9 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
     // Nado contínuo (série de teste): antes da série principal, e o tempo dele sai da principal
     let continuo = null
     if (athlete.serieDeTeste) {
-        const { distancia } = athlete.serieDeTeste
-        const estilo = ['costas', 'peito'].includes(athlete.prova?.estilo) && athlete.strokes?.includes(athlete.prova.estilo) ? athlete.prova.estilo : 'crawl'
-        const fator = fatorDoEstilo(rules, athlete, estilo)
-        const abrev = { crawl: 'CR', costas: 'CO', peito: 'PE' }[estilo]
-        const { fracionado } = athlete.serieDeTeste
-        // Iniciante no dia de saúde: o nado contínuo vai em partes (ex.: 8 x 50 m com 20" de descanso)
-        const reps = fracionado ? Math.max(1, Math.round(distancia / fracionado.repeticao)) : 1
-        const segundos = Math.round((distancia / 100) * pace * (rules.serieDeTeste?.ritmo ?? 1.15) * fator) + (reps - 1) * (fracionado?.descanso ?? 0)
-        continuo = fracionado ? {
-            parte: 'continuo', titulo: 'Nado em partes', serieId: 'nado-fracionado', serieTexto: `${distancia} m em partes`,
-            texto: `${reps} x ${fracionado.repeticao} m · ${abrev} · A1 · D${fracionado.descanso}" de descanso`,
-            observacao: 'Nade todas as repetições em ritmo leve. Conforme for ficando fácil, a metragem aumenta aos poucos.',
-            nado: estilo, material: [], metros: reps * fracionado.repeticao, minutos: Math.round(segundos / 60), fracionado: true,
-        } : {
-            parte: 'continuo', titulo: NOMES_DAS_PARTES.continuo, serieId: 'nado-continuo', serieTexto: `${distancia} m contínuo`,
-            texto: `${distancia} m · ${abrev} · sem parar, em ritmo leve`,
-            observacao: 'Nade a distância toda sem parar, no seu ritmo. Se precisar parar, tudo bem: conte isso ao concluir o treino.',
-            nado: estilo, material: [], metros: distancia, minutos: Math.round(segundos / 60),
-        }
-        usado += segundos
+        const nc = nadoContinuo(rules, athlete, pace)
+        continuo = nc.continuo
+        usado += nc.segundos
     }
     // 2º a série principal fica com o tempo que sobrou (dividido se forem duas)
     // (o feedback e o condicionamento aumentam ou diminuem esse tempo: `fatorPrincipal`)
@@ -1674,6 +1715,8 @@ export function refreshTimes(rules, athlete, treino) {
     return treino.partes.map((p, i) => {
         const montagem = treino.plano?.montagem?.[i]
         if (!montagem) return p
+        // Gerador novo: o card do caderno refeito com os tempos novos
+        if (montagem.novo) return { ...p, ...escritaDaMontagem(rules, pronto, montagem) }
         const { texto, aviso } = renderPart(rules, pronto, montagem)
         const { aviso: _antigo, ...resto } = p
         return { ...resto, texto, ...(aviso && { aviso }) }
@@ -1778,6 +1821,13 @@ export function rescaleTraining(rules, athlete, treino, razao) {
     const montagem = [...(treino.plano?.montagem ?? [])]
     const partes = treino.partes.map((p, i) => {
         const m = montagem[i]
+        // Gerador novo: a versão da série (inteira ou cortada) mais perto da metragem nova, sem passar da inteira
+        if (p.parte === 'principal' && m?.novo) {
+            const r = ajustarAoVolume(m.original ?? m.serie, Math.max(0, p.metros * razao), pronto)
+            if (!r || metrosEquivalentes(r.serie, pronto) === p.metros) return p
+            montagem[i] = { ...m, serie: r.serie, inteira: r.inteira }
+            return { ...p, ...escritaDaMontagem(rules, pronto, montagem[i]), metros: r.metros }
+        }
         if (p.parte !== 'principal' || !m?.serie || m.especifico || p.saude || p.especifico) return p
         const nova = scaleSeries(m.serie, p.metros * razao)
         if (nova === m.serie) return p
@@ -1975,7 +2025,8 @@ export function applyFocus(rules, athlete, treino, foco, random = Math.random) {
     const piscina = athlete.poolLength ?? 25
     const partes = treino.partes.map((p, i) => {
         const m = montagem[i]
-        if (p.parte !== 'principal' || !m?.serie || m.especifico || p.saude || p.especifico) return p
+        // (gerador novo: o foco do feedback ainda não mexe no card do caderno — Etapa 3.3)
+        if (p.parte !== 'principal' || !m?.serie || m.novo || m.especifico || p.saude || p.especifico) return p
         let nova = m
         if (foco === 'respiracao') {
             const serie = comRepeticoesDivididas(m.serie, m.variation, m.intensidades, piscina)
@@ -2566,6 +2617,8 @@ export function generateTrainings({
     inicioDosTreinos = today, historico = [], fatorDoProximo = null, periodizacao = null, semTeste = false, ajusteDoBloco = 0, datasOcupadas = [],
     tecnica = tecnicaDoApp(), especifico = athlete.modelo === 'especifico' ? especificoDoApp() : null,
     saude = ['saude', 'misto'].includes(athlete.objetivo) ? saudeDoApp() : null,
+    // Biblioteca nova (séries do admin): com a chave ligada, o treino sai dela (Etapa 3)
+    bibliotecaNova = null,
 }) {
     const tempo400 = athlete.time400?.hundredths ?? DEFAULT_400[athlete.level]
     const pace = tempo400 / 4 / 100 // segundos por 100 m
@@ -2690,6 +2743,18 @@ export function generateTrainings({
         return 1 - regraProva.reducaoMaxima * (1 - Math.min(...faltam) / regraProva.diasAntes)
     }
 
+    // Gerador novo (Etapa 3): as séries usadas (do histórico e as desta periodização), a 1ª Transição (AC) e
+    // onde o dia está dentro da fase (o complemento cresce até o fim da Acumulação)
+    const novoLigado = Boolean(bibliotecaNova?.length) && geradorNovoLigado(rules)
+    const usosNovos = novoLigado ? usosDoHistorico(historico) : []
+    let primeiraTransicaoFeita = historico.some((t) => t.plan?.fase === 'realizacao')
+    let faseAnterior = historico.at(-1)?.plan?.fase ?? null
+    const fasesDasDatas = faseDe ? datas.map((d) => faseDe(d).fase) : []
+    const progressoNaFase = (i) => {
+        const mesmas = fasesDasDatas.map((f, k) => (f === fasesDasDatas[i] ? k : -1)).filter((k) => k >= 0)
+        return mesmas.length < 2 ? 0 : mesmas.indexOf(i) / (mesmas.length - 1)
+    }
+
     return datas.map((date, i) => {
         // Etapa do dia (Acumulação 1, ..., Realização). Condicionamento: fica na Acumulação.
         const daData = faseDe ? faseDe(date) : { etapa: null, nome: null, fase: null, semanaDaFase: null }
@@ -2796,7 +2861,16 @@ export function generateTrainings({
                 // (prioridade "fôlego" do atleta, DEC-C58: a principal longa vem com o dobro da frequência)
                 intervaloDaPrincipalUnica(cfgUma, athlete.trainingDays?.length ?? 0) / ((athlete.prioridades ?? []).includes('folego') ? 2 : 1)))
         if (umaPrincipal) ultimaUmaPrincipal = date
-        const doGeral = testeSemTempo || testeNaTransicao
+        if (faseAnterior === 'transicao' && fase !== 'transicao') primeiraTransicaoFeita = true
+        faseAnterior = fase
+        const novo = novoLigado && !testeSemTempo && !testeNaTransicao ? montarTreinoNovo({
+            rules: rulesVoltando(rules, athlete, date, historico), biblioteca: bibliotecaNova,
+            athlete: { ...doDia, fatorDaVelocidade: speedFactor(rules, athlete, date, historico), umaPrincipal },
+            pace, random, recentes, proibidas, fatorPrincipal: fatorDaPrincipalNoTreino, volumeDaEtapa: volumeDaEtapaNoTreino, numero,
+            tecnica, estadoTecnica, usos: usosNovos, deSaude, fatorDaSaude, primeiraTransicaoFeita, progressoDaFase: progressoNaFase(i),
+            reserva: (parte, metros, doAtleta) => parteDaBibliotecaAntiga({ rules, library, athlete: doAtleta, parte, metros, pace, random, recentes, bloqueadas }),
+        }) : null
+        const doGeral = novo ? novo.partes : testeSemTempo || testeNaTransicao
             ? buildTestTraining({ rules, library, athlete: doDia, pace, random, recentes })
             : buildTraining({
                 rules: rulesVoltando(rules, athlete, date, historico), library, athlete: { ...doDia, fatorDaVelocidade: speedFactor(rules, athlete, date, historico), umaPrincipal },
@@ -2816,7 +2890,7 @@ export function generateTrainings({
                 const daTabela = doDia.tabela ? repSeconds(rules, doDia.tabela, dist, ritmo) : null
                 return (daTabela ?? (dist / 100) * pace * paceFactor(rules, ritmo, doDia)) * fator
             },
-        }) : especifico ? doGeral : deSaude ? aplicarSaude({
+        }) : especifico || novo ? doGeral : deSaude ? aplicarSaude({
             saude, partes: doGeral, athlete: doDia, pace, random, recentes, segundosPorTroca: tempoMorto(rules), fator: fatorDaSaude,
             // Sem A3 (DEC-L12 item 4): a etapa de verdade não deixa, o treino anterior pede recuperação ou
             // amanhã tem treino (o A3 de amanhã não pode ficar comprometido)
@@ -2837,7 +2911,7 @@ export function generateTrainings({
         }
         // Intermediário recém-promovido na Transição (DEC-C18, C19): velocidade forte, sem ir ao máximo
         if (contida(doDia)) {
-            partes = partes.map((p) => (p.parte !== 'velocidade' || !p.texto ? p : {
+            partes = partes.map((p) => (p.parte !== 'velocidade' || !p.texto || p.caderno ? p : {
                 ...p, texto: /\bforte\b/.test(p.texto) ? p.texto.replace(/\bforte\b(?!, sem)/, 'forte, sem ir ao máximo') : `${p.texto}\nForte, sem ir ao máximo.`,
             }))
         }
@@ -2856,7 +2930,8 @@ export function generateTrainings({
         let balizadora = false
         if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && doDia.tabela &&
             ['acumulacao', 'transicao'].includes(fase) && !efeitos.soRitmoLeve) {
-            if (athlete.ajusteDoPe) partes = aplicarAjusteDoPe(partes, athlete.ajusteDoPe)
+            // (gerador novo: microteste e saída com pé de pato ainda não mexem no card do caderno — Etapa 3.3)
+            if (athlete.ajusteDoPe && !novo) partes = aplicarAjusteDoPe(partes, athlete.ajusteDoPe)
             const intervaloBal = athlete.level === 'iniciante' ? cfgMt.balizadora?.diasIniciante ?? 21 : cfgMt.balizadora?.dias ?? 28
             const principal = partes.findIndex((p) => p.parte === 'principal' && !p.especifico)
             if (cfgMt.balizadora && athlete.objetivo === 'competir' && periodizacao && !periodizacao.semProva && principal >= 0 &&
@@ -2866,7 +2941,7 @@ export function generateTrainings({
                 partes = partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos }) : p))
                 balizadora = true
                 ultimaBalizadora = date
-            } else if (athlete.preferenciaDeNivel !== 'manter') {
+            } else if (athlete.preferenciaDeNivel !== 'manter' && !novo) {
                 const cada = athlete.estagnado ? cfgMt.cadaTreinosEstagnado ?? 2 : cfgMt.cadaTreinos ?? 4
                 if (numero % cada === 0) {
                     const comPe = athlete.level !== 'avancado' && (athlete.equipment ?? []).includes('pe_de_pato') && Math.floor(numero / cada) % 2 === 1
@@ -2892,7 +2967,7 @@ export function generateTrainings({
         // Metros de cada estilo em cada parte (o "ME" da principal é o melhor estilo dela)
         const melhorDaPrincipal = athleteForMain(doDia).bestStroke ?? doDia.bestStroke ?? null
         partes.forEach((p) => {
-            if (p.metros > 0) p.estilos = strokeMeters(p.texto, p.metros, p.parte === 'principal' ? melhorDaPrincipal : doDia.bestStroke ?? null)
+            if (p.metros > 0 && !p.estilos) p.estilos = strokeMeters(p.texto, p.metros, p.parte === 'principal' ? melhorDaPrincipal : doDia.bestStroke ?? null)
         })
         bloqueadas = seriesUsadas(partes)
         recentes.fecharTreino()
@@ -2952,6 +3027,7 @@ export function generateTrainings({
                 ...(balizadora && { balizadora: { serie: '4x100-A2' } }),
                 montagem,
                 tecnica: tecnicaDoTreino,
+                ...(novo && { geradorNovo: true, ...(novo.faltas.length && { faltouNaBiblioteca: novo.faltas }) }),
                 ...(partes.some((p) => p.parte === 'continuo') && { serieDeTeste: doDia.serieDeTeste }),
             },
         }

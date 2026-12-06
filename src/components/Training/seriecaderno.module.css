@@ -62,6 +62,11 @@
     min-width: 0;
 }
 
+/* (dentro da chave ou da seta o texto quebra, para não passar por cima do a/c) */
+.dentro .inteiro {
+    white-space: normal;
+}
+
 .chave {
     flex: none;
     position: relative;

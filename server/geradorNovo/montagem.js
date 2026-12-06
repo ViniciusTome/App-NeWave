@@ -92,9 +92,9 @@ export function serieQueCabe(series, parte, metros, ctx, usos, athlete, { random
 }
 
 // A principal do dia (uma ou mais séries) e o que fazer com a sobra.
-// opcoes: { nivel, saude, principal2: [f1, f2] | null, random }
+// opcoes: { nivel, saude, principal2: [f1, f2] | null, random, filtro (ex.: sem A3 na recuperação) }
 // Devolve { series: [...], sobra, velocidadeDaSobra }
-export function montarPrincipal(series, metros, ctx, usos, athlete, { nivel, saude = false, principal2 = null, random = Math.random } = {}) {
+export function montarPrincipal(series, metros, ctx, usos, athlete, { nivel, saude = false, principal2 = null, random = Math.random, filtro = null } = {}) {
   const escolhidas = []
   const usados = [...usos]
   const usar = (r) => {
@@ -103,7 +103,7 @@ export function montarPrincipal(series, metros, ctx, usos, athlete, { nivel, sau
   }
   const fatias = principal2 ? principal2.map((f) => Math.floor((metros * f) / 25) * 25) : [metros]
   for (const fatia of fatias) {
-    const r = serieQueCabe(series, 'principal', fatia, ctx, usados, athlete, { random })
+    const r = serieQueCabe(series, 'principal', fatia, ctx, usados, athlete, { random, filtro })
     if (r) usar(r)
   }
   let sobra = metros - escolhidas.reduce((t, r) => t + r.metros, 0)
@@ -113,7 +113,7 @@ export function montarPrincipal(series, metros, ctx, usos, athlete, { nivel, sau
     const nadaEstilo = ctx.strokes.some((e) => e !== 'crawl')
     for (let i = 0; i < 6 && escolhidas.length && sobra >= metros * VALORES.sobraDoIniciante; i++) {
       const querEstilo = nadaEstilo && !deEstilo(escolhidas.at(-1).original)
-      const r = serieQueCabe(series, 'principal', sobra, ctx, usados, athlete, { random, filtro: (s) => deEstilo(s) === querEstilo })
+      const r = serieQueCabe(series, 'principal', sobra, ctx, usados, athlete, { random, filtro: (s) => deEstilo(s) === querEstilo && (!filtro || filtro(s)) })
       if (!r) break
       usar(r)
       sobra -= r.metros
@@ -122,7 +122,7 @@ export function montarPrincipal(series, metros, ctx, usos, athlete, { nivel, sau
   // Saúde (38): sobrando metragem, mais uma série, e assim por diante
   if (saude) {
     for (let i = 0; i < 6 && sobra >= VALORES.sobraDaSaude; i++) {
-      const r = serieQueCabe(series, 'principal', sobra, ctx, usados, athlete, { random })
+      const r = serieQueCabe(series, 'principal', sobra, ctx, usados, athlete, { random, filtro })
       if (!r) break
       usar(r)
       sobra -= r.metros
