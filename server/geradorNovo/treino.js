@@ -3,7 +3,7 @@
 // tempo e dos metros de cada parte é a mesma do gerador atual (tempo da aula, fase, feedback, redução da etapa);
 // muda de onde vêm as séries e o card (formato do caderno). Regras: _reversa_sdd/forward/biblioteca-nova.md.
 import {
-  NOMES_DAS_PARTES, fatiasDasPrincipais, nadoContinuo, pesosDasPartes, reducaoDaEtapa, segundosPorMetro, soRitmoLeve, tempoMorto,
+  NOMES_DAS_PARTES, fatiasDasPrincipais, metragemProibida, nadoContinuo, pesosDasPartes, reducaoDaEtapa, segundosPorMetro, soRitmoLeve, tempoMorto,
 } from '../generator.js'
 import { borboletaLongaComPe, borboletaLongaPode, partsForLevel, pauseOf } from '../series/regras.js'
 import { metrosDaSerie, textoDaSerie } from '../bibliotecaNova.js'
@@ -143,9 +143,10 @@ export function montarTreinoNovo({
   // Regras de estilo (peito com palmar + boia, borboleta longa, volta da parada): só séries com uma variação que
   // respeite; a variação sorteada que não respeita troca por uma que respeita
   const comEstilo = (parte) => (s) => variacoesPermitidas(rules, athlete, ctx, s, parte).length > 0
-  // (o treino depois da série balizadora: sem repetições de 100 m na principal — usuário, 2026-12-06)
-  const sem100 = proibidas.includes('rep100')
-  const com100 = (s) => s.blocos.some((b) => !b.tempo && b.distancia === 100)
+  // (o treino depois da série balizadora: sem repetições da metragem dela na principal — usuário, 2026-12-06)
+  const semRep = metragemProibida(proibidas)
+  const sem100 = Boolean(semRep)
+  const com100 = (s) => s.blocos.some((b) => !b.tempo && b.distancia === semRep)
   const filtroDaPrincipal = (s) => (!semA3 || !temA3(s)) && (!leve || soLeve(s)) && (!sem100 || !com100(s)) && comEstilo('principal')(s)
   const acertarVariacao = (r, parte) => {
     if (!r || variacaoPermitida(rules, athlete, r.serie, r.serie.variacoes?.[r.variacao], parte)) return r

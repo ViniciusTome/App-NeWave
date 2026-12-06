@@ -301,4 +301,12 @@ test('série balizadora: a de parâmetro de evolução (6 x 150 A2), sempre a me
       assert.equal(t.plano.balizadora.distancia, 150)
     }
   }
+  // O treino antes e o depois: sem repetições de 150 m na principal (a metragem da balizadora)
+  const todos = gerar(atleta({ level: 'avancado', subnivel: 'avancado1', sessionMinutes: 90, prova: prova(200), provas: [prova(200)] }))
+  const com150 = (t) => t.partes.some((p) => p.parte === 'principal' && / x 150 m/.test(p.texto))
+  todos.forEach((t, k) => {
+    if (!t.plano.balizadora) return
+    assert.ok(!todos[k - 1] || !com150(todos[k - 1]), todos[k - 1]?.date)
+    assert.ok(!todos[k + 1] || !com150(todos[k + 1]), todos[k + 1]?.date)
+  })
 })

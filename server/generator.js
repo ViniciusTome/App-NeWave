@@ -1427,9 +1427,10 @@ function buildTraining({ rules, library, athlete, pace, random, recentes, proibi
         const parte = estrutura[i]
         // Prova num estilo: a 1ª série principal segue o foco do treino (prova, crawl ou outros)
         const focoDeEstilo = parte === 'principal' && !primeiraPrincipal ? focoDoEstilo : null
-        // Depois da série balizadora: a principal sem repetições de 100 m (usuário, 2026-12-06)
-        const sem100 = parte === 'principal' && proibidas.includes('rep100')
-        const daParte = sem100 ? { ...library, principal: (library.principal ?? []).filter((s) => !(s.blocos ?? []).some((b) => Number(b.distancia) === 100)) } : library
+        // Depois da série balizadora: a principal sem repetições da metragem dela (usuário, 2026-12-06)
+        const semRep = parte === 'principal' ? metragemProibida(proibidas) : null
+        const sem100 = Boolean(semRep)
+        const daParte = sem100 ? { ...library, principal: (library.principal ?? []).filter((s) => !(s.blocos ?? []).some((b) => Number(b.distancia) === semRep)) } : library
         const escolha = (sem100 && pickForPart({ rules, library: daParte, parte, budget, alvo, athlete: doAtleta(parte), pace, random, recentes, primeiraPrincipal, bloqueadas, focoDeEstilo })) ||
             pickForPart({ rules, library, parte, budget, alvo, athlete: doAtleta(parte), pace, random, recentes, primeiraPrincipal, bloqueadas, focoDeEstilo })
         if (escolha) {
@@ -2782,8 +2783,8 @@ function gerarTreinos({
     let balizadoraAnterior = athlete.balizadoraAnterior ?? null // ({ id, variacao } da série de parâmetro de evolução)
     let ultimaUmaPrincipal = null // treino com uma principal só (aulas de duas principais, na Acumulação)
     // Série balizadora (usuário, 2026-12-06): o treino antes e o depois dela não têm repetições de 100 m na principal
-    let anteriorCom100 = false
-    let depoisDaBalizadora = false
+    let repeticoesDoAnterior = new Set() // metragens das repetições da principal do treino anterior
+    let distanciaDepoisDaBalizadora = null // o treino depois da balizadora: sem repetições dessa metragem
     // Periodização: todos os treinos até o fim, com a fase de cada um
     const faseDe = periodizacao ? periodPhases(rules, periodizacao.inicio, periodizacao.fim, athlete.level, athlete.trainingDays?.length ?? null, Boolean(periodizacao.semProva),
         { subnivel: athlete.subnivel ?? null, bagagem: Boolean(athlete.bagagem), evolucao: athlete.evolucaoNaRemontada ?? null })
@@ -2910,8 +2911,8 @@ function gerarTreinos({
             ...(athlete.soCrawlNaVolta && { strokes: ['crawl'], bestStroke: 'crawl', secondStroke: null, worstStroke: null }),
         }
         const proibidas = []
-        if (depoisDaBalizadora) proibidas.push('rep100')
-        depoisDaBalizadora = false
+        if (distanciaDepoisDaBalizadora) proibidas.push(`rep${distanciaDepoisDaBalizadora}`)
+        distanciaDepoisDaBalizadora = null
         // Acumulação: só A1/A2
         if (efeitos.semA3) proibidas.push('A3')
         // Triatleta (não Elite): no máximo 3 A3 por semana, pela carga da bike e da corrida (DEC-C86)
@@ -3055,7 +3056,6 @@ function gerarTreinos({
         const cfgMt = rules.microtestes
         let microteste = null
         let balizadora = false
-        let vezesNaBalizadora = 0
         let serieDaBalizadora = null
         // (iniciante sem tempos, pendência 14: o desafio é no descanso — 5" nadando ou com palmar, 10" com pé de pato)
         const semTempos = !doDia.tabela && Boolean(novo) && athlete.level === 'iniciante' && cfgMt?.semTempos
@@ -3067,8 +3067,10 @@ function gerarTreinos({
             // (quem compete só 50/100 não tem balizadora: o balizamento são os testes de 50 e 100 e a competição — usuário, 2026-12-06)
             const provasDoAtleta = [...(athlete.provas ?? []), ...(athlete.prova ? [athlete.prova] : [])].filter((p) => p?.distancia)
             const soCurtas = provasDoAtleta.length > 0 && provasDoAtleta.every((p) => Number(p.distancia) <= 100)
+            // (a balizadora do dia: montada antes, para ver se o treino anterior teve repetições da metragem dela)
+            let comBal = null
             if (cfgMt.balizadora && athlete.objetivo === 'competir' && !soCurtas && periodizacao && !periodizacao.semProva && principal >= 0 &&
-                (!ultimaBalizadora || daysBetween(ultimaBalizadora, date) >= intervaloBal) && daysBetween(inicioDosTreinos, date) >= 7 && !anteriorCom100) {
+                (!ultimaBalizadora || daysBetween(ultimaBalizadora, date) >= intervaloBal) && daysBetween(inicioDosTreinos, date) >= 7) {
                 const a2 = repSeconds(rules, doDia.tabela, 100, 'A2')
                 const saida = Math.max(60, Math.ceil(((a2 ?? (pace * 0.95)) + 20) / 5) * 5)
                 const intervalo = cfgMt.balizadora.intervaloEntreSeries ?? 120
@@ -3092,18 +3094,25 @@ function gerarTreinos({
                 const daBiblioteca = novo ? balizadoraDaBiblioteca(rules, bibliotecaNova, prepareAthlete(rules, doDia), balizadoraAnterior,
                     (bal) => minutosDoTreino(comEssa(bal)) <= athlete.sessionMinutes) : null
                 if (daBiblioteca) {
-                    partes = comEssa(daBiblioteca.parte)
-                    serieDaBalizadora = { serie: `nova:${daBiblioteca.id}`, serieId: daBiblioteca.id, variacao: daBiblioteca.variacao, distancia: daBiblioteca.distancia }
-                    balizadoraAnterior = { id: daBiblioteca.id, variacao: daBiblioteca.variacao }
+                    comBal = {
+                        partes: comEssa(daBiblioteca.parte), anterior: { id: daBiblioteca.id, variacao: daBiblioteca.variacao },
+                        serie: { serie: `nova:${daBiblioteca.id}`, serieId: daBiblioteca.id, variacao: daBiblioteca.variacao, distancia: daBiblioteca.distancia },
+                    }
                 } else {
-                    vezesNaBalizadora = vezesDaBalizadora(cfgMt.balizadora, athlete)
-                    let comEla = comBalizadora(vezesNaBalizadora)
-                    while (vezesNaBalizadora > 1 && minutosDoTreino(comEla) > athlete.sessionMinutes) comEla = comBalizadora(--vezesNaBalizadora)
-                    partes = comEla
-                    serieDaBalizadora = { serie: `${vezesNaBalizadora}x4x100-A2`, distancia: 100 }
+                    let vezes = vezesDaBalizadora(cfgMt.balizadora, athlete)
+                    let comEla = comBalizadora(vezes)
+                    while (vezes > 1 && minutosDoTreino(comEla) > athlete.sessionMinutes) comEla = comBalizadora(--vezes)
+                    comBal = { partes: comEla, anterior: balizadoraAnterior, serie: { serie: `${vezes}x4x100-A2`, distancia: 100 } }
                 }
+                // O treino antes dela sem repetições da metragem dela (usuário, 2026-12-06): tendo, fica para o próximo
+                if (repeticoesDoAnterior.has(comBal.serie.distancia)) comBal = null
+            }
+            if (comBal) {
+                partes = comBal.partes
+                serieDaBalizadora = comBal.serie
+                balizadoraAnterior = comBal.anterior
                 balizadora = true
-                depoisDaBalizadora = true
+                distanciaDepoisDaBalizadora = comBal.serie.distancia
                 ultimaBalizadora = date
             } else if (athlete.preferenciaDeNivel !== 'manter') {
                 const cada = athlete.estagnado ? cfgMt.cadaTreinosEstagnado ?? 2 : cfgMt.cadaTreinos ?? 4
@@ -3147,7 +3156,7 @@ function gerarTreinos({
         if (anterior.intensidade === 'A3') a3NaSemana.set(semanaDe(date), (a3NaSemana.get(semanaDe(date)) ?? 0) + 1)
         if (a3SeguidoPermitido && anterior.intensidade === 'A3') semanasComA3Seguido.add(a3SeguidoPermitido)
         const principais = partes.filter((p) => p.parte === 'principal')
-        anteriorCom100 = !balizadora && principais.some((p) => temRepeticoesDe100(p.texto))
+        repeticoesDoAnterior = balizadora ? new Set() : new Set(principais.flatMap((p) => [...distanciasRepetidas(p.texto)]))
         return {
             date,
             title: `Treino ${numero}`,
@@ -3208,8 +3217,10 @@ export function vezesDaBalizadora(cfg, athlete) {
     const tabela = cfg?.vezesPorSubnivel ?? {}
     return tabela[athlete.subnivel] ?? (athlete.level === 'iniciante' ? tabela.iniciante : null) ?? tabela.padrao ?? 4
 }
-// A série tem repetições de 100 m? ("4 x 100 m", "(2x) ... 3 x 100 m")
-export const temRepeticoesDe100 = (texto) => /(^|\n|\s)\d+ x 100( m)?\b/.test(texto ?? '')
+// As metragens repetidas da série ("6 x 150 m" → 150; "(4x) ... 4 x 50 m" → 50)
+export const distanciasRepetidas = (texto) => new Set([...String(texto ?? '').matchAll(/(?:^|\n|\s)\d+ x (\d+)(?= m\b|\b)/g)].map((m) => Number(m[1])))
+// A metragem proibida depois da balizadora ('rep150' → 150), ou null
+export const metragemProibida = (proibidas) => Number(proibidas.find((x) => /^rep\d+$/.test(x))?.slice(3)) || null
 
 // Texto de cada parte do jeito que os campos antigos do treino guardam
 // (aquecimento, velocidade, série principal, soltura), para o histórico e o feedback.
