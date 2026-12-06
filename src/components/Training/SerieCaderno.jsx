@@ -28,15 +28,21 @@ const Quantidade = ({ texto }) => {
     )
 }
 
-// Com "+" ("75 NAD + 25 Forte", "c/PÉ + PALM"): não cabendo na linha, empilha — cada pedaço numa linha, o "+" no
+// Com "+" ("75 NAD + 25 Forte", "c/PÉ + PALM"): na tabela sempre; fora dela, não cabendo na linha, empilha — cada pedaço numa linha, o "+" no
 // meio (usuário, 2026-12-06). Mede depois de desenhar e de novo quando a largura muda.
 const Mais = ({ texto, extenso }) => {
     const ref = useRef(null)
     const pedacos = texto.split(' + ')
     useLayoutEffect(() => {
         const el = ref.current
-        const caixa = el?.parentElement?.closest('li, td, div')
-        if (!el || !caixa) return undefined
+        if (!el) return undefined
+        // (na tabela — material por série em colunas —, sempre empilhado: a coluna do bloco não estoura a tabela)
+        if (el.closest('table')) {
+            el.classList.add(styles.empilhado)
+            return undefined
+        }
+        const caixa = el.parentElement?.closest('li, td, div')
+        if (!caixa) return undefined
         let largura = null
         const medir = () => {
             if (caixa.clientWidth === largura) return

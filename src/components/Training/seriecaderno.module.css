@@ -315,12 +315,11 @@
 }
 
 .mais.empilhado .pedaco {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+    display: block;
 }
 
 .mais.empilhado .sinalMais {
+    display: block;
     line-height: 1.1;
 }
 
