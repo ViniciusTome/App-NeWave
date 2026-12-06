@@ -289,6 +289,7 @@
     "cadaTreinosEstagnado": 2,
     "segundos": 5,
     "ajusteMaximoDoPe": 15,
+    "semTempos": { "_comentario": "Pendência 14 (usuário, 2026-12-06): o iniciante sem tempos (descanso no lugar da saída) também tem o microteste, no descanso: 'segundos' a menos nadando ou com palmar, 'comPeDePato' com pé de pato (alternando como o do pé de pato). Nunca abaixo de 10\".", "segundos": 5, "comPeDePato": 10 },
     "balizadora": { "dias": 28, "diasIniciante": 21, "melhor": 0.03, "pior": 0.05 }
   },
   "reclassificacao": {
@@ -329,6 +330,7 @@
   "feedback": {
     "_comentario": "Ao concluir o treino o atleta diz a dificuldade da série principal (1 a 10). A partir de 'perguntarMotivoAPartirDe' (8; avançado 9), pergunta se foi pela respiração ou pela força. O app compara com o esforço esperado (escondido do atleta). Se os últimos 'treinosEmSequencia' treinos seguidos tiveram nota de 'pesadoAPartirDe' ou mais (8; avançado, que já está acostumado, 9) sem o treino ser para isso, os treinos já montados são refeitos com 'ajusteDaPrincipal' a menos de tempo na principal (e sem A3 nos 2 primeiros); se foram 'diferencaParaFacil' ou mais abaixo do esperado, com mais. 1 ou 2 treinos fora do esperado não mudam nada (pode ser o dia do atleta). Respiração: séries de repetições curtas (até 50 m) com mais repetições. Força: mais palmar e palmar + pull buoy.",
     "perguntarMotivoAPartirDe": { "padrao": 8, "avancado": 9 },
+    "rapido": { "_comentario": "Pendência 6 (usuário, 2026-12-06): quem nada até 50 m sem parar ('semParar') e marcou 'muito difícil' (nota a partir de 'notaAPartirDe') já tem o próximo treino mais fácil: pé de pato na principal (a variação da série com pé de pato); sem ela, os modos descem um degrau. Não espera 3 treinos.", "semParar": ["ate_50"], "notaAPartirDe": 9 },
     "pesadoAPartirDe": { "padrao": 8, "avancado": 9 },
     "motivos": ["respiracao", "forca"],
     "esforcoEsperado": { "A1": 4, "A2": 6, "A3": 8, "teste": 9 },
@@ -350,12 +352,14 @@
     "_comentarioSubir": "Pendência 8 (usuário, 2026-12-06): sem parar e fácil sobe já; mediano, depois de 2 vezes; difícil (ou sem a resposta), depois de 3. Só desce um passo com 'falhasParaDescer' vezes \"precisei parar\" na distância. Nadou 400 m fácil ou 450 m ou mais no mediano, na Acumulação ou na 1ª semana da Transição: o app sugere o teste de 400 m ('sugerirTeste').",
     "subirCom": { "facil": 1, "mediano": 2, "dificil": 3 },
     "falhasParaDescer": 2,
+    "trocaNoTreino": { "_comentario": "Pendência 15 (usuário, 2026-12-06): o nado contínuo mudou de distância: só ele muda nos treinos já montados (o resto fica como está) e o atleta vê o aviso 'você evoluiu'. Se o treino ficar mais de 'folgaEmMinutos' minutos mais longo, a principal diminui o que passou (no máximo 'cortaAte' dela).", "folgaEmMinutos": 3, "cortaAte": 0.3 },
     "atualizarFicha": { "_comentario": "Pendência 13 (usuário, 2026-12-06): nado contínuo sem parar acima da faixa da ficha, com nota até 'notaAte', 'vezes' vezes (não precisam ser seguidas) depois da última mudança da ficha: a distância sem parar da ficha sobe para a faixa dessas distâncias.", "notaAte": 7, "vezes": 3 },
     "sugerirTeste": { "facilAPartirDe": 400, "medianoAPartirDe": 450, "semanasDaTransicao": 1 },
     "minimo": 50,
     "parteDaAula": 0.4,
     "ritmo": 1.15
   },
+  "readaptacao": { "peDePato": { "_comentario": "Pendência 7 (usuário, 2026-12-06): na volta de uma parada, a série principal leva pé de pato (a variação da série com pé de pato, se o atleta tem). Parado de 1 a 6 meses ('paradaCurta') ou a readaptação pelas faltas: os 'treinos' primeiros treinos; mais de 6 meses ('paradaLonga'): 'semanas' semanas; quem treina 'todoDiaAPartirDe' dias ou mais por semana: 'semanasTodoDia'. Conta do 1º treino feito depois da volta.", "paradaCurta": ["1_3m", "4_6m", "1_6m"], "paradaLonga": ["6m_1a", "1_2a", "mais_2a", "mais_6m"], "treinos": 3, "semanas": 2, "todoDiaAPartirDe": 5, "semanasTodoDia": 1 } },
   "viabilidadeDaMeta": { "_comentario": "DEC-L15 L15.10 item 3 (1ª versão): melhora necessária por semana (%) até a prova. Até 'compativelAte' compatível; até 'desafiadoraAte' desafiadora; acima, pouco compatível (o app recomenda rever a meta; a decisão é do atleta). Números estimados, a revisar.", "compativelAte": 0.25, "desafiadoraAte": 0.5, "porSubnivel": { "_comentario": "Faixas por subnível (usuário, 2026-12-06: quanto mais rápido, menor a melhora esperada): [compatível até, desafiadora até] em % por semana. Números iniciais, a revisar; sem subnível, as de cima.", "iniciante1": [0.8, 1.2], "iniciante2": [0.6, 1], "intermediario1": [0.45, 0.8], "intermediario2": [0.35, 0.65], "intermediario3": [0.3, 0.55], "avancado1": [0.25, 0.5], "avancado2": [0.2, 0.4], "elite": [0.15, 0.3] }, "evolucao": { "_comentario": "Faixas pela evolução do atleta (usuário, 2026-12-06): a maior melhora por semana que ele já mostrou nos testes (o mesmo estilo e distância, de 'janelaEmSemanas' para cá, com pelo menos 'minimoDeSemanas' entre o 1º e o último; até 'teto'), vezes 'fator' (a melhora tende a cair conforme ele fica mais rápido), vira o limite do compatível se for maior que o do subnível; a desafiadora fica a mesma folga acima. Os tempos da anamnese não contam.", "janelaEmSemanas": 26, "minimoDeSemanas": 3, "teto": 1.5, "fator": 0.7 } },
   "ritmos": {
     "_comentario": "DEC-L32 + DEC-L25. Estimativa entre distâncias pelo teste mais próximo (avançado/elite × iniciante e intermediário): subir = tempo × 2 + a diferença da distância de destino; descer = (tempo − a diferença da distância de origem) ÷ 2; do 400 não se estima para baixo. Degraus (A1/A2/A3 em % do melhor tempo): 0 piso, 1 início do iniciante, 2 início do intermediário e do avançado, 3 teto. Estilos com teste próprio: o A1 do estilo pela tabela de degraus (o 400 de medley pelo 400 ÷ 4) sobre o A1 do crawl na mesma distância vira o fator do estilo (limitado a 'limitesDoFator'); sem teste do estilo, 'saidas.fatorDoEstilo' (crawl +30%).",

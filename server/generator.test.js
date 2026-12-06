@@ -1692,6 +1692,18 @@ test('séries de teste: o nado contínuo cresce aos poucos até a distância da 
     assert.equal(t.plano.serieDeTeste.distancia, 150)
     assert.doesNotMatch(t.partes[i].texto + t.partes[i].titulo + t.partes[i].observacao, /teste/i) // o atleta não sabe
   }
+  // Pendência 15: o contínuo muda de distância e só ele muda; muito mais longo, a principal diminui um pouco
+  const { trocarContinuo, prepareAthlete } = await import('./generator.js')
+  const t = treinos.find((x) => !x.plano.diaDeTeste && !x.plano.diaDaProva)
+  const resto = (x) => x.partes.filter((p) => p.parte !== 'continuo')
+  const um = trocarContinuo(rules, prepareAthlete(rules, iniciante), t, 200, 150)
+  assert.match(um.partes.find((p) => p.parte === 'continuo').texto, /^200 m · CR · sem parar/)
+  assert.equal(um.plano.serieDeTeste.distancia, 200)
+  assert.deepEqual(resto(um), resto(t))
+  const longe = trocarContinuo(rules, prepareAthlete(rules, iniciante), t, 750, 150)
+  const p0 = t.partes.find((p) => p.parte === 'principal')
+  const p1 = longe.partes.find((p) => p.parte === 'principal')
+  assert.ok(p1.metros < p0.metros && p1.metros >= p0.metros * 0.6, `${p0.metros} -> ${p1.metros}`)
 })
 
 test('perna com dois estilos: o card explica que alterna a cada repetição', () => {

@@ -68,6 +68,8 @@ export function saidaDoBloco(rules, athlete, bloco) {
   if (!athlete.tabela) {
     const descanso = (bloco.descanso ?? (descansoFor(rules, athlete, base, valor === 'solto' || valor === 'forte' || valor === 'RP' ? null : valor, fator) + (athlete.maisDescanso ?? 0))) +
       descansoDoAlivio(rules, athlete, bloco, valor)
+    // (microteste do iniciante sem tempos, pendência 14: o descanso menor, nunca abaixo de 10")
+    if (bloco.menosSaida) return { saida: null, descanso: Math.max(10, descanso - bloco.menosSaida), nado: null, faixa: null }
     return { saida: null, descanso, nado: null, faixa: null }
   }
   let saida

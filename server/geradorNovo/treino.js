@@ -359,11 +359,13 @@ export function variacaoDeForca(rules, athlete, ctx, serie, atual) {
 
 // Microteste (DEC-C11, C38) e ajuste do pé de pato (C13): a saída do bloco fica `segundos` mais rápida.
 // Blocos elegíveis: A1/A2 (nunca A3, AC, RP, forte), por distância; 'pe' = só com pé de pato em todas as vezes
+// (soPe: true = só blocos com pé de pato; false = só sem pé de pato; null = qualquer)
 const elegivel = (serie, v, b, i, soPe) => !b.tempo && ['', 'A1', 'A2'].includes(b.modo ?? '') && !b.alterna && !b.trechos &&
-  (!soPe || materiaisDoBloco(serie, v, i).every((m) => m.includes('pe_de_pato')))
+  (soPe === null || soPe === undefined || materiaisDoBloco(serie, v, i).every((m) => m.includes('pe_de_pato')) === soPe)
+// tipo 'pe' (bloco com pé de pato), 'semPe' (sem pé de pato) ou 'saida' (qualquer)
 export function desafioNaSerie(serie, variacao, tipo, segundos = 5) {
   const v = serie.variacoes?.[variacao]
-  const i = serie.blocos.findIndex((b, k) => elegivel(serie, v, b, k, tipo === 'pe'))
+  const i = serie.blocos.findIndex((b, k) => elegivel(serie, v, b, k, tipo === 'pe' ? true : tipo === 'semPe' ? false : null))
   if (i < 0) return null
   return { ...serie, blocos: serie.blocos.map((b, k) => (k === i ? { ...b, menosSaida: (b.menosSaida ?? 0) + segundos } : b)) }
 }
@@ -377,3 +379,24 @@ export function ajusteDoPeNaSerie(serie, variacao, ajuste) {
 export const temBorboletaLongaNova = (rules, athlete, montagem = []) => montagem.some((m) => m?.novo && m.parte === 'principal' &&
   m.serie.blocos.some((b, i) => !b.tempo && !b.troca && b.distancia > (rules.borboleta?.maiorRepeticaoNaPrincipal ?? 100) &&
     nadosDoBloco(m.serie, b, i, athlete).has('borboleta')))
+
+// Pé de pato na série principal já montada (pendências 6 e 7): troca a variação por uma com pé de pato que o
+// atleta pode fazer (sem tirar o material obrigatório: a variação inteira vem da série). Sem uma assim, a parte
+// fica como está. Devolve { treino, trocadas }.
+export function comPeDePatoNaPrincipal(rules, athlete, treino) {
+  if (!(athlete.equipment ?? []).includes('pe_de_pato')) return { treino, trocadas: 0 }
+  let trocadas = 0
+  const montagem = (treino.plano?.montagem ?? []).map((m) => {
+    if (!m?.novo || m.parte !== 'principal' || !m.serie?.variacoes?.length) return m
+    if (materialDaVariacao(m.serie.variacoes[m.variacao ?? 0] ?? {}).has('pe_de_pato')) return m
+    const opcoes = variacoesPossiveis(m.serie, { equipment: athlete.equipment })
+      .filter(({ v }) => materialDaVariacao(v).has('pe_de_pato') && variacaoPermitida(rules, athlete, m.serie, v, 'principal'))
+      .sort((a, b) => materialDaVariacao(a.v).size - materialDaVariacao(b.v).size)
+    if (!opcoes.length) return m
+    trocadas++
+    return { ...m, variacao: opcoes[0].i }
+  })
+  if (!trocadas) return { treino, trocadas }
+  const partes = treino.partes.map((p, i) => (montagem[i] !== treino.plano.montagem[i] ? { ...p, ...escritaDaMontagem(rules, athlete, montagem[i]) } : p))
+  return { treino: { partes, plano: { ...treino.plano, montagem } }, trocadas }
+}

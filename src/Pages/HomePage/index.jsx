@@ -8,6 +8,7 @@ import { ProvaPassou } from '../../components/ProvaPassou'
 import { SaudeDoAtleta } from '../../components/SaudeDoAtleta'
 import { NivelSugerido } from '../../components/NivelSugerido'
 import { TesteSugerido } from '../../components/TesteSugerido'
+import { ContinuoEvoluiu } from '../../components/ContinuoEvoluiu'
 import { RevisaoDaProgramacao } from '../../components/RevisaoDaProgramacao'
 
 export const HomePage = () => {
@@ -17,6 +18,7 @@ export const HomePage = () => {
             <Main>
                 <SaudeDoAtleta />
                 <NivelSugerido />
+                <ContinuoEvoluiu />
                 <TesteSugerido />
                 <RevisaoDaProgramacao />
                 <ProvaPassou />

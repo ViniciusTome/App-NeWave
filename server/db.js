@@ -429,6 +429,14 @@ export function openDatabase(path) {
   if (!levelStateCols.includes('descido_em')) db.exec('ALTER TABLE level_state ADD COLUMN descido_em TEXT')
   if (!levelStateCols.includes('descida_recusada_em')) db.exec('ALTER TABLE level_state ADD COLUMN descida_recusada_em TEXT')
 
+  // Aviso "você evoluiu" do nado contínuo (pendência 15): { de, para, em, fracionado }; apagado quando o atleta vê
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS continuo_avisos (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      dados   TEXT NOT NULL
+    )
+  `)
+
   // Prioridades do atleta (DEC-C58, C72): o que ele quer priorizar (fôlego, velocidade, técnica, força),
   // guardado separado da dificuldade. Estilos desta preparação (DEC-C95), na preparação.
   const profileColsC = db.prepare('PRAGMA table_info(athlete_profiles)').all().map((c) => c.name)
