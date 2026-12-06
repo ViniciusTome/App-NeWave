@@ -197,12 +197,12 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
       if (ultimo && JSON.stringify(ultimo.partes) === JSON.stringify(l.partes)) ultimo.n += l.n
       else grupos.push({ ...l })
     }
-    // a SETA (1º, 2º...) só quando cada repetição é diferente de todas as outras, sem repetir nada (ex.: 4 x 75 com
+    // a SETA (com "1x" em cada linha, mais fácil para o leigo) só quando cada repetição é diferente de todas as outras, sem repetir nada (ex.: 4 x 75 com
     // trechos diferentes em cada uma); senão, a chave com "1x", "2x" — a seta confundia quem não conhece as
     // nomenclaturas (usuário, 2026-12-06)
     const textos = linhas.map((l) => JSON.stringify(l.partes))
     if (linhas.length > 1 && linhas.length === c.repeticoes && linhas.every((l) => l.n === 1) && new Set(textos).size === textos.length) {
-      return { marca: 'seta', linhas: linhas.map((l, r) => ({ rotulo: `${r + 1}º`, partes: l.partes })) }
+      return { marca: 'seta', linhas: linhas.map((l) => ({ rotulo: '1x', partes: l.partes })) }
     }
     return { marca: 'chave', linhas: grupos.map(({ n, partes: p }) => ({ rotulo: `${n}x`, partes: p })) }
   }
