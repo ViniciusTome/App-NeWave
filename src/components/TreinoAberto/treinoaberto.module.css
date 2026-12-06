@@ -41,3 +41,29 @@
     outline: 2px solid #ffffff;
     outline-offset: 2px;
 }
+
+/* Tutorial dos layouts (1ª vez) */
+.tutorial {
+    background: #ffffff;
+    color: #0b2f57;
+    border-left: 5px solid #ffc93c;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.tutorial p {
+    margin: 0 0 8px;
+}
+
+.tutorial button {
+    font: inherit;
+    font-weight: 700;
+    border: none;
+    border-radius: 999px;
+    padding: 7px 18px;
+    background: #ffc93c;
+    color: #0b2f57;
+    cursor: pointer;
+}

@@ -177,3 +177,11 @@ test('caderno: nado mudando por série → uma chave só; bloco e modo, a 1ª e 
   // (a/c diferente por estilo: os dois, na ordem das séries)
   assert.match(c.linhas[0].saida, /^a\/c \S+ \/ \S+$/)
 })
+
+test('caderno: nado mudando por série — o Simples tem uma série por linha, com os blocos embaixo (usuário, 2026-12-06)', () => {
+  const s = serie({ vezes: 2, intervaloSeries: 120, blocos: [bloco({ repeticoes: 1, distancia: 200 }), bloco({ repeticoes: 4 })], nadosPorSerie: [['medley', 'crawl'], ['crawl', 'medley']] })
+  const c = cadernoDaSerie(rules, atleta({ strokes: ['crawl', 'costas', 'peito', 'borboleta'] }), s)
+  assert.deepEqual(c.simples.linhas.map((l) => l.rotulo), ['1ª série:', '2ª série:'])
+  assert.deepEqual(c.simples.linhas[0].blocos.map(texto), [c.simples.linhas[0].blocos[0].partes.map((p) => p.texto).join(' '), c.simples.linhas[0].blocos[1].partes.map((p) => p.texto).join(' ')])
+  assert.match(texto(c.simples.linhas[0].blocos[0]), /^1 x 200 MD/)
+})

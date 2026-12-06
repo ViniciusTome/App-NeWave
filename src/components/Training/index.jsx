@@ -47,6 +47,10 @@ export const Training = ({ training, tabela = false, telaCheia = false, layout =
         setRelogio(valor)
     }
 
+    // Nomes por extenso: na tela cheia, pelo layout — Padrão tudo abreviado, Simples a descrição completa (usuário,
+    // 2026-12-06); no card, por extenso só na 1ª preparação
+    const extensoDa = (parte) => (telaCheia ? layout === 'simples' : Boolean(parte.extenso))
+
     // Treino gerado: as partes na ordem, com observação e o tempo estimado
     if (training?.partes) {
         return (
@@ -57,12 +61,12 @@ export const Training = ({ training, tabela = false, telaCheia = false, layout =
                         {(() => {
                             // Gerador novo (Etapa 3): a série principal vem no formato do caderno, no card e na tela
                             // cheia (pendência 36); as outras partes seguem como estão
-                            if (parte.caderno && layout === 'simples') return <SerieSimples caderno={parte.caderno} extenso={Boolean(parte.extenso)} grande={telaCheia} />
-                            if (parte.caderno) return <SerieCaderno caderno={parte.caderno} extenso={Boolean(parte.extenso)} grande={telaCheia} />
+                            if (parte.caderno && layout === 'simples') return <SerieSimples caderno={parte.caderno} extenso={extensoDa(parte)} grande={telaCheia} />
+                            if (parte.caderno) return <SerieCaderno caderno={parte.caderno} extenso={extensoDa(parte)} grande={telaCheia} />
                             const emTabela = tabela && EM_TABELA.includes(parte.parte) ? serieEmTabela(parte.texto) : null
                             return emTabela
-                                ? <SerieTabela tabela={emTabela} extenso={Boolean(parte.extenso)} />
-                                : <p className={styles.text}><TermText texto={parte.texto} extenso={Boolean(parte.extenso)} /></p>
+                                ? <SerieTabela tabela={emTabela} extenso={extensoDa(parte)} />
+                                : <p className={styles.text}><TermText texto={parte.texto} extenso={extensoDa(parte)} /></p>
                         })()}
                         {parte.parte === 'teste' && (
                             <button type='button' className={styles.clock} onClick={(e) => abrir(e, { tipo: 'teste', parte })}>

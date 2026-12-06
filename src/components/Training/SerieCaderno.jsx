@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Modal } from '../Modal'
 import { TermText } from '../TermText'
@@ -28,7 +28,46 @@ const Quantidade = ({ texto }) => {
     )
 }
 
-const Texto = ({ texto, extenso }) => (texto ? <TermText texto={texto} extenso={extenso} /> : null)
+// Com "+" ("75 NAD + 25 Forte", "c/PÉ + PALM"): não cabendo na linha, empilha — cada pedaço numa linha, o "+" no
+// meio (usuário, 2026-12-06). Mede depois de desenhar e de novo quando a largura muda.
+const Mais = ({ texto, extenso }) => {
+    const ref = useRef(null)
+    const pedacos = texto.split(' + ')
+    useLayoutEffect(() => {
+        const el = ref.current
+        const caixa = el?.parentElement?.closest('li, td, div')
+        if (!el || !caixa) return undefined
+        let largura = null
+        const medir = () => {
+            if (caixa.clientWidth === largura) return
+            largura = caixa.clientWidth
+            el.classList.remove(styles.empilhado)
+            // (quebrou: os pedaços em alturas diferentes)
+            const alturas = new Set([...el.getClientRects()].map((r) => Math.round(r.top)))
+            if (alturas.size > 1) el.classList.add(styles.empilhado)
+        }
+        medir()
+        if (typeof ResizeObserver === 'undefined') return undefined
+        const observador = new ResizeObserver(medir)
+        observador.observe(caixa)
+        return () => observador.disconnect()
+    }, [texto])
+    return (
+        <span ref={ref} className={styles.mais}>
+            {pedacos.map((t, i) => (
+                <span key={i} className={styles.pedaco}>
+                    {i > 0 && <span className={styles.sinalMais}>+ </span>}
+                    <TermText texto={t} extenso={extenso} />
+                </span>
+            ))}
+        </span>
+    )
+}
+
+const Texto = ({ texto, extenso }) => {
+    if (!texto) return null
+    return texto.includes(' + ') ? <Mais texto={texto} extenso={extenso} /> : <TermText texto={texto} extenso={extenso} />
+}
 
 // Os pedaços de uma linha: bloco e nado · modo com o tempo (letra menor) · material
 const Partes = ({ partes, extenso }) => partes.map((p, i) => (

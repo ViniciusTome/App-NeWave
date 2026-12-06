@@ -297,3 +297,33 @@
         font-size: 0.9em;
     }
 }
+
+/* "+" empilhado quando não cabe: 75 NAD / + / 25 Forte (usuário, 2026-12-06) */
+.mais .pedaco + .pedaco::before {
+    content: ' ';
+}
+
+.mais.empilhado {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    vertical-align: top;
+}
+
+.mais.empilhado .pedaco + .pedaco::before {
+    content: none;
+}
+
+.mais.empilhado .pedaco {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.mais.empilhado .sinalMais {
+    line-height: 1.1;
+}
+
+.mais.empilhado .pedaco {
+    white-space: nowrap;
+}

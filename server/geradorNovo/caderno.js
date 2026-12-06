@@ -257,6 +257,10 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
       linhas: serie.blocos.map((_, i) => ({ partes: partes(normal([cel[0][i].bloco, cel[0][i].nado].filter(Boolean).join(' ')), menor(cel[0][i].modo)),
         saida: saidaDa(cel[0][i]), celulas: cel.map((s) => s[i].material) })) }
   }
+  // Uma série por linha, com os blocos de cada série embaixo (o layout Simples usa esta também na série com o nado
+  // mudando por série: os dois layouts bem distintos — usuário, 2026-12-06)
+  const umaSeriePorLinha = () => cel.map((s, k) => ({ rotulo: `${k + 1}ª série:`, partes: [],
+    blocos: s.map((c) => ({ partes: partes(normal([c.bloco, c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(c.material)), saida: saidaDa(c), seta: seta(c) })) }))
   // Nado (e material) mudando por série, com os mesmos blocos: uma chave só — em cada linha o bloco e o modo, depois
   // a 1ª, 2ª... série (estilo e material) lado a lado e o a/c no fim (usuário, 2026-12-06). O tempo do modo muda
   // com o estilo: diferente entre as séries, sai (fica o a/c de cada série, na ordem)
@@ -266,6 +270,7 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
     const saidaDasSeries = (lista) => (todosIguais(lista) ? lista[0] : lista.map((t, k) => (k && t ? t.replace(/^a\/c\s*/, '') : t)).join(' / '))
     return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, intervalo },
       colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
+      simples: { linhas: umaSeriePorLinha() },
       linhas: serie.blocos.map((_, i) => {
         const modos = cel.map((x) => x[i].modo)
         return {
@@ -276,7 +281,5 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
       }) }
   }
   // Senão: a chave, uma série por linha, com os blocos de cada série embaixo
-  return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, material: null, intervalo },
-    linhas: cel.map((s, k) => ({ rotulo: `${k + 1}ª série:`, partes: [],
-      blocos: s.map((c) => ({ partes: partes(normal([c.bloco, c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(c.material)), saida: saidaDa(c), seta: seta(c) })) })) }
+  return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, material: null, intervalo }, linhas: umaSeriePorLinha() }
 }
