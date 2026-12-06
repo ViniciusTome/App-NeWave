@@ -196,7 +196,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       um abaixo: A3 vira A2, A2 vira A1; o descanso a mais continua); mais 2 (ou no Alívio 2 com a série já em A1) =
       o app **sugere descer 1 subnível** e o atleta decide. Velocidade, forte, RP e AC não mudam.
     - Sai do alívio um passo por vez com os treinos leves seguidos (4 + 2, como depois de uma descida).
-    - Recusou descer: sugere de novo depois de 28 dias. Aceitou: degrau inicial do subnível novo, sem alívio, e só
+    - Recusou descer: o app sugere de novo depois de 28 dias; enquanto isso, se ainda estiver no alívio, o Início mostra
+      "Quero descer para ..." para o atleta pedir quando quiser. Aceitou: degrau inicial do subnível novo, sem alívio, e só
       sugere subir com evidência nova ou depois de 6 semanas. Competição: na Realização espera.
     - Pedido de treino mais leve com o motivo novo **"Os treinos estão pesados"**: desce um passo na hora (degrau ou
       alívio). "Estou cansado" continua só naquele treino.

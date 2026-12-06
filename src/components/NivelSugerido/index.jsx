@@ -46,6 +46,17 @@ export const NivelSugerido = () => {
             </section>
         )
     }
+    if (sugestao.modo === 'pedirDescer') {
+        return (
+            <section className={styles.aviso} role='status'>
+                <p>Os treinos ainda estão pesados? Se mudar de ideia, você pode passar para <strong>{sugestao.para.nome}</strong> agora e subir de novo mais para frente.</p>
+                {erro && <p role='alert'>{erro}</p>}
+                <div className={styles.botoes}>
+                    <button type='button' className={styles.secundario} onClick={() => responder('aceitar')} disabled={enviando}>Quero descer para {sugestao.para.nome}</button>
+                </div>
+            </section>
+        )
+    }
     if (sugestao.modo === 'descer') {
         return (
             <section className={styles.aviso} role='status'>

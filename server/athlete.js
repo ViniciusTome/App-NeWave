@@ -1070,15 +1070,19 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const i = SUBLEVELS.indexOf(estado.confirmado)
     if (!cfg || i <= 0) return null
     const carga = estadoDaCargaDe(userId, level.level)
+    const para = SUBLEVELS[i - 1]
+    const de = { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] }
+    // Recusou há pouco: o app não sugere de novo, mas o atleta pode pedir enquanto estiver no alívio (usuário, 2026-12-06)
+    if (estado.descida_recusada_em && diasEntre(estado.descida_recusada_em, today) < (cfg.sugerirDescerDeNovoEmDias ?? 28)) {
+      return carga.alivio >= 1 ? { modo: 'pedirDescer', de, para: { id: para, nome: SUBNIVEL_NOME[para] } } : null
+    }
     if (carga.alivio < 2 || (!carga.sugerirDescer && temModoParaBaixar(userId, today))) return null
-    if (estado.descida_recusada_em && diasEntre(estado.descida_recusada_em, today) < (cfg.sugerirDescerDeNovoEmDias ?? 28)) return null
     // Competição: na Realização só registra e sugere depois (C42)
     const prep = findCurrentPreparation.get(userId)
     if (prep?.goal === 'competir' && prep.status === 'ativa' && parsePlan(nextPlan.get(userId, today)?.plan)?.fase === 'realizacao') return null
-    const para = SUBLEVELS[i - 1]
     return {
       modo: 'descer',
-      de: { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] },
+      de,
       para: { id: para, nome: SUBNIVEL_NOME[para] },
       motivos: [
         'Os treinos continuaram pesados mesmo com os tempos de saída mais folgados',
@@ -2739,9 +2743,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const today = readToday(req)
       const { acao } = await readJson(req)
       const sugestao = levelSuggestion(user.id, today)
-      if (!sugestao || !['sugerir', 'perguntar', 'descer'].includes(sugestao.modo)) throw new HttpError(409, 'Não há sugestão de nível agora.')
+      if (!sugestao || !['sugerir', 'perguntar', 'descer', 'pedirDescer'].includes(sugestao.modo)) throw new HttpError(409, 'Não há sugestão de nível agora.')
       const estado = findLevelState.get(user.id)
-      if (acao === 'aceitar' && sugestao.modo === 'descer') {
+      if (acao === 'aceitar' && ['descer', 'pedirDescer'].includes(sugestao.modo)) {
         // (o subnível de cima fica como recusado: só sugere subir de novo com evidência nova ou depois de um tempo)
         setLevelState(user.id, {
           anterior: null, confirmado: sugestao.para.id, descido_em: today, descida_recusada_em: null, evidencia_desde: null,
