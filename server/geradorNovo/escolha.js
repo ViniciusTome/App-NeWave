@@ -153,7 +153,9 @@ export function materialNosLongos(serie, v, ate) {
     return Boolean(v.equipamentos?.[i]?.length)
   })
 }
-const podeUsar = (v, ctx) => [...materialDaVariacao(v)].every((x) => ctx.equipment.includes(MATERIAL_DO_ATLETA[x] ?? x))
+// A prancha não restringe (usuário, 2026-12-06: toda piscina tem; sem ela, o atleta faz sem — aviso no treino)
+export const NAO_RESTRINGE = ['prancha']
+const podeUsar = (v, ctx) => [...materialDaVariacao(v)].every((x) => NAO_RESTRINGE.includes(x) || ctx.equipment.includes(MATERIAL_DO_ATLETA[x] ?? x))
 export const variacoesPossiveis = (serie, ctx) => serie.variacoes.map((v, i) => ({ v, i })).filter(({ v }) => podeUsar(v, ctx))
 
 // Peso de fase de um público (0 = não entra). Tabela "Fases no sorteio": marcada 3, sem fase 2 (também na

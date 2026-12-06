@@ -242,3 +242,19 @@ test('microteste do iniciante sem tempos (pendência 14): no descanso, 5" (nadan
   const normal = saidaDoBloco(rules, a, blocoN({ modo: 'A1' })).descanso
   assert.equal(saidaDoBloco(rules, a, blocoN({ modo: 'A1', menosSaida: 5 })).descanso, Math.max(10, normal - 5))
 })
+
+test('prancha (usuário, 2026-12-06): toda perna leva prancha; quem não marcou prancha recebe a série e o aviso', async () => {
+  const { escritaDaMontagem, SEM_PRANCHA } = await import('./treino.js')
+  const { contextoDaEscolha, candidatas } = await import('./escolha.js')
+  for (const s of biblioteca.filter((x) => x.parte === 'perna')) {
+    s.blocos.forEach((b) => assert.equal(b.como, 'perna', `série ${s.id}`))
+    for (const v of s.variacoes) s.blocos.forEach((b, i) => assert.ok(v.equipamentos[i].includes('prancha'), `série ${s.id}`))
+  }
+  const com = atleta(), sem = atleta({ equipment: ['pe_de_pato'] })
+  const n = (a) => candidatas(biblioteca, 'perna', contextoDaEscolha(prepareAthlete(rules, a), { fase: 'acumulacao' })).length
+  assert.equal(n(sem), n(com))
+  const s = biblioteca.find((x) => x.parte === 'perna')
+  const m = { novo: true, parte: 'perna', serie: s, variacao: 0 }
+  assert.ok(!escritaDaMontagem(rules, prepareAthlete(rules, com), m).observacao?.includes(SEM_PRANCHA))
+  assert.ok(escritaDaMontagem(rules, prepareAthlete(rules, sem), m).observacao.includes(SEM_PRANCHA))
+})
