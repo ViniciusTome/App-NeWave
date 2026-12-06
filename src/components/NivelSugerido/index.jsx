@@ -8,6 +8,8 @@ export const NivelSugerido = () => {
     const [sugestao, setSugestao] = useState(null)
     const [enviando, setEnviando] = useState(false)
     const [erro, setErro] = useState('')
+    // (descer de nível pede confirmação: evita o toque sem querer)
+    const [confirmando, setConfirmando] = useState(false)
 
     const load = () => api(`/level-suggestion?today=${todayIso()}`).then(({ sugestao: s }) => setSugestao(s)).catch(() => setSugestao(null))
     useEffect(() => {
@@ -22,6 +24,7 @@ export const NivelSugerido = () => {
         try {
             const r = await api(`/level-suggestion?today=${todayIso()}`, { method: 'POST', body: { acao } })
             setSugestao(r.sugestao)
+            setConfirmando(false)
             notifyAthleteChanged()
             if (acao === 'aceitar') notifyTrainingsChanged()
         } catch (err) {
@@ -32,6 +35,16 @@ export const NivelSugerido = () => {
     }
 
     if (!sugestao) return null
+    const Confirmacao = () => (
+        <>
+            <p className={styles.titulo}>Tem certeza?</p>
+            <p>Você passa para <strong>{sugestao.para.nome}</strong> e os próximos treinos são refeitos mais leves.</p>
+            <div className={styles.botoes}>
+                <button type='button' className={styles.botao} onClick={() => responder('aceitar')} disabled={enviando}>Sim, descer para {sugestao.para.nome}</button>
+                <button type='button' className={styles.secundario} onClick={() => setConfirmando(false)} disabled={enviando}>Cancelar</button>
+            </div>
+        </>
+    )
     if (sugestao.modo === 'estabilizando') {
         return (
             <section className={styles.aviso} role='status'>
@@ -51,9 +64,11 @@ export const NivelSugerido = () => {
             <section className={styles.aviso} role='status'>
                 <p>Os treinos ainda estão pesados? Se mudar de ideia, você pode passar para <strong>{sugestao.para.nome}</strong> agora e subir de novo mais para frente.</p>
                 {erro && <p role='alert'>{erro}</p>}
-                <div className={styles.botoes}>
-                    <button type='button' className={styles.secundario} onClick={() => responder('aceitar')} disabled={enviando}>Quero descer para {sugestao.para.nome}</button>
-                </div>
+                {confirmando ? <Confirmacao /> : (
+                    <div className={styles.botoes}>
+                        <button type='button' className={styles.secundario} onClick={() => setConfirmando(true)} disabled={enviando}>Quero descer para {sugestao.para.nome}</button>
+                    </div>
+                )}
             </section>
         )
     }
@@ -66,10 +81,12 @@ export const NivelSugerido = () => {
                     {sugestao.motivos.map((m) => <li key={m}>{m}</li>)}
                 </ul>
                 {erro && <p role='alert'>{erro}</p>}
-                <div className={styles.botoes}>
-                    <button type='button' className={styles.botao} onClick={() => responder('aceitar')} disabled={enviando}>Deixar mais leve</button>
-                    <button type='button' className={styles.secundario} onClick={() => responder('recusar')} disabled={enviando}>Manter meu nível</button>
-                </div>
+                {confirmando ? <Confirmacao /> : (
+                    <div className={styles.botoes}>
+                        <button type='button' className={styles.botao} onClick={() => setConfirmando(true)} disabled={enviando}>Deixar mais leve</button>
+                        <button type='button' className={styles.secundario} onClick={() => responder('recusar')} disabled={enviando}>Manter meu nível</button>
+                    </div>
+                )}
             </section>
         )
     }
