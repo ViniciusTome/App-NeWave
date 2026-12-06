@@ -223,9 +223,9 @@ export function pesoBase(serie, parte, ctx) {
 
 // Espera (pendência 24). usos = [{ id, data }] das séries já usadas pelo atleta (data ISO).
 // Devolve { fora, peso }: fora = não pode agora; peso = o peso que substitui o base (null = o base).
-// O aquecimento não tem espera (usuário, 2026-12-05: pode repetir).
+// O aquecimento, o solto e a soltura não têm espera: podem repetir à vontade (usuário, 2026-12-05 e 2026-12-06).
 export function espera(serie, parte, ctx, usos, porId) {
-  if (parte === 'aquecimento' || !usos?.length) return { fora: false, peso: null }
+  if (['aquecimento', 'solto', 'soltura'].includes(parte) || !usos?.length) return { fora: false, peso: null }
   const semana = semanaDe(ctx.data)
   const gemea = chaveDeGemea(serie)
   let peso = null

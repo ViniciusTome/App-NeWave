@@ -474,6 +474,9 @@ export function openDatabase(path) {
     )
   `)
 
+  // Acertos de dados feitos uma vez só (ex.: marcar séries da biblioteca nova); o nome fica gravado
+  db.exec('CREATE TABLE IF NOT EXISTS acertos_feitos (nome TEXT PRIMARY KEY, feito_em TEXT NOT NULL)')
+
   // Limites de tentativas (DEC-L35 item 3): no banco, sobrevivem a reinício
   db.exec(`
     CREATE TABLE IF NOT EXISTS rate_limits (

@@ -5,6 +5,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { HttpError, readJson, sendJson } from './http.js'
 import { OPCOES, assinatura, objetivosDa, parecenca, metrosDaSerie, minutosDaSerie, textoDaSerie, validarSerie } from './bibliotecaNova.js'
 
+// Séries de velocidade que também servem para o dia de saúde (usuário, 2026-12-06): crawl, melhor e 2º estilo, de 200 a 400 m
+export const VELOCIDADE_PARA_SAUDE = [109, 110, 111, 112, 113, 114, 115, 116, 119, 121, 127, 129, 134, 135, 136]
+
 export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotecaNovaPath = null }) {
   const admins = new Set(adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
   const isAdmin = (user) => Boolean(user?.email) && admins.has(user.email.toLowerCase())
@@ -83,6 +86,25 @@ export function createAdminRoutes({ db, requireUser, adminEmails = [], bibliotec
     } catch (err) {
       console.error('Biblioteca nova: não deu para ler', bibliotecaNovaPath, err.message)
     }
+  }
+
+  // Acerto (usuário, 2026-12-06): 15 séries de velocidade servem também para o dia de saúde. Uma vez só, no banco
+  // de quem já tinha as séries (o arquivo do projeto já vem acertado); depois, o admin decide
+  const ACERTO_VELOCIDADE_SAUDE = 'velocidade-saude-2026-12-06'
+  if (!db.prepare('SELECT 1 FROM acertos_feitos WHERE nome = ?').get(ACERTO_VELOCIDADE_SAUDE)) {
+    const mudar = db.prepare('UPDATE series_library SET dados = ?, updated_at = ? WHERE id = ?')
+    const agora = new Date().toISOString()
+    let mudou = 0
+    for (const id of VELOCIDADE_PARA_SAUDE) {
+      const r = db.prepare('SELECT dados FROM series_library WHERE id = ?').get(id)
+      if (!r) continue
+      const serie = JSON.parse(r.dados)
+      if (!serie.partes?.includes('velocidade') || serie.objetivos?.includes('saude')) continue
+      mudar.run(JSON.stringify({ ...serie, objetivos: [...(serie.objetivos ?? []), 'saude'] }), agora, id)
+      mudou++
+    }
+    db.prepare('INSERT INTO acertos_feitos (nome, feito_em) VALUES (?, ?)').run(ACERTO_VELOCIDADE_SAUDE, agora)
+    if (mudou) gravarArquivo()
   }
 
   // A assinatura mudou (2026-12-01: "para quem" saiu dela): recalcula as já gravadas
