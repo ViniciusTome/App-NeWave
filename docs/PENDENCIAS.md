@@ -143,9 +143,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       - **Ajuste do modo:** na série escolhida, blocos simples sobem ou descem um degrau (A1 ↔ A2 ↔ A3) quando isso
         aproxima a fase do alvo; nunca A3 em dia sem A3, nem no dia leve. O usuário vai cadastrar mais séries de A2 e
         A3 (Intermediário 3 e quem nada 50/100), e o ajuste vai precisar mexer menos.
-      - Simulação (8 sorteios): Int 2 Transição A1 76 · A2 9 · A3 13; Int 3 Acumulação A1 82 · A2 18, Transição
-        A1 55 · A2 20 · A3 9; Avançado 1 A1 24 · A2 38 · A3 16 (forte 23); Avançado 2 A1 29 · A2 42 · A3 19. O A3 fica
-        um pouco abaixo pelas regras do dia (sem A3 seguido, recuperação).
+      - A distância ao alvo é ao quadrado (o modo mais longe pesa mais) e os dias que podem ter A3 compensam os que
+        não podem (sem A3 seguido, recuperação), até o dobro do alvo do A3 nesses dias.
+      - Simulação (8 sorteios): Int 2 Transição A1 75 · A2 11 · A3 12; Int 3 Acumulação A1 83 · A2 17, Transição
+        A1 54 · A2 18 · A3 15; Avançado 1 A1 24 · A2 34 · A3 20 (forte 22); Avançado 2 A1 29 · A2 38 · A3 23.
       - **Espera corrigida:** com todas as séries na espera, volta a que está há mais tempo sem sair (antes olhava o
         primeiro uso e a mesma série saía vários treinos seguidos); e uma fora da espera que encha metade da parte
         vem antes de repetir.

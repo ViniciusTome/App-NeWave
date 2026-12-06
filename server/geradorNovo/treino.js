@@ -142,8 +142,9 @@ export function montarTreinoNovo({
   const teto = ctx.provas.includes('100') ? VELOCISTA.tetoCom100 : VELOCISTA.tetoSo50
   const faltas = []
   const escolhidas = new Map() // posição na estrutura → [{ parte, titulo, r }]
-  const usar = (r, parte = null) => usos.push({
-    id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte, ...(parte === 'principal' && { modos: metrosPorModo(r.serie) }),
+  const usar = (r, parte = null, semA3DoUso = false) => usos.push({
+    id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte,
+    ...(parte === 'principal' && { modos: metrosPorModo(r.serie), ...(semA3DoUso && { semA3: true }) }),
   })
   let usado = 0
 
@@ -223,12 +224,13 @@ export function montarTreinoNovo({
     const vistos = [...usos]
     p.series = p.series.map((r) => {
       const serie = ajustarModosAoAlvo(r.serie, ctx, vistos, { semA3: semA3DoDia })
-      vistos.push({ parte: 'principal', fase: ctx.fase, modos: metrosPorModo(serie) })
+      vistos.push({ parte: 'principal', fase: ctx.fase, modos: metrosPorModo(serie), semA3: semA3DoDia })
       return serie === r.serie ? r : { ...r, serie, modosAjustados: true }
     })
   }
+  const semA3NoDia = semA3 || proibidas.includes('A3parcial') || leve
   if (p.velocidadeDaSobra) p.velocidadeDaSobra = acertarVariacao(p.velocidadeDaSobra, 'velocidade')
-  p.series.forEach((r) => usar(r, 'principal'))
+  p.series.forEach((r) => usar(r, 'principal', semA3NoDia))
   if (p.velocidadeDaSobra) usar(p.velocidadeDaSobra, 'velocidade')
   // Títulos: velocista → Série principal 1 e 2 (usuário, 2026-12-06); os outros → Série principal, 2ª série principal...
   const titulo = (k, total) => (velocista && total > 1 ? `Série principal ${k + 1}` : k === 0 ? NOMES_DAS_PARTES.principal : `${k + 1}ª série principal`)

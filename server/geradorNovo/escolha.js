@@ -293,11 +293,12 @@ export function metrosPorModo(serie) {
   }
   return m
 }
-// Distância entre a proporção dos metros e o alvo (só os modos do alvo; a parte de "outros" fica livre)
+// Distância entre a proporção dos metros (do total da principal) e o alvo de A1, A2 e A3 (forte, AC, RP, NEG
+// e POS ficam livres). Ao quadrado: o modo mais longe do alvo pesa mais (assim o A3 abaixo do alvo puxa o A2
+// para cima, em vez de ficar parado).
 function distanciaDoAlvo(m, alvo) {
   const total = m.A1 + m.A2 + m.A3 + m.outros
-  if (!total) return Object.values(alvo).reduce((t, v) => t + v, 0)
-  return Object.entries(alvo).reduce((t, [k, v]) => t + Math.abs((m[k] ?? 0) / total - v), 0)
+  return Object.entries(alvo).reduce((t, [k, v]) => t + ((total ? (m[k] ?? 0) / total : 0) - v) ** 2, 0)
 }
 // Peso de cada série pela proporção: as que aproximam os metros da fase (até aqui) do alvo ganham;
 // as que afastam perdem. O alvo é uma tendência, não uma trava (a série continua podendo sair).
@@ -327,8 +328,15 @@ function metrosDaFase(ctx, usos) {
 const ACIMA = { '': 'A2', A1: 'A2', A2: 'A3' }
 const ABAIXO_DO_MODO = { A2: 'A1', A3: 'A2' }
 export function ajustarModosAoAlvo(serie, ctx, usos, { semA3 = false } = {}) {
-  const alvo = ctx.alvoDosModos
-  if (!alvo) return serie
+  if (!ctx.alvoDosModos) return serie
+  // Os dias que podem ter A3 compensam os que não podem (sem A3 seguido, recuperação): o alvo do A3 nesses
+  // dias cresce na proporção dos metros da fase feitos em dias sem A3 (até o dobro)
+  const daFase = usos.filter((u) => u.parte === 'principal' && u.fase === ctx.fase && u.modos)
+  const metros = (lista) => lista.reduce((t, u) => t + u.modos.A1 + u.modos.A2 + u.modos.A3 + u.modos.outros, 0)
+  const todos = metros(daFase)
+  const comA3 = metros(daFase.filter((u) => !u.semA3))
+  const compensa = !semA3 && ctx.alvoDosModos.A3 && todos && comA3 ? Math.min(2, todos / comA3) : 1
+  const alvo = compensa > 1 ? { ...ctx.alvoDosModos, A3: ctx.alvoDosModos.A3 * compensa } : ctx.alvoDosModos
   const ate = metrosDaFase(ctx, usos)
   let atual = serie
   let distancia = distanciaDoAlvo(somar(ate, metrosPorModo(atual)), alvo)
