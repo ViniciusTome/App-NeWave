@@ -351,3 +351,15 @@
 .grande .grupo > .barra {
     align-self: stretch;
 }
+
+/* Mais de 2 séries em colunas: o modo embaixo da metragem — "1 x 100" / "(10 AC)" —, sobra largura para as
+   colunas (usuário, 2026-12-06) */
+.colunasMuitas .blocoColuna .menor {
+    display: block;
+}
+
+/* A 2ª chave (o material de cada série) do tamanho do texto: não espreme até sumir; os blocos é que quebram */
+.grande .grupo > .grupo {
+    flex: 0 0 auto;
+    max-width: 50%;
+}

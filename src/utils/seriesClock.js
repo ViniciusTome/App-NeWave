@@ -70,6 +70,25 @@ export function planoDaSerie(texto) {
     return { series, intervalo, reps }
 }
 
+// Gerador novo: o caderno traz o relógio pronto ({ intervalo, series: [[{ repeticoes, distancia, nadar, modo,
+// segundos }]] }) — o texto novo não tem o a/c
+export function planoDoCaderno(dados) {
+    if (!dados?.series?.length) return null
+    const reps = []
+    dados.series.forEach((blocos, k) => {
+        const doBloco = blocos.flatMap((b) => Array.from({ length: b.repeticoes }, () => b))
+        doBloco.forEach((b, i) => reps.push({
+            serie: k + 1, numero: i + 1, total: doBloco.length, distancia: b.distancia, nadar: b.nadar,
+            modo: b.modo, segundos: b.segundos,
+        }))
+    })
+    if (!reps.length || reps.every((r) => r.modo !== 'tempo' && !r.segundos)) return null
+    return { series: dados.series.length, intervalo: dados.intervalo, reps }
+}
+
+// O plano de uma parte do treino: pelo caderno (gerador novo) ou pelo texto
+export const planoDaParte = (parte) => planoDoCaderno(parte?.caderno?.relogio) ?? planoDaSerie(parte?.texto)
+
 // Espera até a próxima saída depois da repetição `i` (com descanso): o descanso dela; no fim
 // da série, o intervalo MAIS o descanso da última repetição (ela também descansa)
 export function esperaDepoisDe(plano, i) {

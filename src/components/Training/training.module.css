@@ -83,8 +83,44 @@
     font-size: 14px;
 }
 
+/* O relógio pendurado embaixo do cartão, saindo de baixo dele: uma aba branca colada na borda de baixo
+   (usuário, 2026-12-06) */
+.telaCheia .section {
+    position: relative;
+}
+
+.telaCheia .section.comRelogio {
+    margin-bottom: 48px;
+}
+
 .telaCheia .clock {
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
     font-size: 14px;
+    padding: 6px 18px 8px;
+    border: none;
+    border-radius: 0 0 12px 12px;
+    background: #ffffff;
+    box-shadow: 0 4px 8px rgba(4, 24, 46, 0.15);
+    white-space: nowrap;
+}
+
+/* (tapa a sombra do cartão onde a aba encosta: parece uma peça só) */
+.telaCheia .clock::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -8px;
+    height: 9px;
+    background: #ffffff;
+}
+
+.telaCheia .clock:hover {
+    background: #eaf5fd;
 }
 
 /* A série em tabela (formato antigo) também cresce */

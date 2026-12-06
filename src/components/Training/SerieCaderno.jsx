@@ -154,7 +154,7 @@ export const SerieCaderno = ({ caderno, extenso = false, grande = false }) => {
                     {colunas ? (
                         <div className={styles.grupo}>
                             <Marca tipo={marca} />
-                            <table className={styles.colunas}>
+                            <table className={`${styles.colunas}${colunas.length > 2 ? ` ${styles.colunasMuitas}` : ""}`}>
                                 <thead>
                                     <tr><th aria-label='Bloco' />{colunas.map((c) => <th key={c} scope='col'>{c}</th>)}{!saida && <th aria-label='Saída' />}</tr>
                                 </thead>

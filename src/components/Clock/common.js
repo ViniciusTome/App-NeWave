@@ -100,3 +100,6 @@ export function useTick(ativo) {
     }, [ativo])
     return agora
 }
+
+// Onde o relógio abre: na janela aberta (o treino em tela cheia fica na camada do topo, por cima do <body>) ou no <body>
+export const lugarDoRelogio = () => [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body

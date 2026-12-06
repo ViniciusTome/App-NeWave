@@ -33,24 +33,28 @@ export const TreinoAberto = ({ training, children = null }) => {
             <div className={styles.topo}>
                 {training.partes && <TrainingGlossary training={training} />}
                 {temCaderno && (
-                    <div className={styles.layout} role='radiogroup' aria-label='Layout do treino'>
-                        {LAYOUTS.map(([valor, nome]) => (
-                            <button key={valor} type='button' role='radio' aria-checked={layout === valor}
-                                className={layout === valor ? styles.ativo : undefined} onClick={() => escolher(valor)}>
-                                {nome}
-                            </button>
-                        ))}
+                    <div className={styles.ondeFicaOLayout}>
+                        <div className={`${styles.layout}${tutorial ? ` ${styles.emDestaque}` : ''}`} role='radiogroup' aria-label='Layout do treino'>
+                            {LAYOUTS.map(([valor, nome]) => (
+                                <button key={valor} type='button' role='radio' aria-checked={layout === valor}
+                                    className={layout === valor ? styles.ativo : undefined} onClick={() => escolher(valor)}>
+                                    {nome}
+                                </button>
+                            ))}
+                        </div>
+                        {/* (como no tutorial do app: a tela escurece, os botões ficam em destaque e o balão explica;
+                            "Entendi" fecha e não aparece mais — usuário, 2026-12-06) */}
+                        {tutorial && (
+                            <div className={styles.balao} role='dialog' aria-label='Dois jeitos de ver o seu treino'>
+                                <p><strong>Dois jeitos de ver o seu treino</strong> — escolha aqui em cima, quando quiser:</p>
+                                <p><strong>Padrão:</strong> o formato do caderno do treinador, com tudo abreviado (CR, NAD, c/PÉ, a/c...). Toque numa sigla para ver o que ela quer dizer.</p>
+                                <p><strong>Simples:</strong> o treino em linhas de texto, com a descrição completa (crawl, nadando, com pé de pato, saída a cada...).</p>
+                                <button type='button' onClick={fecharTutorial}>Entendi</button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
-            {temCaderno && tutorial && (
-                <div className={styles.tutorial} role='note'>
-                    <p><strong>Dois jeitos de ver o seu treino</strong> — escolha aqui em cima, quando quiser:</p>
-                    <p><strong>Padrão:</strong> o formato do caderno do treinador, com tudo abreviado (CR, NAD, c/PÉ, a/c...). Toque numa sigla para ver o que ela quer dizer.</p>
-                    <p><strong>Simples:</strong> o treino em linhas de texto, com a descrição completa (crawl, nadando, com pé de pato, saída a cada...).</p>
-                    <button type='button' onClick={fecharTutorial}>Entendi</button>
-                </div>
-            )}
             {children}
             <Training training={training} tabela telaCheia layout={layout} />
         </div>

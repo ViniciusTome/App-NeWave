@@ -143,6 +143,9 @@ function celula(rules, athlete, serie, v, k, i) {
     material: porRep || (!mat?.length && b.como === 'perna' && /\bPR\b/.test(nadoTexto ?? '')) ? null : material(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
     // (entre os blocos: "1' de intervalo", sem o "c/", que no glossário é o intervalo entre as séries)
     depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
+    // (o relógio de saída: cada repetição com a saída ou o descanso — o texto novo não traz o a/c)
+    relogio: { repeticoes: b.repeticoes, distancia: b.tempo ? null : b.distancia, nadar: b.tempo ?? null,
+      modo: b.tempo ? 'tempo' : s.saida ? 'saida' : 'descanso', segundos: s.saida ?? s.descanso ?? 0 },
   }
 }
 
@@ -189,7 +192,9 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   const nadoUnico = igual('nado')
   const matUnico = igual('material')
   const saidaUnica = todosIguais(todas.map((c) => c.saida)) ? todas[0].saida : null
-  const base = { frase: frase(athlete, serie), colunas: null, saida: saidaUnica }
+  const segundosDoIntervalo = vezes > 1 ? (serie.intervaloSeriesACada ? doACada ?? 0 : serie.intervaloSeries ?? 120) : 0
+  const relogio = athlete.semTempos ? null : { intervalo: segundosDoIntervalo, series: cel.map((x) => x.map((c) => c.relogio)) }
+  const base = { frase: frase(athlete, serie), colunas: null, saida: saidaUnica, relogio }
   const saidaDa = (c) => (saidaUnica ? null : c.saida)
   // Repetições iguais SEGUIDAS juntam numa linha: "2x c/PÉ + PALM", "2x c/PALM"; alternadas não (usuário, 2026-12-05)
   const seta = (c) => {

@@ -185,3 +185,13 @@ test('caderno: nado mudando por série — o Simples tem uma série por linha, c
   assert.deepEqual(c.simples.linhas[0].blocos.map(texto), [c.simples.linhas[0].blocos[0].partes.map((p) => p.texto).join(' '), c.simples.linhas[0].blocos[1].partes.map((p) => p.texto).join(' ')])
   assert.match(texto(c.simples.linhas[0].blocos[0]), /^1 x 200 MD/)
 })
+
+test('caderno: o relógio de saída vem pronto — séries, repetições e a saída de cada uma (usuário, 2026-12-06)', () => {
+  const c = cadernoDaSerie(rules, atleta(), serie({ vezes: 3, intervaloSeries: 120, blocos: [bloco({ repeticoes: 4 })] }))
+  assert.equal(c.relogio.intervalo, 120)
+  assert.equal(c.relogio.series.length, 3)
+  const r = c.relogio.series[0][0]
+  assert.equal(r.repeticoes, 4)
+  assert.ok(r.segundos > 0)
+  assert.ok(['saida', 'descanso'].includes(r.modo))
+})

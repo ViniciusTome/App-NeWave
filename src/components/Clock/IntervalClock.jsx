@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { esperaDepoisDe, planoDaSerie, relogio, textoDaRepeticao } from '../../utils/seriesClock'
-import { useBeep, useClockTheme, useTick, useWakeLock } from './common'
+import { useBeep, useClockTheme, useTick, useWakeLock, lugarDoRelogio } from './common'
 import { Numeros } from './Numeros'
 import { createPortal } from 'react-dom'
 import styles from './clock.module.css'
@@ -13,8 +13,8 @@ const PREPARAR = 10 // segundos antes da 1ª saída
 // relógio conta o descanso até a próxima saída. Por tempo (ex.: 5 x 4' D1'): conta os 4 minutos
 // de nado, apita e conta o descanso, sozinho. No fim de cada série, o intervalo soma o descanso
 // da última repetição.
-export const IntervalClock = ({ titulo, texto, onClose }) => {
-    const plano = useMemo(() => planoDaSerie(texto), [texto])
+export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) => {
+    const plano = useMemo(() => pronto ?? planoDaSerie(texto), [pronto, texto])
     const [tema, trocarTema] = useClockTheme()
     const { liberar, bipe } = useBeep()
     // fase: parado | contagem (até a próxima saída) | nadando (descanso: até tocar Cheguei;
@@ -202,7 +202,7 @@ export const IntervalClock = ({ titulo, texto, onClose }) => {
                 {fase === 'fim' && <button type='button' className={styles.botaoGrande} onClick={onClose}>Fechar</button>}
             </div>
         </div>,
-        document.body,
+        lugarDoRelogio(),
 
     )
 }

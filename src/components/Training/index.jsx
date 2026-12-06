@@ -2,7 +2,7 @@ import { useState } from "react"
 import { TermText } from "../TermText"
 import { IntervalClock } from "../Clock/IntervalClock"
 import { Stopwatch } from "../Clock/Stopwatch"
-import { planoDaSerie } from "../../utils/seriesClock"
+import { planoDaParte } from "../../utils/seriesClock"
 import { MainSeries } from "./MainSeries"
 import { SerieTabela } from "./SerieTabela"
 import { SerieCaderno } from "./SerieCaderno"
@@ -56,7 +56,7 @@ export const Training = ({ training, tabela = false, telaCheia = false, layout =
         return (
             <div className={telaCheia ? styles.telaCheia : undefined}>
                 {training.partes.map((parte, i) => (
-                    <div key={i} className={styles.section}>
+                    <div key={i} className={`${styles.section}${(COM_RELOGIO.includes(parte.parte) && planoDaParte(parte)) || parte.parte === 'teste' ? ` ${styles.comRelogio}` : ''}`}>
                         <h3>{parte.titulo}</h3>
                         {(() => {
                             // Gerador novo (Etapa 3): a série principal vem no formato do caderno, no card e na tela
@@ -73,8 +73,8 @@ export const Training = ({ training, tabela = false, telaCheia = false, layout =
                                 ⏱ Cronômetro do teste
                             </button>
                         )}
-                        {COM_RELOGIO.includes(parte.parte) && planoDaSerie(parte.texto) && (
-                            <button type='button' className={styles.clock} onClick={(e) => abrir(e, { tipo: 'saida', parte })}>
+                        {COM_RELOGIO.includes(parte.parte) && planoDaParte(parte) && (
+                            <button type='button' className={styles.clock} onClick={(e) => abrir(e, { tipo: 'saida', parte, plano: planoDaParte(parte) })}>
                                 ⏱ Relógio de saída
                             </button>
                         )}
@@ -86,7 +86,7 @@ export const Training = ({ training, tabela = false, telaCheia = false, layout =
                     </div>
                 ))}
                 {relogio?.tipo === 'saida' && (
-                    <IntervalClock titulo={relogio.parte.titulo} texto={relogio.parte.texto} onClose={() => setRelogio(null)} />
+                    <IntervalClock titulo={relogio.parte.titulo} texto={relogio.parte.texto} plano={relogio.plano} onClose={() => setRelogio(null)} />
                 )}
                 {relogio?.tipo === 'teste' && <Stopwatch onClose={() => setRelogio(null)} />}
             </div>
