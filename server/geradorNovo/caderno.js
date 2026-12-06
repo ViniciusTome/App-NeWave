@@ -87,7 +87,7 @@ function saidaTexto(s) {
 function celula(rules, athlete, serie, v, k, i) {
   let b0 = serie.blocos[i]
   const nps = serie.nadosPorSerie?.[k]?.[i]
-  // (a alternância só até o número de repetições; uma repetição só → sem a seta)
+  // (a alternância só até o número de repetições; uma repetição só → sem a chave)
   let alterna = nps?.alterna ?? b0.alterna
   if (alterna) {
     const cortada = []
@@ -119,13 +119,13 @@ function celula(rules, athlete, serie, v, k, i) {
       r += x.vezes ?? 1
       const xb = { ...real, nado: nadoReal(athlete, x.nado), como: x.como ?? b.como, troca: x.troca ?? null }
       return {
-        rotulo: r > de ? `${de}º–${r}º` : `${de}º`,
+        n: r - de + 1,
         modo: x.trechos ? textoDosTrechos(athlete, x.trechos, xb) : modoComTempo(rules, athlete, xb, x.modo, fatorDoBloco(rules, athlete, xb)),
-        // (o "PR" igual em todas já vai no material: na seta, só o nado — "1º CR", "2º CO")
+        // (o "PR" igual em todas já vai no material: na chave, só o nado — "1x CR", "1x CO")
         nado: mesmoNado ? null : textoDoNado(athlete, mesmoComo && xb.como !== 'ondulacao' ? { ...xb, como: null } : xb, x.nado),
       }
     })
-    // o modo (com o tempo) igual em todas as linhas sai da seta e fica no bloco: "6 x 25 PR A2 (29")" (usuário, 2026-12-06)
+    // o modo (com o tempo) igual em todas as linhas sai da chave e fica no bloco: "6 x 25 PR A2 (29")" (usuário, 2026-12-06)
     modo = null
     if (sub.length > 1 && sub.every((x) => x.modo === sub[0].modo) && !sub.every((x) => !x.nado)) {
       modo = sub[0].modo
@@ -134,7 +134,7 @@ function celula(rules, athlete, serie, v, k, i) {
   } else if (b.trechos) modo = textoDosTrechos(athlete, b.trechos, b)
   else modo = modoComTempo(rules, athlete, real, b.modo, fator, s.faixa)
   const porRep = !v.porSerie && v.porRepeticao?.[i]
-  if (porRep) sub = porRep.map((m, r) => ({ rotulo: `${r + 1}º`, material: material(m, b.como) }))
+  if (porRep) sub = porRep.map((m) => ({ n: 1, material: material(m, b.como) }))
   const nadoTexto = alterna && alterna.every((x) => x.nado === alterna[0].nado) ? textoDoNado(athlete, { ...b, como: alterna[0].como ?? b.como }, alterna[0].nado)
     : alterna ? null : textoDoNado(athlete, b, nado)
   return {
@@ -168,8 +168,8 @@ const partes = (...lista) => lista.filter((p) => p && p.texto).map((p) => ({ tex
 const normal = (texto) => ({ texto })
 const menor = (texto) => ({ texto, menor: true })
 
-// Dois desenhos (usuário, 2026-12-05): a CHAVE — cada linha é uma série inteira; a SETA para baixo — cada linha é
-// uma repetição, na ordem (a seta fica na frente do bloco, que fica no meio dela). Pirâmide e volume crescente ou
+// A CHAVE — cada linha é uma série inteira, ou, na frente do bloco, as repetições em ordem com "1x", "2x" (a seta
+// para baixo saiu: usuário, 2026-12-06). Pirâmide e volume crescente ou
 // decrescente também em chave. O a/c sempre no fim da linha; igual em todas as linhas: uma vez só, no fim.
 export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { semTempos = false } = {}) {
   // (aquecimento, solto e soltura: sem o tempo do nado e sem o a/c — usuário, 2026-12-06)
@@ -190,21 +190,21 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   // Repetições iguais SEGUIDAS juntam numa linha: "2x c/PÉ + PALM", "2x c/PALM"; alternadas não (usuário, 2026-12-05)
   const seta = (c) => {
     if (!c.sub.length) return null
-    const linhas = c.sub.map((x) => ({ rotulo: x.rotulo, partes: partes(normal(x.nado), menor(x.modo), normal(x.material)) }))
+    const linhas = c.sub.map((x) => ({ n: x.n, partes: partes(normal(x.nado), menor(x.modo), normal(x.material)) }))
     const grupos = []
     for (const l of linhas) {
       const ultimo = grupos.at(-1)
-      if (ultimo && JSON.stringify(ultimo.partes) === JSON.stringify(l.partes)) ultimo.n++
-      else grupos.push({ ...l, n: 1 })
+      if (ultimo && JSON.stringify(ultimo.partes) === JSON.stringify(l.partes)) ultimo.n += l.n
+      else grupos.push({ ...l })
     }
-    if (grupos.length === linhas.length) return { marca: 'seta', linhas }
-    // agrupadas ("2x", "3x"): em chave — de cima para baixo já diz a ordem (usuário, 2026-12-05)
+    // sempre em chave, com "1x", "2x" — de cima para baixo já diz a ordem; sem a seta, que confundia quem não
+    // conhece as nomenclaturas (usuário, 2026-12-06)
     return { marca: 'chave', linhas: grupos.map(({ n, partes: p }) => ({ rotulo: `${n}x`, partes: p })) }
   }
   const seriesIguais = vezes === 1 || serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i])))
   const umBloco = serie.blocos.length === 1
 
-  // Séries iguais de um bloco: tudo à esquerda; repetições diferentes → a seta
+  // Séries iguais de um bloco: tudo à esquerda; repetições diferentes → a chave com 1x
   if (seriesIguais && umBloco) {
     const c = cel[0][0]
     const s = seta(c)
