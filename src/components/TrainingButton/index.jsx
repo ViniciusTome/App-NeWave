@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { GenerateTrainings } from '../GenerateTrainings'
 import { Modal } from '../Modal'
-import { api } from '../../services/api'
+import { api, TRAININGS_CHANGED } from '../../services/api'
 import { todayIso } from '../../utils/format'
 import styles from './trainingbutton.module.css'
 
@@ -31,6 +31,21 @@ export const TrainingButton = () => {
     const [pending, setPending] = useState(null) // treinos por fazer (abre o aviso)
     const [dontWarn, setDontWarn] = useState(false)
     const [checking, setChecking] = useState(false)
+
+    // Sem nenhum treino por fazer: o botão em destaque (amarelo, com o +); com treinos, discreto como antes — usuário,
+    // 2026-12-06 (enquanto confere, fica discreto)
+    const [semTreinos, setSemTreinos] = useState(false)
+    useEffect(() => {
+        let vivo = true
+        const conferir = () => api(`/trainings/upcoming?today=${todayIso()}`)
+            .then(({ trainings }) => vivo && setSemTreinos(trainings.length === 0)).catch(() => {})
+        conferir()
+        window.addEventListener(TRAININGS_CHANGED, conferir)
+        return () => {
+            vivo = false
+            window.removeEventListener(TRAININGS_CHANGED, conferir)
+        }
+    }, [open])
 
     // Outros lugares do app abrem o "Gerar treinos" (ex.: o aviso do Início depois da prova)
     useEffect(() => {
@@ -63,7 +78,13 @@ export const TrainingButton = () => {
 
     return(
         <div className={styles.container}>
-            <button type='button' className={styles.button} onClick={start} disabled={checking} data-tour='gerar'>
+            <button type='button' className={`${styles.button}${semTreinos ? ` ${styles.destaque}` : ''}`} onClick={start} disabled={checking} data-tour='gerar'>
+                {/* (sem treinos: o "+" e a cor cheia no celular — o botão parecia apagado; usuário, 2026-12-06) */}
+                {semTreinos && (
+                    <svg className={styles.icone} viewBox='0 0 24 24' width='16' height='16' aria-hidden='true'>
+                        <path d='M12 5v14M5 12h14' stroke='currentColor' strokeWidth='3' strokeLinecap='round' fill='none' />
+                    </svg>
+                )}
                 Gerar treinos
             </button>
             <Modal open={pending !== null} onClose={() => setPending(null)} title='Gerar novos treinos?'>

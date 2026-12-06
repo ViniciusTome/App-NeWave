@@ -15,6 +15,16 @@
     font-family: inherit;
 }
 
+.button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.icone {
+    flex: none;
+}
+
 .button:focus-visible {
     outline: 2px solid #9EDDFF;
     outline-offset: 2px;
@@ -47,6 +57,23 @@
         padding: 6px 12px;
         color: #9EDDFF;
         border-color: #9EDDFF;
+    }
+
+    /* Sem nenhum treino por fazer: cheio, amarelo como o "Concluir treino", com o + (usuário, 2026-12-06: com
+       treinos, fica discreto como antes) */
+    .button.destaque {
+        font-weight: 800;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: none;
+        color: #0b2f57;
+        background-color: #ffc93c;
+        box-shadow: 0 2px 10px rgba(255, 201, 60, 0.45);
+    }
+
+    .button.destaque:hover {
+        opacity: 1;
+        background-color: #ffd45e;
     }
 }
 
