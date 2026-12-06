@@ -285,19 +285,20 @@ test('dia de volume (pendência 35): na Acumulação, só aquecimento, (perna,) 
   assert.ok(gerar(atleta({ prova: prova(50), provas: [prova(50)] })).every((t) => !t.plano.diaDeVolume))
 })
 
-test('série balizadora sem tempo na aula: as outras partes saem e, nem assim cabendo, ela diminui (4 → 3 → 2 x 4 x 100)', () => {
+test('série balizadora: a de parâmetro de evolução (6 x 150 A2), sempre a mesma, cabendo no tempo da aula', () => {
   const doAvancado = (sessionMinutes) => gerar(atleta({ level: 'avancado', subnivel: 'avancado1', sessionMinutes, prova: prova(200), provas: [prova(200)] }))
     .filter((t) => t.plano.balizadora)
-  const longa = doAvancado(90)
-  assert.ok(longa.length >= 1)
-  assert.ok(longa.every((t) => t.plano.balizadora.serie === '4x4x100-A2'))
-  const curta = doAvancado(40)
-  assert.ok(curta.length >= 1)
-  for (const t of curta) {
-    const vezes = Number(t.plano.balizadora.serie[0])
-    assert.ok(vezes < 4, t.plano.balizadora.serie)
-    assert.ok(t.minutos <= 40 || vezes === 1, `${t.date}: ${t.minutos} min`)
-    const bal = t.partes.find((p) => p.balizadora)
-    assert.equal(bal.metros >= 400 * vezes, true)
+  for (const minutos of [90, 40]) {
+    const bal = doAvancado(minutos)
+    assert.ok(bal.length >= 2)
+    const ids = new Set(bal.map((t) => t.plano.balizadora.serieId))
+    assert.equal(ids.size, 1)
+    for (const t of bal) {
+      assert.ok(t.minutos <= minutos, `${t.date}: ${t.minutos} min`)
+      const parte = t.partes.find((p) => p.balizadora)
+      assert.equal(parte.texto, '6 x 150 m · A2 · crawl')
+      assert.equal(parte.distanciaDaBalizadora, 150)
+      assert.equal(t.plano.balizadora.distancia, 150)
+    }
   }
 })

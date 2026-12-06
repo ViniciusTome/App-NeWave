@@ -22,7 +22,7 @@ import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
 import { contextoDaEscolha } from './geradorNovo/escolha.js'
 import {
-    ajusteDoPeNaSerie, comPeDePatoNaPrincipal, desafioNaSerie, escritaDaMontagem, geradorNovoLigado, modosAbaixo, montarTreinoNovo, repeticoesDivididas, temBorboletaLongaNova, usosDoHistorico, variacaoDeForca,
+    ajusteDoPeNaSerie, balizadoraDaBiblioteca, comPeDePatoNaPrincipal, desafioNaSerie, escritaDaMontagem, geradorNovoLigado, modosAbaixo, montarTreinoNovo, repeticoesDivididas, temBorboletaLongaNova, usosDoHistorico, variacaoDeForca,
 } from './geradorNovo/treino.js'
 import { ajustarAoVolume, metrosEquivalentes } from './geradorNovo/tempo.js'
 
@@ -1701,7 +1701,7 @@ export function lightenTraining(rules, athlete, treino, como = 'degrau') {
     const semA3 = (v) => (v === 'A3' || /^([1-9]|10) AC$/.test(v) ? 'A2' : v)
     const desce = como === 'tirarA3' ? semA3 : degrau
     // (gerador novo: os modos escritos na série principal descem; a série de antes fica guardada para desfazer)
-    const montagem = (treino.plano?.montagem ?? []).map((m) => (m?.novo ? (m.parte === 'principal'
+    const montagem = (treino.plano?.montagem ?? []).map((m) => (m?.novo ? (m.parte === 'principal' && !m.balizadora
         ? { ...m, serie: modosAbaixo(m.serie, como), antesDoAlivio: m.antesDoAlivio ?? m.serie } : m)
         : m?.intensidades
         ? {
@@ -1891,7 +1891,7 @@ export function rescaleTraining(rules, athlete, treino, razao) {
     const partes = treino.partes.map((p, i) => {
         const m = montagem[i]
         // Gerador novo: a versão da série (inteira ou cortada) mais perto da metragem nova, sem passar da inteira
-        if (p.parte === 'principal' && m?.novo) {
+        if (p.parte === 'principal' && m?.novo && !m.balizadora) {
             const r = ajustarAoVolume(m.original ?? m.serie, Math.max(0, p.metros * razao), pronto)
             if (!r || metrosEquivalentes(r.serie, pronto) === p.metros) return p
             montagem[i] = { ...m, serie: r.serie, inteira: r.inteira }
@@ -2096,7 +2096,7 @@ export function applyFocus(rules, athlete, treino, foco, random = Math.random) {
         const m = montagem[i]
         // Gerador novo: respiração = repetições divididas (4 x 100 → 8 x 50); força = outra variação cadastrada
         // com palmar e sem pé de pato
-        if (p.parte === 'principal' && m?.novo) {
+        if (p.parte === 'principal' && m?.novo && !m.balizadora) {
             let nova = null
             if (foco === 'respiracao') {
                 const serie = repeticoesDivididas(m.serie, m.variacao, piscina)
@@ -2779,6 +2779,7 @@ function gerarTreinos({
     const testeAPartirDe = addDays(inicioDosTreinos, rules.diaDoTeste?.semTemposAposDias ?? 30)
     let testeMarcado = false
     let ultimaBalizadora = athlete.ultimaBalizadora ?? null // série balizadora (DEC-C51): a última feita ou montada
+    let balizadoraAnterior = athlete.balizadoraAnterior ?? null // ({ id, variacao } da série de parâmetro de evolução)
     let ultimaUmaPrincipal = null // treino com uma principal só (aulas de duas principais, na Acumulação)
     // Série balizadora (usuário, 2026-12-06): o treino antes e o depois dela não têm repetições de 100 m na principal
     let anteriorCom100 = false
@@ -3055,6 +3056,7 @@ function gerarTreinos({
         let microteste = null
         let balizadora = false
         let vezesNaBalizadora = 0
+        let serieDaBalizadora = null
         // (iniciante sem tempos, pendência 14: o desafio é no descanso — 5" nadando ou com palmar, 10" com pé de pato)
         const semTempos = !doDia.tabela && Boolean(novo) && athlete.level === 'iniciante' && cfgMt?.semTempos
         if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && (doDia.tabela || semTempos) &&
@@ -3076,10 +3078,30 @@ function gerarTreinos({
                 const comBalizadora = (v) => abrirEspacoParaBalizadora(
                     partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos, vezes: v, intervalo }) : p)),
                     athlete.sessionMinutes, minutosDoTreino)
-                vezesNaBalizadora = vezesDaBalizadora(cfgMt.balizadora, athlete)
-                let comEla = comBalizadora(vezesNaBalizadora)
-                while (vezesNaBalizadora > 1 && minutosDoTreino(comEla) > athlete.sessionMinutes) comEla = comBalizadora(--vezesNaBalizadora)
-                partes = comEla
+                // (gerador novo: uma das séries de parâmetro de evolução, sempre a mesma, com o material e as vezes
+                // dela — usuário, 2026-12-06; nenhuma servindo, fica a 4 x 100 A2)
+                // (sobrando 200 m ou mais da principal de sempre: "Depois, X m solto (A1)", como na 4 x 100)
+                const comSobra = (bal) => {
+                    const normal = partes[principal]
+                    const sobra = normal.metros - bal.metros >= 200 ? Math.floor((normal.metros - bal.metros) / 50) * 50 : 0
+                    if (!sobra) return bal
+                    const observacao = [bal.observacao, `Depois, ${sobra} m solto (A1).`].filter(Boolean).join(' ')
+                    return { ...bal, metros: Math.max(bal.metros + sobra, normal.metros), minutos: Math.max(bal.minutos, normal.minutos), observacao }
+                }
+                const comEssa = (bal) => abrirEspacoParaBalizadora(partes.map((p, k) => (k === principal ? comSobra(bal) : p)), athlete.sessionMinutes, minutosDoTreino)
+                const daBiblioteca = novo ? balizadoraDaBiblioteca(rules, bibliotecaNova, prepareAthlete(rules, doDia), balizadoraAnterior,
+                    (bal) => minutosDoTreino(comEssa(bal)) <= athlete.sessionMinutes) : null
+                if (daBiblioteca) {
+                    partes = comEssa(daBiblioteca.parte)
+                    serieDaBalizadora = { serie: `nova:${daBiblioteca.id}`, serieId: daBiblioteca.id, variacao: daBiblioteca.variacao, distancia: daBiblioteca.distancia }
+                    balizadoraAnterior = { id: daBiblioteca.id, variacao: daBiblioteca.variacao }
+                } else {
+                    vezesNaBalizadora = vezesDaBalizadora(cfgMt.balizadora, athlete)
+                    let comEla = comBalizadora(vezesNaBalizadora)
+                    while (vezesNaBalizadora > 1 && minutosDoTreino(comEla) > athlete.sessionMinutes) comEla = comBalizadora(--vezesNaBalizadora)
+                    partes = comEla
+                    serieDaBalizadora = { serie: `${vezesNaBalizadora}x4x100-A2`, distancia: 100 }
+                }
                 balizadora = true
                 depoisDaBalizadora = true
                 ultimaBalizadora = date
@@ -3170,7 +3192,7 @@ function gerarTreinos({
                 ...(novo?.diaDeVolume && { diaDeVolume: true }),
                 ...(comDiaEspecial && { diaDaProva: diaEspecial }),
                 ...(microteste && { microteste }),
-                ...(balizadora && { balizadora: { serie: `${vezesNaBalizadora}x4x100-A2` } }),
+                ...(balizadora && { balizadora: serieDaBalizadora }),
                 montagem,
                 tecnica: tecnicaDoTreino,
                 ...(novo && { geradorNovo: true, ...(novo.faltas.length && { faltouNaBiblioteca: novo.faltas }) }),

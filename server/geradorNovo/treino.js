@@ -6,9 +6,9 @@ import {
   NOMES_DAS_PARTES, fatiasDasPrincipais, nadoContinuo, pesosDasPartes, reducaoDaEtapa, segundosPorMetro, soRitmoLeve, tempoMorto,
 } from '../generator.js'
 import { borboletaLongaComPe, borboletaLongaPode, partsForLevel, pauseOf } from '../series/regras.js'
-import { textoDaSerie } from '../bibliotecaNova.js'
+import { metrosDaSerie, textoDaSerie } from '../bibliotecaNova.js'
 import { montarTecnica, parteDaTecnica } from '../tecnica/index.js'
-import { ajustarModosAoAlvo, contextoDaEscolha, materialDaVariacao, metrosPorModo, variacoesPossiveis } from './escolha.js'
+import { ajustarModosAoAlvo, contextoDaEscolha, materialDaVariacao, metrosPorModo, pesoBase, variacoesPossiveis } from './escolha.js'
 import { chanceDoComplemento, divisaoDaPrincipal, montarPrincipal, partesDoDiaDeVolume, podeTerDiaDeVolume, serieQueCabe, soVelocista } from './montagem.js'
 import { contextoDaSaude, velocidadeNaSaude } from './saude.js'
 import { segundosDaSerie } from './tempo.js'
@@ -462,4 +462,41 @@ export function comPeDePatoNaPrincipal(rules, athlete, treino) {
   if (!trocadas) return { treino, trocadas }
   const partes = treino.partes.map((p, i) => (montagem[i] !== treino.plano.montagem[i] ? { ...p, ...escritaDaMontagem(rules, athlete, montagem[i]) } : p))
   return { treino: { partes, plano: { ...treino.plano, montagem } }, trocadas }
+}
+
+// Série balizadora (usuário, 2026-12-06): uma das séries de parâmetro de evolução da principal (as de referência,
+// marcadas no admin) que serve para o atleta (nível, prova, nados, material). Sempre a mesma, para dar para
+// comparar: a anterior, enquanto ainda serve; senão a de mais peso (no empate, a cadastrada por último: a 6 x 150
+// A2 começa — usuário, 2026-12-06). Com o material da série (a mesma variação da anterior, ou a 1ª permitida), as
+// vezes dela e o que não tem modo em A2.
+// anterior: { id, variacao } da última balizadora; cabe(parte): a série cabe no treino. Devolve a parte da
+// principal ou null (fica a 4 x 100 A2).
+export function balizadoraDaBiblioteca(rules, biblioteca, athlete, anterior = null, cabe = () => true) {
+  const ctx = contextoDaEscolha(athlete, { fase: 'acumulacao', primeiraTransicaoFeita: true })
+  const servem = (biblioteca ?? []).filter((s) => s.parametro && pesoBase(s, 'principal', ctx) > 0)
+    .map((s) => ({ s, peso: pesoBase(s, 'principal', ctx), variacoes: variacoesPermitidas(rules, athlete, ctx, s, 'principal') }))
+    .filter((x) => x.variacoes.length)
+  const ordem = [...servem].sort((a, b) => (a.s.id === anterior?.id ? -1 : b.s.id === anterior?.id ? 1 : b.peso - a.peso || b.s.id - a.s.id))
+  for (const x of ordem) {
+    const r = balizadoraDe(rules, athlete, x, anterior)
+    if (cabe(r.parte)) return r
+  }
+  return null
+}
+
+function balizadoraDe(rules, athlete, escolhida, anterior) {
+  const original = escolhida.s
+  const variacao = escolhida.variacoes.find((x) => x.i === anterior?.variacao && original.id === anterior?.id)?.i ?? escolhida.variacoes[0].i
+  const emA2 = (x) => ({ ...x, modo: x.modo || 'A2' })
+  const serie = {
+    ...original,
+    blocos: original.blocos.map((b) => ({ ...emA2(b), ...(b.alterna && { alterna: b.alterna.map(emA2) }), ...(b.trechos && { trechos: b.trechos.map((t) => ({ ...t, modo: t.modo || 'A2' })) }) })),
+  }
+  // (balizadora: os ajustes de depois — alívio, volume, foco — não mexem nela)
+  const montagem = { novo: true, parte: 'principal', id: original.id, variacao, inteira: true, serie, original, balizadora: true }
+  const distancia = serie.blocos.find((b) => !b.tempo)?.distancia ?? null
+  return {
+    parte: { parte: 'principal', titulo: NOMES_DAS_PARTES.principal, serieId: `nova:${original.id}`, ...escritaDaMontagem(rules, athlete, montagem), metros: metrosDaSerie(serie), balizadora: true, distanciaDaBalizadora: distancia, _montagem: montagem },
+    id: original.id, variacao, distancia,
+  }
 }

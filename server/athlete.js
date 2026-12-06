@@ -935,7 +935,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   const microtestsDone = db.prepare(`
     SELECT difficulty, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL AND plan LIKE '%"microteste"%' ORDER BY date, id
   `)
-  const lastBenchmark = db.prepare(`SELECT MAX(date) AS date FROM trainings WHERE user_id = ? AND date < ? AND plan LIKE '%"balizadora"%'`)
+  const lastBenchmark = db.prepare(`SELECT date, plan FROM trainings WHERE user_id = ? AND date < ? AND plan LIKE '%"balizadora"%' ORDER BY date DESC, id DESC LIMIT 1`)
   const lastTwoReviews = db.prepare('SELECT situacao FROM block_reviews WHERE user_id = ? ORDER BY fim DESC LIMIT 2')
   function microtestesDo(userId, today) {
     const pe = microtestsDone.all(userId).map((r) => ({ nota: r.difficulty, plano: parsePlan(r.plan) }))
@@ -943,9 +943,13 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const estado = findLevelState.get(userId)
     const manter = estado?.preferencia === 'manter' && diasEntre(estado.preferencia_em, today) < (rules?.reclassificacao?.perguntarDeNovoEmDias ?? 84)
     const avaliacoes = lastTwoReviews.all(userId)
+    const ultimaBal = lastBenchmark.get(userId, today)
+    const balAnterior = ultimaBal ? parsePlan(ultimaBal.plan)?.balizadora : null
     return {
       ajusteDoPe: ajusteDoPePelosMicrotestes(pe, rules?.microtestes?.ajusteMaximoDoPe ?? 15),
-      ultimaBalizadora: lastBenchmark.get(userId, today)?.date ?? null,
+      ultimaBalizadora: ultimaBal?.date ?? null,
+      // (a série de parâmetro de evolução da última balizadora: a próxima repete a mesma — usuário, 2026-12-06)
+      balizadoraAnterior: balAnterior?.serieId ? { id: balAnterior.serieId, variacao: balAnterior.variacao ?? 0 } : null,
       preferenciaDeNivel: manter ? 'manter' : null,
       // Estagnado (C38, C47): 2 blocos seguidos sem evoluir, e quer evoluir -> mais microestímulos
       estagnado: !manter && avaliacoes.length === 2 && avaliacoes.every((r) => r.situacao === 'manteve'),
@@ -955,14 +959,16 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Série balizadora (DEC-C51): compara com a anterior (mesma série, condições parecidas). Dentro do
   // esperado: só acompanha. Bem mais lenta: revê a carga (um passo abaixo). Bem mais rápida: registra.
   const benchmarksDone = db.prepare(`
-    SELECT id, date, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND plan LIKE '%"balizadora"%' ORDER BY date DESC, id DESC LIMIT 2
+    SELECT id, date, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND plan LIKE '%"balizadora"%' ORDER BY date DESC, id DESC LIMIT 30
   `)
+  // A mesma série: a de parâmetro de evolução pelo id; a 4 x 100 A2 antiga, qualquer número de séries
+  const mesmaBalizadora = (b) => (b?.serie ?? '').replace(/^\d+x(?=4x100-A2$)/, '')
   function compararBalizadora(userId, today) {
     const cfg = rules?.microtestes?.balizadora
-    const [ultima, anterior] = benchmarksDone.all(userId).map((r) => ({ ...r, plano: parsePlan(r.plan) }))
+    const [ultima, ...outras] = benchmarksDone.all(userId).map((r) => ({ ...r, plano: parsePlan(r.plan) }))
     const atual = ultima?.plano?.balizadora
     if (!cfg || !atual?.resultado || atual.comparacao) return null
-    const antes = anterior?.plano?.balizadora?.resultado
+    const antes = outras.find((r) => r.plano?.balizadora?.resultado && mesmaBalizadora(r.plano.balizadora) === mesmaBalizadora(atual))?.plano.balizadora.resultado
     const variacao = antes ? Math.round(((antes - atual.resultado) / antes) * 1000) / 10 : null
     const situacao = variacao === null ? 'primeira' : variacao >= (cfg.melhor ?? 0.03) * 100 ? 'melhor' : variacao <= -(cfg.pior ?? 0.05) * 100 ? 'pior' : 'dentro'
     setPlan.run(JSON.stringify({ ...ultima.plano, balizadora: { ...atual, comparacao: { anterior: antes ?? null, variacao, situacao } } }), ultima.id, userId)
