@@ -420,6 +420,10 @@ export function openDatabase(path) {
       updated_at       TEXT NOT NULL
     )
   `)
+  // Descer de nível pelo feedback (pendência 17): quando aceitou descer e quando recusou
+  const levelStateCols = db.prepare('PRAGMA table_info(level_state)').all().map((c) => c.name)
+  if (!levelStateCols.includes('descido_em')) db.exec('ALTER TABLE level_state ADD COLUMN descido_em TEXT')
+  if (!levelStateCols.includes('descida_recusada_em')) db.exec('ALTER TABLE level_state ADD COLUMN descida_recusada_em TEXT')
 
   // Prioridades do atleta (DEC-C58, C72): o que ele quer priorizar (fôlego, velocidade, técnica, força),
   // guardado separado da dificuldade. Estilos desta preparação (DEC-C95), na preparação.

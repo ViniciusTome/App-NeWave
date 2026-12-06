@@ -34,6 +34,7 @@
 - **Recusa (C43):** mantém o nível; só sugere de novo com evidência nova ou depois de 8 semanas. Com 2 recusas, pergunta "evoluir ou manter?"; "manter" vale por 12 semanas (C47).
 - **Estabilização (C57):** 14 dias depois do aceite; 3 treinos seguidos pesados nesse período voltam ao subnível anterior, com aviso.
 - **C44:** os critérios principais (sem parar e tempos) e o tempo nadando já estão nos pontos; técnica, frequência e regularidade ficam como complementares (não entram no cálculo).
+- **Descer pelo feedback (pendência 17, 2026-12-06):** depois do degrau 0, Alívio 1 (mais descanso) e Alívio 2 (modo um abaixo); ainda pesado, o app sugere descer 1 subnível e o atleta decide (`ritmos.alivio`). Pedido "os treinos estão pesados" desce um passo na hora.
 - Configuração: `series/regras.json → reclassificacao`. Código: `athlete.js` (level_state, levelSuggestion), `/api/level-suggestion`.
 
 ## Tema 4 · Microtestes, progressão e testes (C11, C13, C38, C47, C49, C51, C54) · feito

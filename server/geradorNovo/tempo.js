@@ -50,6 +50,13 @@ export function atletaDoBloco(athlete, bloco) {
   return { ...athlete, tabela: { ...athlete.tabela, [bloco.distancia]: { A1: t(0), A2: t(1), A3: t(2) } } }
 }
 
+// Alívio (pendência 17): descanso a mais em cada repetição, pela distância (forte, RP e AC não mudam)
+export function descansoDoAlivio(rules, athlete, bloco, valor) {
+  if (!athlete.alivio || bloco.tempo || ['forte', 'RP', 'solto'].includes(valor) || /AC$/.test(valor)) return 0
+  const faixas = rules.ritmos?.alivio?.descansoPorDistancia ?? []
+  return (faixas.find(([ate]) => bloco.distancia <= ate) ?? faixas.at(-1) ?? [0, 0])[1]
+}
+
 // Saída de um bloco (segundos) ou, sem tempos do atleta, o descanso: { saida, descanso, nado, faixa }
 // - descanso escrito: tempo de nado + o descanso escrito (de 5 em 5);
 // - tempo em faixa (pendência 37): de cima = saída − descanso mínimo; de baixo = 10" a menos.
@@ -59,7 +66,8 @@ export function saidaDoBloco(rules, athlete, bloco) {
   const valor = valorDoModo(bloco)
   const base = { distancia: bloco.distancia, repeticoes: bloco.repeticoes, intensidade: valor === 'solto' ? 'solto' : 'A2' }
   if (!athlete.tabela) {
-    const descanso = bloco.descanso ?? (descansoFor(rules, athlete, base, valor === 'solto' || valor === 'forte' || valor === 'RP' ? null : valor, fator) + (athlete.maisDescanso ?? 0))
+    const descanso = (bloco.descanso ?? (descansoFor(rules, athlete, base, valor === 'solto' || valor === 'forte' || valor === 'RP' ? null : valor, fator) + (athlete.maisDescanso ?? 0))) +
+      descansoDoAlivio(rules, athlete, bloco, valor)
     return { saida: null, descanso, nado: null, faixa: null }
   }
   let saida
@@ -71,6 +79,7 @@ export function saidaDoBloco(rules, athlete, bloco) {
   else saida = saidaFor(rules, /AC$/.test(valor) ? athlete : atletaDoBloco(athlete, bloco), { ...base, ...(bloco.descanso ? { descanso: bloco.descanso } : {}) }, valor, fator)
   // (quem compete só 50/100: um pouco mais de descanso, pendência 42 — o descanso escrito já vem somado)
   if (saida && athlete.maisDescanso && !bloco.descanso) saida += athlete.maisDescanso
+  if (saida) saida += descansoDoAlivio(rules, athlete, bloco, valor)
   // (microteste e ajuste do pé de pato: a saída mais rápida, nunca abaixo de 20")
   if (saida && bloco.menosSaida) saida = Math.max(20, saida - bloco.menosSaida)
   const faixa = bloco.faixa && saida ? { de: saida - bloco.faixa - 10, ate: saida - bloco.faixa } : null

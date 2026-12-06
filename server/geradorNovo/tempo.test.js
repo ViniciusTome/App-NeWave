@@ -145,3 +145,19 @@ test('corte de repetições alternando nados mantém o ciclo inteiro', () => {
   const s = { id: 1, vezes: 1, blocos: [{ repeticoes: 2, distancia: 200, alterna: [{ nado: 'crawl' }, { nado: 'costas' }] }, { repeticoes: 4, distancia: 50, alterna: [{ nado: 'crawl' }, { nado: 'costas' }] }] }
   for (const { serie } of versoesDaSerie(s)) for (const b of serie.blocos) assert.equal(b.repeticoes % 2, 0)
 })
+
+test('alívio (pendência 17): descanso a mais pela distância; forte, RP e AC não mudam', () => {
+  const a = atleta()
+  const al = atleta({ alivio: 1 })
+  const mais = (b) => saidaDoBloco(rules, al, bloco(b)).saida - saidaDoBloco(rules, a, bloco(b)).saida
+  assert.equal(mais({ distancia: 50 }), 5)
+  assert.equal(mais({ distancia: 100 }), 10)
+  assert.equal(mais({ distancia: 200 }), 15)
+  assert.equal(mais({ distancia: 400 }), 20)
+  assert.equal(mais({ distancia: 150 }), 15)
+  assert.equal(mais({ distancia: 100, modo: 'forte' }), 0)
+  assert.equal(mais({ distancia: 100, modo: '10 AC' }), 0)
+  // sem tempos do atleta: o descanso aumenta
+  const semTempo = (x) => saidaDoBloco(rules, { level: 'intermediario', alivio: x }, bloco({ distancia: 100 })).descanso
+  assert.equal(semTempo(1) - semTempo(0), 10)
+})

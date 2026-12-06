@@ -176,3 +176,21 @@ test('modelo da preparação: Geral, Específico ou os dois', async () => {
   assert.ok(pesoBase(os2, 'principal', { ...ctx, especifico: true }) > 0)
   assert.equal(pesoBase(validarSerie(base).serie, 'principal', { ...ctx, especifico: true }), 0)
 })
+
+test('alívio 2 (pendência 17): o modo um abaixo na principal; a velocidade não muda', async () => {
+  const { escritaDaMontagem } = await import('./treino.js')
+  const { prepareAthlete } = await import('../generator.js')
+  const { loadRules } = await import('../series/regras.js')
+  const regras = loadRules()
+  const a = (alivio) => prepareAthlete(regras, { level: 'intermediario', strokes: ['crawl'], time400: { hundredths: 36000 }, alivio })
+  const b = (modo) => ({ repeticoes: 4, distancia: 100, tempo: null, modo, nado: 'crawl', descanso: null, troca: null, trechos: null, alterna: null, faixa: null, intervaloDepois: null })
+  const s = { id: 1, vezes: 1, blocos: [b('A3'), b('A2'), b('forte')], variacoes: [{ equipamentos: [[]] }], tipo: 'aerobica' }
+  const m = (parte) => ({ novo: true, parte, serie: s, variacao: 0 })
+  const valores = (x) => x.intensidades.valores
+  const normal = escritaDaMontagem(regras, a(0), m('principal'))
+  assert.ok(valores(normal).includes('A3') && !valores(normal).includes('A1'))
+  const leve = escritaDaMontagem(regras, a(2), m('principal'))
+  assert.ok(valores(leve).includes('A1') && valores(leve).includes('A2'), valores(leve).join())
+  assert.ok(leve.minutos > escritaDaMontagem(regras, a(0), m('principal')).minutos)
+  assert.equal(escritaDaMontagem(regras, a(2), m('velocidade')).texto, escritaDaMontagem(regras, a(0), m('velocidade')).texto)
+})

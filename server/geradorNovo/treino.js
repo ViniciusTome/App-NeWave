@@ -66,9 +66,14 @@ function comMaisDescanso(serie) {
 
 // O que a parte mostra, a partir da montagem guardada no plano (serve também para refazer com um tempo novo ou
 // outra metragem): texto, card do caderno, intensidades, nado, material, minutos e estilos
-export function escritaDaMontagem(rules, athlete, m) {
+// Alívio (pendência 17): vale na principal, na perna e nas outras partes com modo; nunca na velocidade
+const PARTES_SEM_ALIVIO = ['velocidade', 'aquecimento', 'solto', 'soltura']
+export function escritaDaMontagem(rules, athleteDoTreino, m) {
+  const alivio = PARTES_SEM_ALIVIO.includes(m.parte) ? 0 : athleteDoTreino.alivio ?? 0
+  const athlete = alivio === (athleteDoTreino.alivio ?? 0) ? athleteDoTreino : { ...athleteDoTreino, alivio }
   const doAtleta = m.maisDescanso ? { ...athlete, maisDescanso: VELOCISTA.maisDescansoPorRepeticao } : athlete
-  const serie = m.maisDescanso ? comMaisDescanso(m.serie) : m.serie
+  const daMontagem = alivio >= 2 ? modosAbaixo(m.serie, 'alivio') : m.serie
+  const serie = m.maisDescanso ? comMaisDescanso(daMontagem) : daMontagem
   const variacao = m.variacao ?? 0
   const texto = textoDaSerie(serie, variacao)
   return {
@@ -302,7 +307,9 @@ export const variacoesPermitidas = (rules, athlete, ctx, serie, parte) =>
 export function modosAbaixo(serie, como = 'degrau') {
   const degrau = (m) => (m === 'A3' ? 'A2' : m === 'A2' ? 'A1' : m === 'forte' ? 'A3' : m === 'RP' || /AC$/.test(m ?? '') ? 'A2' : m)
   const semA3 = (m) => (FORTES.has(m) ? 'A2' : m)
-  const desce = como === 'tirarA3' ? semA3 : degrau
+  // ('alivio', pendência 17: só o A3 e o A2 descem um; forte, RP e AC ficam)
+  const alivio = (m) => (m === 'A3' ? 'A2' : m === 'A2' ? 'A1' : m)
+  const desce = como === 'tirarA3' ? semA3 : como === 'alivio' ? alivio : degrau
   return {
     ...serie,
     blocos: serie.blocos.map((b) => ({
