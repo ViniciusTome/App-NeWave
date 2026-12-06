@@ -6,7 +6,7 @@ import styles from './admin.module.css'
 // calcula os tempos, só diminui o volume e só tira material por segurança (Etapa 2). Enquanto ele não
 // disser que terminou, os treinos continuam com a biblioteca atual.
 
-const BLOCO_VAZIO = { repeticoes: '', porTempo: false, minutos: '', distancia: '', modo: '', nado: 'crawl', como: 'nadando', doMeio: false, trechos: null, troca: null, descanso: '', comFaixa: false, faixa: '', intervaloDepois: '' }
+const BLOCO_VAZIO = { repeticoes: '', porTempo: false, minutos: '', distancia: '', modo: '', nado: 'crawl', como: 'nadando', doMeio: false, deCima: false, trechos: null, troca: null, descanso: '', comFaixa: false, faixa: '', intervaloDepois: '' }
 const numero = (v) => Number(String(v).replace(',', '.'))
 const trechosParaEnvio = (t) => (t ? t.map((x) => ({ ...x, metros: numero(x.metros), nado: x.nado || null, como: x.como || null })) : null)
 // Divide a repetição em 2 trechos (ex.: 75 = 50 + 25), para começar
@@ -548,7 +548,10 @@ export const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo, onSalvoConti
                             </label>
                         )}
                         {!b.porTempo && (
-                            <label className={styles.marca}><input type='checkbox' checked={Boolean(b.doMeio)} onChange={(e) => mudaBloco(i, 'doMeio', e.target.checked)} /> Saída do meio da piscina</label>
+                            <>
+                                <label className={styles.marca}><input type='checkbox' checked={Boolean(b.doMeio)} onChange={(e) => { mudaBloco(i, 'doMeio', e.target.checked); if (e.target.checked) mudaBloco(i, 'deCima', false) }} /> Saída do meio da piscina</label>
+                                <label className={styles.marca}><input type='checkbox' checked={Boolean(b.deCima)} onChange={(e) => { mudaBloco(i, 'deCima', e.target.checked); if (e.target.checked) mudaBloco(i, 'doMeio', false) }} /> Saída de cima</label>
+                            </>
                         )}
                         {!b.porTempo && !b.alterna && (
                             <div className={`${styles.campo} ${styles.intervaloDepois}`}>

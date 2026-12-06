@@ -30,9 +30,7 @@ export const OPCOES = {
   modos: [
     ['', '(sem modo)'], ['A1', 'A1'], ['A2', 'A2'], ['A3', 'A3'],
     ['5 AC', '5 AC'], ['10 AC', '10 AC'], ['15 AC', '15 AC'], ['20 AC', '20 AC'], ['30 AC', '30 AC'],
-    ['NEG', 'NEG'], ['POS', 'POS'], ['sai/che', 'Saída e chegada'], ['virada', 'Virada'],
-    // Saída de cima (usuário, 2026-12-05): cada repetição começa com a saída do bloco, para treinar saídas nas séries
-    ['saida_acima', 'Saída de cima'], ['RP', 'Ritmo de prova'], ['forte', 'Forte'], ['solto', 'Solto'],
+    ['NEG', 'NEG'], ['POS', 'POS'], ['sai/che', 'Saída e chegada'], ['virada', 'Virada'], ['RP', 'Ritmo de prova'], ['forte', 'Forte'], ['solto', 'Solto'],
   ],
   nados: [
     ['crawl', 'Crawl'], ['costas', 'Costas'], ['peito', 'Peito'], ['borboleta', 'Borboleta'], ['medley', 'Medley'],
@@ -113,15 +111,19 @@ export function validarSerie(entrada) {
   // ('intervaloDepois' de cada bloco; o antigo, igual para todos, vale onde o bloco não tem o dele)
   const intervaloComum = segundosOuNulo(e.intervaloBlocos ?? e.intervaloDegraus)
   const blocos = Array.isArray(e.blocos) ? e.blocos.map((b, i, todos) => ({
-    repeticoes: Number(b?.repeticoes), tempo: segundosOuNulo(b?.tempo), distancia: segundosOuNulo(b?.tempo) !== null ? null : Number(b?.distancia), modo: b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
+    repeticoes: Number(b?.repeticoes), tempo: segundosOuNulo(b?.tempo), distancia: segundosOuNulo(b?.tempo) !== null ? null : Number(b?.distancia), modo: b?.modo === 'saida_acima' ? '' : b?.modo ?? '', nado: b?.nado, descanso: segundosOuNulo(b?.descanso),
     // Tempo em faixa (pendência 37): o descanso mínimo garantido; a faixa sai da saída do atleta (Etapa 2)
     faixa: segundosOuNulo(b?.faixa),
-    troca: trocaDe(b?.troca), como: comoDe(b?.como), doMeio: Boolean(b?.doMeio), trechos: trechosDe(b?.trechos),
+    troca: trocaDe(b?.troca), como: comoDe(b?.como), doMeio: Boolean(b?.doMeio),
+    // Saída de cima (usuário, 2026-12-06): marcação do bloco, ao lado da saída do meio — assim combina com o modo
+    // (ex.: RP com saída de cima). (Em 2026-12-05 foi um modo: 'saida_acima' vira a marcação.)
+    deCima: Boolean(b?.deCima) || b?.modo === 'saida_acima', trechos: trechosDe(b?.trechos),
     // (cada item da sequência: 'vezes' = quantas repetições seguidas iguais, ex.: 1ª–4ª A1, 5ª–8ª A2)
     alterna: Array.isArray(b?.alterna) && b.alterna.length ? b.alterna.map(itemDaAlternancia) : null,
     intervaloDepois: i < todos.length - 1 ? segundosOuNulo(b?.intervaloDepois !== undefined ? b.intervaloDepois : intervaloComum) : null,
   })) : []
   // Trechos: a soma tem que dar a metragem da repetição; cada um com modo
+  blocos.forEach((b, i) => { if (b.doMeio && b.deCima) erros.push(`Bloco ${i + 1}: saída do meio ou saída de cima, não as duas.`) })
   const confereTrechos = (lista, b, onde) => {
     if (!lista) return null
     if (b.tempo !== null) return null
@@ -273,7 +275,7 @@ const chaveDaSerie = (serie, comModo) => JSON.stringify({
   vezes: serie.vezes,
   ...(serie.nadosPorSerie && { nadosPorSerie: serie.nadosPorSerie }),
   blocos: serie.blocos.map((b) => [b.repeticoes, b.tempo ? `${b.tempo}s` : b.distancia, comModo ? b.modo : null, b.nado,
-    b.troca ?? null, b.alterna ? b.alterna.map((x) => [comModo ? x.modo : null, x.nado, x.troca ?? null, ...extras(x, comModo), x.vezes ?? 1]) : null, ...extras(b, comModo), b.doMeio ? 'meio' : null]),
+    b.troca ?? null, b.alterna ? b.alterna.map((x) => [comModo ? x.modo : null, x.nado, x.troca ?? null, ...extras(x, comModo), x.vezes ?? 1]) : null, ...extras(b, comModo), b.doMeio ? 'meio' : null, ...(b.deCima ? ['cima'] : [])]),
 })
 const chaveDoEquipamento = (serie) => JSON.stringify(serie.variacoes.map((v) => JSON.stringify(v.porSerie ?? [v.equipamentos, v.porRepeticao ?? null])).sort())
 export function parecenca(a, b) {
@@ -349,7 +351,7 @@ export function textoDaSerie(serie, variacao = 0) {
   const antigo = serie.intervaloBlocos ?? serie.intervaloDegraus ?? null
   const linhas = serie.blocos.flatMap((b, i) => {
     const linha = [
-      `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${emMetros(b.distancia)} m`}${b.doMeio ? ' do meio' : ''}`,
+      `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : `${emMetros(b.distancia)} m`}${b.doMeio ? ' do meio' : ''}${b.deCima ? ' saída de cima' : ''}`,
       // (com modo e nado alternando numa série, o modo fica na linha de cada série)
       ...(b.alterna ? [textoDaAlternancia(b.alterna, b.repeticoes)] : trechosProprios(b.trechos) ? [textoDosTrechos(b.trechos, b)] : [b.trechos ? textoDosTrechos(b.trechos) : b.modo && !nps?.some((x) => x[i]?.alterna) ? MODO[b.modo] : null, COMO[b.como],
         b.como === 'ondulacao' ? null : b.troca ? textoDaTroca(b.troca) : nps ? null : NADO[b.nado]?.toLowerCase()]),
