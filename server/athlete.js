@@ -1802,10 +1802,14 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   const findContinuoAviso = db.prepare('SELECT dados FROM continuo_avisos WHERE user_id = ?')
   const deleteContinuoAviso = db.prepare('DELETE FROM continuo_avisos WHERE user_id = ?')
 
+  // Parada de 3 meses ou mais (usuário, 2026-12-06): a readaptação é só de crawl, e os estilos começam a
+  // contar do fim dela
+  const paradaDe3Meses = (recentBreak) => (rules.periodizacao?.maisDezNaReadaptacao?.paradas ?? []).includes(recentBreak)
   const voltaDosEstilosDe = (userId) => {
     const row = readaptationRow.get(userId)
     if (!row || !breakStartsReadaptation(row.recent_break)) return null
-    const desde = row.recent_break_date ?? '0000-01-01'
+    const fim = paradaDe3Meses(row.recent_break) ? readaptationState(userId).terminouEm : null
+    const desde = fim ?? row.recent_break_date ?? '0000-01-01'
     return firstDoneFrom.get(userId, desde).date ?? (desde === '0000-01-01' ? null : desde)
   }
 
@@ -2162,9 +2166,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           primeiroA1: countPreparations.get(userId).total <= 1 || recemPromovido(userId, level) || ['6m_1a', '1_2a', 'mais_2a', 'mais_6m'].includes(profile.recentBreak) ||
             Boolean(profile.injuries) || Boolean(profile.parq?.sim) || ['iniciante1', 'iniciante2'].includes(level.subnivel),
           // (só quem ficou parado 3 meses ou mais — usuário, 2026-12-06; a readaptação pelas faltas não soma)
-          todaAcumulacao: Boolean(level.readaptacao?.ativa) && level.readaptacao.motivo === 'anamnese' &&
-            (rules.periodizacao?.maisDezNaReadaptacao?.paradas ?? []).includes(profile.recentBreak),
+          todaAcumulacao: Boolean(level.readaptacao?.ativa) && level.readaptacao.motivo === 'anamnese' && paradaDe3Meses(profile.recentBreak),
         },
+        // Volta de 3 meses ou mais: só crawl enquanto a readaptação durar (usuário, 2026-12-06)
+        soCrawlNaVolta: Boolean(level.readaptacao?.ativa) && level.readaptacao.motivo === 'anamnese' && paradaDe3Meses(profile.recentBreak),
         // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
         subnivel: level.subnivel ?? null,
         // Intermediário experiente ou recém-promovido (DEC-C16, C18, C19): a velocidade

@@ -291,7 +291,7 @@
     "segundos": 5,
     "ajusteMaximoDoPe": 15,
     "semTempos": { "_comentario": "Pendência 14 (usuário, 2026-12-06): o iniciante sem tempos (descanso no lugar da saída) também tem o microteste, no descanso: 'segundos' a menos nadando ou com palmar, 'comPeDePato' com pé de pato (alternando como o do pé de pato). Nunca abaixo de 10\".", "segundos": 5, "comPeDePato": 10 },
-    "balizadora": { "dias": 28, "diasIniciante": 21, "melhor": 0.03, "pior": 0.05 }
+    "balizadora": { "dias": 28, "diasIniciante": 21, "melhor": 0.03, "pior": 0.05, "_comentarioVezes": "Usuário, 2026-12-06: 4 x 100 A2 crawl repetida pelo subnível (iniciante 1x, Intermediário 1 2x, Intermediário 2 3x, do Intermediário 3 para cima 4x), com intervaloEntreSeries segundos entre as séries. O atleta não sabe que é a balizadora. O treino antes e o depois dela não têm repetições de 100 m na principal.", "vezesPorSubnivel": { "iniciante": 1, "iniciante1": 1, "iniciante2": 1, "intermediario1": 2, "intermediario2": 3, "padrao": 4 }, "intervaloEntreSeries": 120 }
   },
   "reclassificacao": {
     "_comentario": "DEC-C42 a C45, C56, C57 (usuário, 2026-11-30: aplicar). O app sugere subir de subnível e o atleta decide. Evidência = o subnível calculado (pontos da DEC-L04) acima do confirmado por 'acompanhamentoEmDias' (melhora que se repete); teste novo com o nível acima sugere na hora (C56). Competição: na Realização só espera (sugere depois). Recusou: só sugere de novo com evidência nova ou depois de 'sugerirDeNovoEmDias'; com 'recusasParaPerguntar' recusas, pergunta se quer evoluir ou manter ('manter' vale por 'perguntarDeNovoEmDias'). Aceitou: 'estabilizacaoEmDias' dias de estabilização; 3 treinos seguidos pesados nesse período voltam ao subnível anterior.",

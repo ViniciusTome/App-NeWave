@@ -42,9 +42,10 @@ export function divisaoDaPrincipal(ctx, random = Math.random) {
 // Dia de volume (pendência 35): só Acumulação, intermediário para cima, prova de 200 / 400+ ou
 // condicionamento sem prova. Frequência pelos dias de treino da semana: 1 → a cada 3 semanas; 2 ou 3 → a cada
 // 2; 4 ou mais → toda semana (um por semana, no `diaDaSemana` 0 = o 1º treino da semana).
+export const podeTerDiaDeVolume = (ctx, nivel) => ctx.fase === 'acumulacao' && Boolean(nivel) && nivel !== 'iniciante' &&
+  (!ctx.compete || ctx.provas.some((p) => p === '200' || p === '400+'))
 export function eDiaDeVolume(ctx, { nivel, diasPorSemana, semanaDaFase, diaDaSemana }) {
-  if (ctx.fase !== 'acumulacao' || !nivel || nivel === 'iniciante') return false
-  if (ctx.compete && !ctx.provas.some((p) => p === '200' || p === '400+')) return false
+  if (!podeTerDiaDeVolume(ctx, nivel)) return false
   const cada = diasPorSemana <= 1 ? 3 : diasPorSemana <= 3 ? 2 : 1
   return semanaDaFase % cada === 0 && diaDaSemana === 0
 }

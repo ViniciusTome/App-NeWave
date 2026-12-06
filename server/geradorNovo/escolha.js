@@ -106,7 +106,8 @@ export function contextoDaEscolha(athlete, extra = {}) {
     subnivel: athlete.subnivel ?? null,
     compete: provas.length > 0,
     provas: [...new Set(provas.flatMap((p) => grupoDaProva(Number(p.distancia))))],
-    estiloDaProva: provas.find((p) => p.estilo && p.estilo !== 'livre')?.estilo ?? null,
+    // (volta de 3 meses ou mais, na readaptação: só crawl — usuário, 2026-12-06)
+    estiloDaProva: athlete.soCrawlNaVolta ? null : provas.find((p) => p.estilo && p.estilo !== 'livre')?.estilo ?? null,
     strokes: athlete.strokes ?? ['crawl'],
     secondStroke: athlete.secondStroke ?? null,
     worstStroke: athlete.worstStroke ?? null,
