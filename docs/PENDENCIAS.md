@@ -129,12 +129,27 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - **Sem competição:** o treinador pensa primeiro no objetivo e no estímulo, depois nos
       modos, estilos e tempos.
     - **Com competição:** pensa primeiro nos estilos e nas provas que o atleta vai nadar.
-18. **Distribuição do aeróbico (A1/A2/A3).** O esboço do início do projeto dizia "aeróbico 50%
+18. **Distribuição do aeróbico (A1/A2/A3).** — ✅ feito no gerador novo (v0.7.7). O esboço do início do projeto dizia "aeróbico 50%
     (A1 60%, A2 30%, A3 20%; não são usados todos no mesmo dia)" e nunca entrou numa decisão.
     - Hoje: Acumulação só A1/A2 sorteados por padrões (sem proporção alvo); Transição metade
       "por intensidade" (padrões A1-A2-A3) e metade AC/final forte/NEG/POS/sai-che; Realização
       30/35/35; só o Específico tem proporção (Transição A3 40 · A2 50 · A1 10, DEC-L05).
     - O usuário vai pensar em outro jeito de distribuir (2026-12-01). Até lá, fica como está.
+    - ✅ **Feito no gerador novo (v0.7.7, usuário, 2026-12-06):** proporção alvo dos metros da principal por fase e
+      subnível (`regras.json → geradorNovo.distribuicaoDosModos`): Acumulação do Intermediário 3: A1 82 · A2 18;
+      Transição: Intermediário 2 A1 75 · A2 11 · A3 14; Intermediário 3 A1 55 · A2 21 · A3 14; Avançado 1 e 2
+      A1 30 · A2 43 · A3 21. Os outros (forte, AC, RP, NEG, POS) ficam livres; sem alvo, como antes.
+      - **Sorteio:** as séries que aproximam a fase do alvo ganham peso (até 4x); as que afastam perdem (até 1/4).
+      - **Ajuste do modo:** na série escolhida, blocos simples sobem ou descem um degrau (A1 ↔ A2 ↔ A3) quando isso
+        aproxima a fase do alvo; nunca A3 em dia sem A3, nem no dia leve. O usuário vai cadastrar mais séries de A2 e
+        A3 (Intermediário 3 e quem nada 50/100), e o ajuste vai precisar mexer menos.
+      - A distância ao alvo é ao quadrado (o modo mais longe pesa mais) e os dias que podem ter A3 compensam os que
+        não podem (sem A3 seguido, recuperação), até o dobro do alvo do A3 nesses dias.
+      - Simulação (8 sorteios): Int 2 Transição A1 75 · A2 11 · A3 12; Int 3 Acumulação A1 83 · A2 17, Transição
+        A1 54 · A2 18 · A3 15; Avançado 1 A1 24 · A2 34 · A3 20 (forte 22); Avançado 2 A1 29 · A2 38 · A3 23.
+      - **Espera corrigida:** com todas as séries na espera, volta a que está há mais tempo sem sair (antes olhava o
+        primeiro uso e a mesma série saía vários treinos seguidos); e uma fora da espera que encha metade da parte
+        vem antes de repetir.
 19. **Biblioteca nova, Etapa 2: séries só de Acumulação que não são aeróbicas.** Antes de fazer a Etapa 2,
     perguntar ao usuário se entram na Transição (chance pequena) ou nunca. Ver
     `_reversa_sdd/forward/biblioteca-nova.md`, "Fases no sorteio".

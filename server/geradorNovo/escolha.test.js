@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { candidatas, chaveDeGemea, materialNosLongos, contextoDaEscolha, escolherSerie, escolherVariacao, espera, nadaOsNados, pesoBase, PESOS, temAC } from './escolha.js'
+import { ajustarModosAoAlvo, candidatas, chaveDeGemea, metrosPorModo, pesoDaDistribuicao, materialNosLongos, contextoDaEscolha, escolherSerie, escolherVariacao, espera, nadaOsNados, pesoBase, PESOS, temAC } from './escolha.js'
 
 const biblioteca = JSON.parse(readFileSync(new URL('../series/biblioteca-nova.json', import.meta.url)))
 const ctx = (extra = {}) => ({
@@ -139,4 +139,43 @@ test('escolha: repetição no máximo o dobro do que o atleta nada sem parar; pa
   assert.ok(comPe > 1150, String(comPe)) // 3 contra 1,75 (Transição) ≈ 63%
   // sem a distância sem parar (não informada): sem a regra
   assert.ok(pesoBase(serie(1, { blocos: [bloco({ repeticoes: 2, distancia: 800 })] }), 'principal', ctx({ semPararAte: null })) > 0)
+})
+
+test('distribuição do A1/A2/A3 (pendência 18): peso pela proporção alvo e ajuste do modo', () => {
+  const b = (modo, extra = {}) => ({ repeticoes: 4, distancia: 100, tempo: null, modo, nado: 'crawl', alterna: null, trechos: null, ...extra })
+  const serieDe = (...blocos) => ({ id: 1, vezes: 1, blocos })
+  assert.deepEqual(metrosPorModo(serieDe(b(''), b('A2'), b('forte'))), { A1: 400, A2: 400, A3: 0, outros: 400 })
+  const ctx = { fase: 'transicao', alvoDosModos: { A1: 0.5, A2: 0.3, A3: 0.2 } }
+  // A fase até aqui só com A1: as séries com A2/A3 ganham peso; outra só A1 perde
+  const usos = [{ parte: 'principal', fase: 'transicao', modos: { A1: 2000, A2: 0, A3: 0, outros: 0 } }]
+  assert.equal(pesoDaDistribuicao(serieDe(b('A2'), b('A3')), ctx, usos), PESOS.limitesDaDistribuicao[1])
+  assert.ok(pesoDaDistribuicao(serieDe(b('A1')), ctx, usos) <= 1)
+  const meio = [{ parte: 'principal', fase: 'transicao', modos: { A1: 500, A2: 300, A3: 200, outros: 0 } }]
+  assert.ok(pesoDaDistribuicao(serieDe(b('A3'), b('A3'), b('A3'), b('A3')), ctx, meio) < 1, 'afasta do alvo: perde')
+  assert.equal(pesoDaDistribuicao(serieDe(b('A1')), { fase: 'transicao' }, usos), 1, 'sem alvo: peso 1')
+  // (usos de outra fase não contam)
+  assert.equal(pesoDaDistribuicao(serieDe(b('A2')), ctx, [{ ...usos[0], fase: 'acumulacao' }]), pesoDaDistribuicao(serieDe(b('A2')), ctx, []))
+  // Ajuste: com a fase só em A1, blocos sobem um degrau; sem A3 no dia, nada vira A3
+  const ajustada = ajustarModosAoAlvo(serieDe(b(''), b(''), b('')), ctx, usos)
+  const modos = ajustada.blocos.map((x) => x.modo)
+  assert.ok(modos.includes('A2'), modos.join())
+  assert.ok(!ajustarModosAoAlvo(serieDe(b(''), b('A2'), b('A2')), ctx, usos, { semA3: true }).blocos.some((x) => x.modo === 'A3'))
+  // Blocos com tempo, forte ou alternância de modos diferentes não mudam; alternância no mesmo modo muda junto
+  const fixa = serieDe(b('forte'), b('', { tempo: 60 }), b('', { alterna: [{ modo: '' }, { modo: 'A2' }] }))
+  assert.deepEqual(ajustarModosAoAlvo(fixa, ctx, usos), fixa)
+  const junto = ajustarModosAoAlvo(serieDe(b('', { alterna: [{ modo: '', nado: 'crawl' }, { modo: '', nado: 'costas' }] })), ctx, usos)
+  assert.deepEqual(junto.blocos[0].alterna.map((x) => x.modo), [junto.blocos[0].modo, junto.blocos[0].modo])
+  assert.notEqual(junto.blocos[0].modo, '')
+  // Já no alvo: não muda
+  const noAlvo = [{ parte: 'principal', fase: 'transicao', modos: { A1: 500, A2: 300, A3: 200, outros: 0 } }]
+  const s = serieDe(b('A1'), b('A1'), b('A2'))
+  assert.ok(ajustarModosAoAlvo(s, ctx, noAlvo).blocos.filter((x, i) => x.modo !== s.blocos[i].modo).length <= 1)
+})
+
+test('espera: todas na espera -> volta a que está há mais tempo sem sair (pelo último uso)', () => {
+  const ctx = contextoDaEscolha({ level: 'intermediario', subnivel: 'intermediario2', strokes: ['crawl'], equipment: [], continuousDistance: 'mais_2000', sessionMinutes: 60 }, { fase: 'acumulacao', data: '2026-12-10' })
+  const serie = (id) => ({ id, ativa: true, objetivos: ['treino'], partes: ['principal'], fases: [], provas: [], niveis: [], outrosPublicos: [], tipo: 'aerobica', vezes: 1, blocos: [{ repeticoes: 4, distancia: 100, modo: '', nado: 'crawl' }], variacoes: [{ equipamentos: [[]] }] })
+  // A série 1 saiu há muito tempo e também ontem; a 2 saiu há 10 dias: volta a 2
+  const usos = [{ id: 1, data: '2026-11-01' }, { id: 2, data: '2026-11-30' }, { id: 1, data: '2026-12-09' }]
+  for (let i = 0; i < 5; i++) assert.equal(escolherSerie([serie(1), serie(2)], 'principal', ctx, usos).serie.id, 2)
 })
