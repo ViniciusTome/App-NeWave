@@ -363,3 +363,37 @@
     flex: 0 0 auto;
     max-width: 50%;
 }
+
+/* A chave na frente da série ("1ª série: PR CR" → "2x A2 (22")"): a chave e o a/c do tamanho do texto; quem quebra
+   a linha é o rótulo (antes o a/c ficava por cima do tempo — simulação da Etapa 3.5) */
+.grande .comSeta > .antesDaSeta {
+    flex: 0 1 auto;
+    min-width: 6.5em;
+}
+
+.grande .comSeta > .grupo {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+/* Série sem chave (só vezes, nado, modo e intervalo, um embaixo do outro): o a/c na frente, no meio da altura,
+   não embaixo (usuário, 2026-12-06) */
+.grande .linha:has(> .simples) {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    column-gap: 12px;
+}
+
+.grande .linha > .simples {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.grande .linha:has(> .simples) > .saida {
+    margin-left: 0;
+    flex: none;
+}

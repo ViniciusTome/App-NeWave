@@ -72,7 +72,9 @@ function textoDoNado(athlete, b, nado) {
 
 const textoDosTrechos = (athlete, trechos, b) => trechos.map((t) => {
   const nado = t.nado || t.como ? ` ${textoDoNado(athlete, { ...b, como: t.como || b.como, troca: null }, t.nado || b.nado)}` : ''
-  return `${metros(t.metros)} ${t.modo ? MODO[t.modo] ?? t.modo : 'NAD'}${nado}`
+  // (trecho de perna sem modo: só "PR CO", sem o "NAD" — nadando e perna se contradizem; simulação da Etapa 3.5)
+  const perna = (t.como || b.como) === 'perna'
+  return `${metros(t.metros)}${t.modo ? ` ${MODO[t.modo] ?? t.modo}` : perna ? '' : ' NAD'}${nado}`
 }).join(' + ')
 
 const quantidade = (b) => `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : metros(b.distancia)}${b.doMeio ? ' do meio' : ''}${b.deCima ? ' saída de cima' : ''}`

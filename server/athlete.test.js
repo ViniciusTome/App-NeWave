@@ -1305,6 +1305,15 @@ test('volta de 3+ meses: até a readaptação terminar, só crawl; depois os est
     const texto = JSON.stringify(t.partes ?? t.sections ?? t)
     const i = texto.search(estilos); assert.ok(i < 0, `${t.date}: ${texto.slice(Math.max(0, i - 300), i + 80)}`)
   }
+  // A readaptação termina (3 treinos seguidos sem nota pesada): os treinos que faltam são refeitos, com os estilos
+  // (antes ficavam só crawl até o fim da preparação — simulação da Etapa 3.5)
+  for (let k = 0; k < 3; k++) {
+    const [t] = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
+    assert.equal((await api(`/api/trainings/${t.id}/complete?today=${hoje}`, { method: 'POST', cookie, body: { difficulty: 5 } })).status, 200)
+  }
+  assert.ok(db.prepare("SELECT 1 FROM plan_changes WHERE user_id = ? AND motivo = 'Readaptação concluída: os estilos voltam aos treinos'").get(user.id))
+  const depois = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings
+  assert.ok(depois.some((t) => estilos.test(JSON.stringify(t.partes ?? t))), 'os estilos voltam')
   db.close()
 })
 

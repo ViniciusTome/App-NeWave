@@ -66,7 +66,7 @@ const equipamentosDa = (s) => {
 
 const publicos = (s) => [s, ...(s.outrosPublicos ?? [])]
 
-// filtros: { objetivo, texto, metrosMin, metrosMax, fase, prova, modo, nado, equipamento } ('' = todos; fase/prova
+// filtros: { objetivo, texto, metrosMin, metrosMax, fase, prova, modo, nado, equipamento, parametro ('sim'/'nao') } ('' = todos; fase/prova
 // 'sem' = sem marcação; equipamento 'nenhum' = série sem material)
 export function filtrarSeries(series, f = {}, nomes) {
     const min = Number(f.metrosMin) || 0
@@ -75,6 +75,8 @@ export function filtrarSeries(series, f = {}, nomes) {
     return series.filter((s) => {
         if (f.objetivo && !(s.objetivos ?? [s.objetivo ?? 'treino']).includes(f.objetivo)) return false
         if (!bateTexto(s, f.texto, nomes)) return false
+        // Parâmetro de evolução (as séries balizadoras): 'sim' só elas, 'nao' as outras
+        if (f.parametro && Boolean(s.parametro) !== (f.parametro === 'sim')) return false
         // Volume: séries por tempo (sem metragem) ficam de fora quando o volume está filtrado
         if (comVolume && (!s.metros || s.metros < min || s.metros > max)) return false
         if (f.fase && !publicos(s).some((p) => (f.fase === 'sem' ? !p.fases?.length : (p.fases ?? []).includes(f.fase)))) return false

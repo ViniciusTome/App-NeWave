@@ -93,7 +93,7 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
     const continuo = training?.partes?.find((p) => p.parte === 'continuo') ?? null
     // Teste (DEC-C54): completou? Incompleto não vale e o app marca a próxima tentativa
     const teste = training?.partes?.find((p) => p.parte === 'teste') ?? null
-    // Série balizadora (DEC-C51): o tempo médio dos 100 m (opcional)
+    // Série balizadora (DEC-C51): o tempo médio das repetições (100 m, 150 m...), opcional
     const balizadora = training?.partes?.find((p) => p.balizadora) ?? null
     const [minBal, setMinBal] = useState('')
     const [segBal, setSegBal] = useState('')
@@ -168,7 +168,7 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
             )}
             {balizadora && (
                 <div className={styles.balizadora}>
-                    <p className={styles.balizadoraTitulo}>Tempo médio dos 100 m da série principal (opcional)</p>
+                    <p className={styles.balizadoraTitulo}>Tempo médio dos {balizadora.distanciaDaBalizadora ?? 100} m da série principal (opcional)</p>
                     <div className={styles.balizadoraCampos}>
                         <input inputMode='numeric' aria-label='Minutos' placeholder='min' value={minBal} onChange={(e) => setMinBal(e.target.value)} />
                         <span>:</span>

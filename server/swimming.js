@@ -426,10 +426,10 @@ export function createSwimmingRoutes({
       const comCorpo = (req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')
       const corpo = comCorpo ? await readJson(req) : {}
       const { difficulty, reason, nonstop, facilidade } = readFeedback(corpo)
-      // Série balizadora (DEC-C51): o tempo médio dos 100 m (centésimos), se o atleta anotou
+      // Série balizadora (DEC-C51): o tempo médio das repetições (centésimos; 50, 100, 150 m...), se o atleta anotou
       const balizadora = corpo.balizadoraCentesimos === undefined || corpo.balizadoraCentesimos === null ? null : Number(corpo.balizadoraCentesimos)
-      if (balizadora !== null && (!Number.isInteger(balizadora) || balizadora < 3000 || balizadora > 60000)) {
-        throw new HttpError(400, 'Informe o tempo médio dos 100 m (entre 30" e 10\').')
+      if (balizadora !== null && (!Number.isInteger(balizadora) || balizadora < 1500 || balizadora > 60000)) {
+        throw new HttpError(400, 'Informe o tempo médio das repetições (entre 15" e 10\').')
       }
       if (completeTraining.run(new Date().toISOString(), difficulty, reason, nonstop === null ? null : Number(nonstop), facilidade, trainingId, user.id).changes === 0) {
         // Filtrar pelo usuário impede concluir o treino de outra pessoa

@@ -3,12 +3,12 @@
 // tempo e dos metros de cada parte é a mesma do gerador atual (tempo da aula, fase, feedback, redução da etapa);
 // muda de onde vêm as séries e o card (formato do caderno). Regras: _reversa_sdd/forward/biblioteca-nova.md.
 import {
-  NOMES_DAS_PARTES, fatiasDasPrincipais, nadoContinuo, pesosDasPartes, reducaoDaEtapa, segundosPorMetro, soRitmoLeve, tempoMorto,
+  NOMES_DAS_PARTES, fatiasDasPrincipais, metragemProibida, nadoContinuo, pesosDasPartes, reducaoDaEtapa, segundosPorMetro, soRitmoLeve, tempoMorto,
 } from '../generator.js'
 import { borboletaLongaComPe, borboletaLongaPode, partsForLevel, pauseOf } from '../series/regras.js'
-import { textoDaSerie } from '../bibliotecaNova.js'
+import { metrosDaSerie, textoDaSerie } from '../bibliotecaNova.js'
 import { montarTecnica, parteDaTecnica } from '../tecnica/index.js'
-import { ajustarModosAoAlvo, contextoDaEscolha, materialDaVariacao, metrosPorModo, variacoesPossiveis } from './escolha.js'
+import { ajustarModosAoAlvo, contextoDaEscolha, materialDaVariacao, metrosPorModo, pesoBase, variacoesPossiveis } from './escolha.js'
 import { chanceDoComplemento, divisaoDaPrincipal, montarPrincipal, partesDoDiaDeVolume, podeTerDiaDeVolume, serieQueCabe, soVelocista } from './montagem.js'
 import { contextoDaSaude, velocidadeNaSaude } from './saude.js'
 import { segundosDaSerie } from './tempo.js'
@@ -143,9 +143,10 @@ export function montarTreinoNovo({
   // Regras de estilo (peito com palmar + boia, borboleta longa, volta da parada): só séries com uma variação que
   // respeite; a variação sorteada que não respeita troca por uma que respeita
   const comEstilo = (parte) => (s) => variacoesPermitidas(rules, athlete, ctx, s, parte).length > 0
-  // (o treino depois da série balizadora: sem repetições de 100 m na principal — usuário, 2026-12-06)
-  const sem100 = proibidas.includes('rep100')
-  const com100 = (s) => s.blocos.some((b) => !b.tempo && b.distancia === 100)
+  // (o treino depois da série balizadora: sem repetições da metragem dela na principal — usuário, 2026-12-06)
+  const semRep = metragemProibida(proibidas)
+  const sem100 = Boolean(semRep)
+  const com100 = (s) => s.blocos.some((b) => !b.tempo && b.distancia === semRep)
   const filtroDaPrincipal = (s) => (!semA3 || !temA3(s)) && (!leve || soLeve(s)) && (!sem100 || !com100(s)) && comEstilo('principal')(s)
   const acertarVariacao = (r, parte) => {
     if (!r || variacaoPermitida(rules, athlete, r.serie, r.serie.variacoes?.[r.variacao], parte)) return r
@@ -199,7 +200,8 @@ export function montarTreinoNovo({
       const t = montarTecnica({ tecnica, athlete, parte, pace, random, recentes, estado: estadoTecnica })
       if (t) {
         tecnicas.set(i, t)
-        usado += t.segundos
+        // (a técnica é uma parte a mais no card: mais uma troca)
+        usado += t.segundos + tempoMorto(rules)
       }
     }
   })
@@ -231,6 +233,29 @@ export function montarTreinoNovo({
   let p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, opcoes)
   if (!p.series.length) p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, { ...opcoes, filtro: comEstilo('principal') })
   if (!p.series.length) return null
+  // A principal escolhida pelos metros passa do tempo da aula (os intervalos entre as séries, o descanso do nível):
+  // escolhe de novo com menos metros, na proporção do que passou (simulação da Etapa 3.5: o Iniciante 1 de 45 min
+  // chegava a 48–54 min)
+  // (cada série a mais é uma parte a mais no card: mais uma troca)
+  const segundosDa = (pp) => pp.series.reduce((t, r) => t + segundosDaSerie(rules, doAtleta, r.serie), 0) +
+    (pp.velocidadeDaSobra ? segundosDaSerie(rules, doAtleta, pp.velocidadeDaSobra.serie) : 0) +
+    (pp.series.length - 1 + (pp.velocidadeDaSobra ? 1 : 0)) * tempoMorto(rules)
+  if (!volume && segundosDa(p) > tempoDasPrincipais + 60) {
+    // (algumas metragens menores; fica a que chega mais perto do tempo sem passar — ou, se nenhuma couber, a mais curta)
+    const proporcao = tempoDasPrincipais / segundosDa(p)
+    const tentativas = [...new Set([proporcao, proporcao + 0.08, proporcao + 0.16, proporcao - 0.08]
+      .map((k) => Math.floor((metrosDaPrincipal * k) / 25) * 25).filter((m) => m >= 100 && m < metrosDaPrincipal))]
+    let melhor = { p, metros: metrosDaPrincipal, s: segundosDa(p) }
+    for (const m of tentativas) {
+      const q = montarPrincipal(biblioteca, m, ctx, usos, doAtleta, opcoes)
+      if (!q.series.length) continue
+      const sq = segundosDa(q)
+      const cabe = (x) => x <= tempoDasPrincipais + 60
+      if ((cabe(sq) && (!cabe(melhor.s) || sq > melhor.s)) || (!cabe(sq) && !cabe(melhor.s) && sq < melhor.s)) melhor = { p: q, metros: m, s: sq }
+    }
+    p = melhor.p
+    metrosDaPrincipal = melhor.metros
+  }
   p.series = p.series.map((r) => acertarVariacao(r, 'principal'))
   // Dia de volume (pendência 35): a série não chega no tempo da aula → mais uma (até 2), com os metros pelo
   // tempo que sobra no ritmo real da série já escolhida (com os intervalos dela)
@@ -242,8 +267,16 @@ export function montarTreinoNovo({
       const resto = segundosLivres - usado - reducaoTotal - gastos - tempoMorto(rules)
       const metros = Math.floor((resto * (metrosGastos / Math.max(1, gastos))) / 50) * 50
       if (metros < 300) break
-      const r = acertarVariacao(serieQueCabe(biblioteca, 'principal', metros, ctx, usadosNoDia, doAtleta, { random, filtro: filtroDaPrincipal }), 'principal')
-      if (!r || segundosDaSerie(rules, doAtleta, r.serie) > resto * 1.05) break
+      // (a série que passa do tempo que sobra: tenta uma menor, até 300 m)
+      let r = null
+      for (const m of [metros, Math.floor((metros * 0.75) / 50) * 50, Math.floor((metros * 0.5) / 50) * 50].filter((m) => m >= 300)) {
+        const c = acertarVariacao(serieQueCabe(biblioteca, 'principal', m, ctx, usadosNoDia, doAtleta, { random, filtro: filtroDaPrincipal }), 'principal')
+        if (c && segundosDaSerie(rules, doAtleta, c.serie) <= resto * 1.05) {
+          r = c
+          break
+        }
+      }
+      if (!r) break
       p.series.push(r)
       usadosNoDia.push({ id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte: 'principal' })
     }
@@ -430,4 +463,41 @@ export function comPeDePatoNaPrincipal(rules, athlete, treino) {
   if (!trocadas) return { treino, trocadas }
   const partes = treino.partes.map((p, i) => (montagem[i] !== treino.plano.montagem[i] ? { ...p, ...escritaDaMontagem(rules, athlete, montagem[i]) } : p))
   return { treino: { partes, plano: { ...treino.plano, montagem } }, trocadas }
+}
+
+// Série balizadora (usuário, 2026-12-06): uma das séries de parâmetro de evolução da principal (as de referência,
+// marcadas no admin) que serve para o atleta (nível, prova, nados, material). Sempre a mesma, para dar para
+// comparar: a anterior, enquanto ainda serve; senão a de mais peso (no empate, a cadastrada por último: a 6 x 150
+// A2 começa — usuário, 2026-12-06). Com o material da série (a mesma variação da anterior, ou a 1ª permitida), as
+// vezes dela e o que não tem modo em A2.
+// anterior: { id, variacao } da última balizadora; cabe(parte): a série cabe no treino. Devolve a parte da
+// principal ou null (fica a 4 x 100 A2).
+export function balizadoraDaBiblioteca(rules, biblioteca, athlete, anterior = null, cabe = () => true) {
+  const ctx = contextoDaEscolha(athlete, { fase: 'acumulacao', primeiraTransicaoFeita: true })
+  const servem = (biblioteca ?? []).filter((s) => s.parametro && pesoBase(s, 'principal', ctx) > 0)
+    .map((s) => ({ s, peso: pesoBase(s, 'principal', ctx), variacoes: variacoesPermitidas(rules, athlete, ctx, s, 'principal') }))
+    .filter((x) => x.variacoes.length)
+  const ordem = [...servem].sort((a, b) => (a.s.id === anterior?.id ? -1 : b.s.id === anterior?.id ? 1 : b.peso - a.peso || b.s.id - a.s.id))
+  for (const x of ordem) {
+    const r = balizadoraDe(rules, athlete, x, anterior)
+    if (cabe(r.parte)) return r
+  }
+  return null
+}
+
+function balizadoraDe(rules, athlete, escolhida, anterior) {
+  const original = escolhida.s
+  const variacao = escolhida.variacoes.find((x) => x.i === anterior?.variacao && original.id === anterior?.id)?.i ?? escolhida.variacoes[0].i
+  const emA2 = (x) => ({ ...x, modo: x.modo || 'A2' })
+  const serie = {
+    ...original,
+    blocos: original.blocos.map((b) => ({ ...emA2(b), ...(b.alterna && { alterna: b.alterna.map(emA2) }), ...(b.trechos && { trechos: b.trechos.map((t) => ({ ...t, modo: t.modo || 'A2' })) }) })),
+  }
+  // (balizadora: os ajustes de depois — alívio, volume, foco — não mexem nela)
+  const montagem = { novo: true, parte: 'principal', id: original.id, variacao, inteira: true, serie, original, balizadora: true }
+  const distancia = serie.blocos.find((b) => !b.tempo)?.distancia ?? null
+  return {
+    parte: { parte: 'principal', titulo: NOMES_DAS_PARTES.principal, serieId: `nova:${original.id}`, ...escritaDaMontagem(rules, athlete, montagem), metros: metrosDaSerie(serie), balizadora: true, distanciaDaBalizadora: distancia, _montagem: montagem },
+    id: original.id, variacao, distancia,
+  }
 }

@@ -3159,7 +3159,7 @@
     "nadosPorSerie": null,
     "piramide": false,
     "fixa": false,
-    "parametro": true,
+    "parametro": false,
     "travada": false,
     "observacao": "",
     "blocos": [
@@ -40967,6 +40967,60 @@
     ],
     "modelos": [
       "especifico"
+    ]
+  },
+  {
+    "id": 1075,
+    "ativa": true,
+    "objetivos": [
+      "treino"
+    ],
+    "partes": [
+      "principal"
+    ],
+    "parte": "principal",
+    "fases": [
+      "acumulacao"
+    ],
+    "provas": [
+      "200",
+      "400+"
+    ],
+    "niveis": [],
+    "outrosPublicos": [],
+    "tipo": "aerobica",
+    "vezes": 1,
+    "intervaloSeries": null,
+    "intervaloSeriesACada": false,
+    "nadosPorSerie": null,
+    "piramide": false,
+    "fixa": false,
+    "parametro": true,
+    "travada": false,
+    "observacao": "",
+    "blocos": [
+      {
+        "repeticoes": 6,
+        "tempo": null,
+        "distancia": 150,
+        "modo": "A2",
+        "nado": "crawl",
+        "descanso": null,
+        "faixa": null,
+        "troca": null,
+        "como": "nadando",
+        "doMeio": false,
+        "trechos": null,
+        "alterna": null,
+        "intervaloDepois": null
+      }
+    ],
+    "variacoes": [
+      {
+        "equipamentos": [
+          []
+        ]
+      }
     ]
   }
 ]

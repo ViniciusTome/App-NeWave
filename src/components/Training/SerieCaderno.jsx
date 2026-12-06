@@ -140,8 +140,9 @@ export const SerieCaderno = ({ caderno, extenso = false, grande = false }) => {
                 {esquerda.modo && <span className={styles.menor}> <Texto texto={esquerda.modo} extenso={extenso} /></span>}
                 {esquerda.material && <span> <Texto texto={esquerda.material} extenso={extenso} /></span>}
             </span>
-            {/* (o intervalo entre as séries escrito: "45\" de intervalo" — usuário, 2026-12-06) */}
-            {esquerda.intervalo && <span className={styles.intervalo}><Texto texto={`${esquerda.intervalo.replace(/^c\/\s*/, '')} de intervalo`} extenso={extenso} /></span>}
+            {/* (o intervalo entre as séries abreviado: "c/2'"; escrito por extenso só no layout simples — usuário,
+                2026-12-06) */}
+            {esquerda.intervalo && <span className={styles.intervalo}><Texto texto={esquerda.intervalo} extenso={extenso} /></span>}
         </>
     )
     return (

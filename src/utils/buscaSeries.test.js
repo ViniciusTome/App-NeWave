@@ -43,4 +43,7 @@ test('filtros: volume, fase, prova, modo, nado e equipamento', () => {
     assert.ok(pe.length > 0 && pe.every((s) => JSON.stringify(s.variacoes).includes('pe_de_pato')))
     const sem = filtrarSeries(biblioteca, { equipamento: 'nenhum' })
     assert.ok(sem.length > 0 && sem.every((s) => !/pe_de_pato|palmar|pull_buoy|prancha|paraquedas|elastico|snorkel/.test(JSON.stringify(s.variacoes))))
+    const par = filtrarSeries(biblioteca, { parametro: 'sim' })
+    assert.ok(par.length > 0 && par.every((s) => s.parametro))
+    assert.equal(filtrarSeries(biblioteca, { parametro: 'nao' }).length + par.length, biblioteca.length)
 })
