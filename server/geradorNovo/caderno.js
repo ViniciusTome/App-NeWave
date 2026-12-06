@@ -53,6 +53,8 @@ export function tempoDeNado(rules, athlete, bloco, modo, fator = 1) {
 
 // "A2 (1'25")", "10 AC (38")", "NEG", "A2 (2'20" a 2'30")" (tempo em faixa)
 function modoComTempo(rules, athlete, bloco, modo, fator, faixa = null) {
+  // (aquecimento: só as repetições, a metragem, o nado e a troca — sem o modo e sem o NAD; usuário, 2026-12-06)
+  if (athlete.soNado) return null
   const nome = MODO[modo ?? ''] ?? modo
   if (athlete.semTempos) return nome
   if (faixa) return `${nome} (${tempo(faixa.de)} a ${tempo(faixa.ate)})`
@@ -74,7 +76,8 @@ const textoDosTrechos = (athlete, trechos, b) => trechos.map((t) => {
   const nado = t.nado || t.como ? ` ${textoDoNado(athlete, { ...b, como: t.como || b.como, troca: null }, t.nado || b.nado)}` : ''
   // (trecho de perna sem modo: só "PR CO", sem o "NAD" — nadando e perna se contradizem; simulação da Etapa 3.5)
   const perna = (t.como || b.como) === 'perna'
-  return `${metros(t.metros)}${t.modo ? ` ${MODO[t.modo] ?? t.modo}` : perna ? '' : ' NAD'}${nado}`
+  if (athlete.soNado) return `${metros(t.metros)}${nado}`
+  return `${metros(t.metros)}${t.modo ? ` ${MODO[t.modo] ?? t.modo}` : perna || athlete.semNad ? '' : ' NAD'}${nado}`
 }).join(' + ')
 
 const quantidade = (b) => `${b.repeticoes} x ${b.tempo ? tempo(b.tempo) : metros(b.distancia)}${b.doMeio ? ' do meio' : ''}${b.deCima ? ' saída de cima' : ''}`
@@ -136,13 +139,17 @@ function celula(rules, athlete, serie, v, k, i) {
   } else if (b.trechos) modo = textoDosTrechos(athlete, b.trechos, b)
   else modo = modoComTempo(rules, athlete, real, b.modo, fator, s.faixa)
   const porRep = !v.porSerie && v.porRepeticao?.[i]
-  if (porRep) sub = porRep.map((m) => ({ n: 1, material: material(m, b.como) }))
+  const materialDaCelula = (lista, como) => {
+    const texto = material(lista, como)
+    return athlete.semNad && texto === 'NAD' ? null : texto
+  }
+  if (porRep) sub = porRep.map((m) => ({ n: 1, material: materialDaCelula(m, b.como) }))
   const nadoTexto = alterna && alterna.every((x) => x.nado === alterna[0].nado) ? textoDoNado(athlete, { ...b, como: alterna[0].como ?? b.como }, alterna[0].nado)
     : alterna ? null : textoDoNado(athlete, b, nado)
   return {
     repeticoes: b.repeticoes, bloco: quantidade(b), nado: nadoTexto, modo,
     // (o "PR" já no nado — "PR CR" — não repete no material)
-    material: porRep || (!mat?.length && b.como === 'perna' && /\bPR\b/.test(nadoTexto ?? '')) ? null : material(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
+    material: porRep || (!mat?.length && b.como === 'perna' && /\bPR\b/.test(nadoTexto ?? '')) ? null : materialDaCelula(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
     // (entre os blocos: "1' de intervalo", sem o "c/", que no glossário é o intervalo entre as séries)
     depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
     // (o relógio de saída: cada repetição com a saída ou o descanso — o texto novo não traz o a/c)
@@ -182,9 +189,10 @@ const menor = (texto) => ({ texto, menor: true })
 // A CHAVE — cada linha é uma série inteira, ou, na frente do bloco, as repetições em ordem com "1x", "2x" (a seta
 // para baixo só quando cada repetição é diferente de todas: usuário, 2026-12-06). Pirâmide e volume crescente ou
 // decrescente também em chave. O a/c sempre no fim da linha; igual em todas as linhas: uma vez só, no fim.
-export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { semTempos = false } = {}) {
-  // (aquecimento, solto e soltura: sem o tempo do nado e sem o a/c — usuário, 2026-12-06)
-  const athlete = { ...athleteDaSerie, serieDeVelocidade: serie.tipo === 'velocidade', ...(semTempos && { semTempos: true }) }
+export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { semTempos = false, soNado = false } = {}) {
+  // (aquecimento, solto e soltura: sem o tempo do nado, sem o a/c e sem o NAD — "100 Livre Solto" já é nadando;
+  // aquecimento: também sem o modo — usuário, 2026-12-06)
+  const athlete = { ...athleteDaSerie, serieDeVelocidade: serie.tipo === 'velocidade', ...(semTempos && { semTempos: true, semNad: true }), ...(soNado && { soNado: true }) }
   const v = serie.variacoes?.[variacao] ?? { equipamentos: serie.blocos.map(() => []) }
   const vezes = serie.vezes
   const cel = Array.from({ length: vezes }, (_, k) => serie.blocos.map((_, i) => celula(rules, athlete, serie, v, k, i)))

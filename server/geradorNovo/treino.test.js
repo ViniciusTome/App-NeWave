@@ -221,8 +221,14 @@ test('volta de uma parada (pendência 7): pé de pato na principal nos primeiros
     if (i >= 6) return assert.deepEqual(t.partes, sem[i].partes)
     if (t.plano.peDePatoNaVolta) assert.ok(principal(t).material.includes('pe_de_pato') && !principal(sem[i]).material.includes('pe_de_pato'))
   })
-  const todos = gerar(atleta({ peDePatoNaVolta: { restantes: 99 } }), { dias: 28 })
-  assert.ok(todos.some((t) => t.plano.peDePatoNaVolta))
+  // (a troca em si, numa série com uma variação sem e outra com pé de pato — o sorteio pode não trazer nenhuma)
+  const serie = biblioteca.find((s) => s.partes.includes('principal') && s.variacoes.length > 1 &&
+    !JSON.stringify(s.variacoes[0]).includes('pe_de_pato') && s.variacoes.some((v) => JSON.stringify(v).includes('pe_de_pato') && !/peito|borboleta/.test(JSON.stringify(s.blocos))))
+  const pronto = prepareAthlete(rules, atleta())
+  const treino = { partes: [{ parte: 'principal' }], plano: { montagem: [{ novo: true, parte: 'principal', id: serie.id, variacao: 0, inteira: true, serie, original: serie }] } }
+  const troca = comPeDePatoNaPrincipal(rules, pronto, treino)
+  assert.equal(troca.trocadas, 1)
+  assert.ok(troca.treino.partes[0].material.includes('pe_de_pato'))
   const ate = gerar(atleta({ peDePatoNaVolta: { ate: '2026-12-13' } }), { dias: 28 })
   assert.ok(ate.filter((t) => t.plano.peDePatoNaVolta).every((t) => t.date <= '2026-12-13'))
 })
@@ -260,14 +266,17 @@ test('prancha (usuário, 2026-12-06): toda perna leva prancha; quem não marcou 
 })
 
 test('dia de volume (pendência 35): na Acumulação, só aquecimento, (perna,) principal e soltura, de 2 em 2 semanas', () => {
-  // (a principal pode vir em 2 ou 3 séries, para encher o tempo da aula)
-  const partesDe = (t) => t.partes.map((p) => p.parte).filter((p, i, l) => p !== 'tecnica' && !(p === 'principal' && l[i - 1] === 'principal'))
+  // (uma série principal só; não chegando no tempo da aula, uma velocidade antes ou uma perna depois dela —
+  // usuário, 2026-12-06)
+  const partesDe = (t) => t.partes.map((p) => p.parte).filter((p, i, l) => p !== 'tecnica' &&
+    !(p === 'velocidade' && l[i + 1] === 'principal') && !(p === 'perna' && l[i - 1] === 'principal'))
   // 60 min, 3x por semana, prova de 200: aquecimento, principal e 100 m de soltura
   const treinos = gerar(atleta({ prova: prova(200), provas: [prova(200)] }))
   const volume = treinos.filter((t) => t.plano.diaDeVolume)
   assert.ok(volume.length >= 2, `${volume.length}`)
   for (const t of volume) {
     assert.equal(t.plano.fase, 'acumulacao')
+    assert.equal(t.partes.filter((p) => p.parte === 'principal').length, 1, t.date)
     assert.deepEqual(partesDe(t), ['aquecimento', 'principal', 'soltura'], t.date)
     assert.equal(t.partes.find((p) => p.parte === 'soltura').metros, 100)
     assert.ok(t.minutos >= 45 && t.minutos <= 65, `${t.date}: ${t.minutos} min`)

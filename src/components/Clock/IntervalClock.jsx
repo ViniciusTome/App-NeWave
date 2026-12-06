@@ -7,7 +7,7 @@ import styles from './clock.module.css'
 
 const PREPARAR = 10 // segundos antes da 1ª saída
 
-// Relógio de saída de uma série do treino, em tela cheia. Lê a série do card (repetições,
+// Relógio de saída de uma série do treino, em tela cheia, crescente (conta do zero até o fim da série, com o intervalo junto). Lê a série do card (repetições,
 // a/c ou descanso, séries e intervalo) e avisa cada saída com bipe, vibração e uma
 // contagem grande. Com a/c: sai a cada X. Com descanso: o atleta toca em "Cheguei" e o
 // relógio conta o descanso até a próxima saída. Por tempo (ex.: 5 x 4' D1'): conta os 4 minutos
@@ -30,6 +30,9 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose, mi
     const [indice, setIndice] = useState(salvo?.indice ?? 0) // a repetição da próxima saída (ou a que está nadando)
     const [alvo, setAlvo] = useState(salvo?.alvo ?? null) // horário da próxima saída
     const [saiuEm, setSaiuEm] = useState(salvo?.saiuEm ?? null) // horário da última saída
+    // Relógio crescente (usuário, 2026-12-06): conta do zero (a 1ª saída) até o fim da série inteira, sem zerar a cada
+    // saída; o intervalo entre as séries conta junto. `inicio`: o horário da 1ª saída
+    const [inicio, setInicio] = useState(salvo?.inicio ?? salvo?.saiuEm ?? null)
     const [pausadoEm, setPausadoEm] = useState(salvo?.pausadoEm ?? null)
     const rodando = (fase === 'contagem' || fase === 'nadando') && pausadoEm === null
     const [fimDoNado, setFimDoNado] = useState(salvo?.fimDoNado ?? null) // por tempo: horário em que acaba o nado
@@ -47,8 +50,8 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose, mi
     // Guarda o andamento a cada mudança (parado ou no fim: apaga)
     useEffect(() => {
         if (fase === 'parado' || fase === 'fim') salvarRelogio(null)
-        else salvarRelogio({ chave, fase, indice, alvo, saiuEm, pausadoEm, fimDoNado, antesDoIntervalo })
-    }, [chave, fase, indice, alvo, saiuEm, pausadoEm, fimDoNado, antesDoIntervalo])
+        else salvarRelogio({ chave, fase, indice, alvo, saiuEm, inicio, pausadoEm, fimDoNado, antesDoIntervalo })
+    }, [chave, fase, indice, alvo, saiuEm, inicio, pausadoEm, fimDoNado, antesDoIntervalo])
     const fechar = () => {
         salvarRelogio(null)
         onClose()
@@ -101,6 +104,7 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose, mi
             ultimoBipe.current = null
             const saida = alvo
             setSaiuEm(saida)
+            setInicio((i) => i ?? saida)
             if (rep.modo === 'tempo') {
                 setFase('nadando')
                 setAlvo(null)
@@ -137,6 +141,8 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose, mi
         setFimDoNado(null)
         setAntesDoIntervalo(false)
         setPausadoEm(null)
+        setSaiuEm(null)
+        setInicio(null)
     }
 
     // Descanso: chegou -> conta o descanso (ou o intervalo, no fim da série) até a próxima
@@ -158,6 +164,7 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose, mi
             const parado = Date.now() - pausadoEm
             setAlvo((a) => (a === null ? a : a + parado))
             setSaiuEm((s) => (s === null ? s : s + parado))
+            setInicio((i) => (i === null ? i : i + parado))
             setFimDoNado((f) => (f === null ? f : f + parado))
             setPausadoEm(null)
         }
@@ -180,21 +187,27 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose, mi
     // O intervalo entre as séries também é descanso: vermelho, regressivo, com o aviso em cima (usuário, 2026-12-06)
     const noIntervalo = emIntervalo && !antesDoIntervalo
     const cor = noIntervalo ? 'descanso' : naAgua?.modo === 'saida' && naAgua.alvo ? (nadandoHa <= naAgua.alvo ? 'nado' : 'descanso') : null
-    if (fase === 'contagem') {
+    // (o tempo no relógio crescente: desde a 1ª saída)
+    const noRelogio = (horario) => relogio(Math.floor((horario - inicio) / 1000))
+    if (fase === 'contagem' && inicio === null) {
+        // Antes da 1ª saída: a contagem regressiva para sair
         numeros = relogio(falta)
-        legenda = indice === 0 && saiuEm === null ? 'Prepare-se: a 1ª saída é no zero'
-            : antesDoIntervalo ? `Última da ${anterior.serie}ª série · o intervalo começa no zero`
-                : emIntervalo ? `Intervalo · a ${rep.serie}ª série sai no zero`
-                : rep.modo === 'tempo' ? `Descanso · a ${rep.numero}ª de ${rep.total} sai no zero`
-                    : cor === 'nado' ? `Tempo do tiro: ${relogio(naAgua.alvo)} · próxima saída: ${rep.numero}ª de ${rep.total}`
-                        : `Próxima saída: ${rep.numero}ª de ${rep.total}`
+        legenda = 'Prepare-se: a 1ª saída é no zero'
+    } else if (fase === 'contagem') {
+        numeros = noRelogio(pausadoEm ?? agora)
+        const saida = noRelogio(alvo)
+        legenda = antesDoIntervalo ? `Última da ${anterior.serie}ª série · o intervalo começa no ${saida}`
+            : emIntervalo ? `Intervalo · a ${rep.serie}ª série sai no ${saida}`
+                : rep.modo === 'tempo' ? `Descanso · a ${rep.numero}ª de ${rep.total} sai no ${saida}`
+                    : cor === 'nado' ? `Tempo do tiro: até ${noRelogio(saiuEm + naAgua.alvo * 1000)} · próxima saída no ${saida}`
+                        : `Próxima saída no ${saida} · ${rep.numero}ª de ${rep.total}`
     } else if (fase === 'nadando' && rep.modo === 'tempo') {
-        // Por tempo: quanto falta de nado
-        numeros = relogio(faltaNadar ?? 0)
-        legenda = indice + 1 >= reps.length ? 'Última: nade até o apito' : 'Nadando: continue até o apito'
+        numeros = noRelogio(pausadoEm ?? agora)
+        legenda = `${indice + 1 >= reps.length ? 'Última: nade' : 'Nadando: continue'} até o ${noRelogio(fimDoNado)}`
     } else if (fase === 'nadando') {
-        numeros = relogio(nadandoHa)
-        legenda = ultimaSaidaComAC ? 'Última repetição: toque em "Terminei" ao chegar' : 'Nadando: toque em "Cheguei" ao chegar'
+        numeros = noRelogio(pausadoEm ?? agora)
+        legenda = ultimaSaidaComAC && cor === 'nado' ? `Tempo do tiro: até ${noRelogio(saiuEm + rep.alvo * 1000)} · toque em "Terminei" ao chegar`
+            : ultimaSaidaComAC ? 'Última repetição: toque em "Terminei" ao chegar' : 'Nadando: toque em "Cheguei" ao chegar'
     } else if (fase === 'fim') {
         numeros = 'FIM'
         legenda = 'Série concluída!'
