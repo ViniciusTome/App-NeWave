@@ -17,7 +17,7 @@ const doisTrechos = (dist, modo) => {
 }
 const medidaDo = (b) => (b.porTempo ? (b.minutos ? `${b.minutos}'` : '?') : b.distancia || '?')
 const MEDLEY = ['borboleta', 'costas', 'peito', 'crawl']
-const NOVA = { objetivos: ['treino'], partes: [], fases: [], provas: [], niveis: [], outrosPublicos: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
+const NOVA = { objetivos: ['treino'], modelos: ['geral'], partes: [], fases: [], provas: [], niveis: [], outrosPublicos: [], tipo: '', vezes: 1, intervaloSeries: '', piramide: false, fixa: false, parametro: false, observacao: '', blocos: [{ ...BLOCO_VAZIO }], variacoes: [{ equipamentos: [[]] }] }
 
 const celulaParaEnvio = (c, b) => (c && !Array.isArray(c) && typeof c === 'object'
     ? { alterna: c.alterna.map((x) => ({ ...x, vezes: Number(x.vezes ?? 1) || 1, trechos: b.porTempo ? null : trechosParaEnvio(x.trechos) })) } : c)
@@ -40,7 +40,7 @@ const paraEnvio = (f) => ({
 
 const doServidor = (s) => ({
     id: s.id, objetivos: s.objetivos ?? [s.objetivo ?? 'treino'], partes: s.partes ?? [s.parte], fases: s.fases ?? [], provas: s.provas ?? [], niveis: s.niveis ?? [], outrosPublicos: s.outrosPublicos ?? [], tipo: s.tipo, vezes: s.vezes, intervaloSeries: s.intervaloSeries ?? '', intervaloSeriesACada: Boolean(s.intervaloSeriesACada), nadosPorSerie: s.nadosPorSerie ?? null,
-    piramide: s.piramide, fixa: s.fixa, travada: Boolean(s.travada), parametro: s.parametro, observacao: s.observacao ?? '',
+    piramide: s.piramide, fixa: s.fixa, travada: Boolean(s.travada), modelos: s.modelos ?? ['geral'], parametro: s.parametro, observacao: s.observacao ?? '',
     blocos: s.blocos.map((b, i) => ({
         ...b, descanso: b.descanso ?? '', comFaixa: b.faixa != null, faixa: b.faixa ?? '', porTempo: Boolean(b.tempo), minutos: b.tempo ? String(b.tempo / 60) : '', distancia: b.distancia ?? '',
         intervaloDepois: b.intervaloDepois ?? (i < s.blocos.length - 1 ? s.intervaloBlocos ?? s.intervaloDegraus ?? '' : ''),
@@ -161,7 +161,7 @@ export const ItemDaSerie = ({ s, opcoes, onEditar, onAtivar, onApagar }) => {
                 {s.niveis?.length ? ` · ${s.niveis.map((x) => nivelDa[x]).join(', ')}` : ''}
                 {s.provas?.length ? ` · provas de ${s.provas.map((x) => provaDa[x]).join(' + ')}` : ''}
                 {(s.outrosPublicos ?? []).map((p) => ` · ou: ${[p.fases.map((x) => faseDa[x]).join(' + '), p.niveis.map((x) => nivelDa[x]).join(', '), p.provas.length ? `provas de ${p.provas.map((x) => provaDa[x]).join(' + ')}` : ''].filter(Boolean).join(' · ') || 'todos'}`).join('')}
-                {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.travada ? ' · 🔒' : ''}{s.parametro ? ' · parâmetro' : ''}{s.ativa ? '' : ' · desativada'}
+                {s.piramide ? ' · pirâmide' : ''}{s.fixa ? ' · fixa' : ''}{s.travada ? ' · 🔒' : ''}{s.parametro ? ' · parâmetro' : ''}{(s.modelos ?? ['geral']).join() === 'geral' ? '' : (s.modelos ?? []).includes('geral') ? ' · Geral e Específico' : ' · só Específico'}{s.ativa ? '' : ' · desativada'}
             </p>
             <pre className={styles.texto}>{s.texto}</pre>
             {s.variacoes.length > 1 && <p className={styles.vazio}>{s.variacoes.length} variações de equipamento</p>}
@@ -458,6 +458,16 @@ export const FormDaSerie = ({ opcoes, inicial, onCancelar, onSalvo, onSalvoConti
                     {opcoes.objetivos.map(([v, n]) => (
                         <label key={v} className={styles.marca}><input type='checkbox' checked={f.objetivos.includes(v)} onChange={() => muda('objetivos', f.objetivos.includes(v) ? f.objetivos.filter((x) => x !== v) : [...f.objetivos, v])} /> {n}</label>
                     ))}
+                </div>
+            </fieldset>
+
+            <fieldset className={styles.grupo}>
+                <legend>Modelo da preparação (um ou os dois)</legend>
+                <div className={styles.opcoes}>
+                    {(opcoes.modelos ?? []).map(([v, n]) => {
+                        const atuais = f.modelos ?? ['geral']
+                        return <label key={v} className={styles.marca}><input type='checkbox' checked={atuais.includes(v)} onChange={() => muda('modelos', atuais.includes(v) ? atuais.filter((x) => x !== v) : [...atuais, v])} /> {n}</label>
+                    })}
                 </div>
             </fieldset>
 

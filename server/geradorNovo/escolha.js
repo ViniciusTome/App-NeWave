@@ -89,7 +89,8 @@ export function chaveDeGemea(serie) {
 }
 
 // Distâncias de prova → os grupos do cadastro ("Para provas de")
-const grupoDaProva = (d) => (d >= 400 ? '400+' : String(d))
+// (fundo, águas abertas e maratona: também as de "400 m ou mais" — usuário, 2026-12-06)
+const grupoDaProva = (d) => (d < 400 ? [String(d)] : d === 400 ? ['400+'] : ['400+', d <= 1500 ? 'fundo' : d <= 10000 ? 'aguas' : 'maratona'])
 
 // Contexto do atleta para a escolha:
 // { objetivo: 'treino'|'saude', subnivel, fase, etapa, diaLeve, primeiraTransicaoFeita, compete,
@@ -100,7 +101,7 @@ export function contextoDaEscolha(athlete, extra = {}) {
     objetivo: 'treino',
     subnivel: athlete.subnivel ?? null,
     compete: provas.length > 0,
-    provas: [...new Set(provas.map((p) => grupoDaProva(Number(p.distancia))))],
+    provas: [...new Set(provas.flatMap((p) => grupoDaProva(Number(p.distancia))))],
     estiloDaProva: provas.find((p) => p.estilo && p.estilo !== 'livre')?.estilo ?? null,
     strokes: athlete.strokes ?? ['crawl'],
     secondStroke: athlete.secondStroke ?? null,
@@ -194,6 +195,8 @@ export function pesoBase(serie, parte, ctx) {
   if (serie.ativa === false) return 0
   if (!(serie.objetivos ?? ['treino']).includes(ctx.objetivo)) return 0
   if (!(serie.partes ?? [serie.parte]).includes(parte)) return 0
+  // Modelo da preparação (usuário, 2026-12-06): a série marcada para o Geral, o Específico ou os dois
+  if (!(serie.modelos ?? ['geral']).includes(ctx.especifico ? 'especifico' : 'geral')) return 0
   // AC (usuário, 2026-12-05): só depois da 1ª Transição da periodização; Iniciante 1 e 2 e Intermediário 1
   // só se competem em 50 ou 100
   if (temAC(serie)) {

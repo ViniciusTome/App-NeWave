@@ -6,6 +6,8 @@
 export const OPCOES = {
   // Para quem (usuário, 2026-12-01): séries de treinamento/condicionamento e de saúde/emagrecimento são outras
   objetivos: [['treino', 'Treinamento e condicionamento'], ['saude', 'Saúde e emagrecimento']],
+  // Modelo da preparação (usuário, 2026-12-06): Geral, Específico ou os dois; nenhum marcado = Geral
+  modelos: [['geral', 'Geral'], ['especifico', 'Específico']],
   // Fases onde a série é usada com prioridade (usuário, 2026-12-01); nenhuma marcada = qualquer fase
   fases: [['acumulacao', 'Acumulação'], ['transicao', 'Transição'], ['realizacao', 'Realização']],
   // Para provas de (usuário, 2026-12-01): quem compete recebe só as da distância da prova-alvo; nenhuma = qualquer.
@@ -15,7 +17,8 @@ export const OPCOES = {
     ['iniciante1', 'Iniciante 1'], ['iniciante2', 'Iniciante 2'], ['intermediario1', 'Intermediário 1'], ['intermediario2', 'Intermediário 2'],
     ['intermediario3', 'Intermediário 3'], ['avancado1', 'Avançado 1'], ['avancado2', 'Avançado 2'], ['elite', 'Elite'],
   ],
-  provas: [['50', '50 m'], ['100', '100 m'], ['200', '200 m'], ['400+', '400 m ou mais']],
+  // (usuário, 2026-12-06: + fundo, águas abertas e maratona; quem compete nelas recebe também as de "400 m ou mais")
+  provas: [['50', '50 m'], ['100', '100 m'], ['200', '200 m'], ['400+', '400 m ou mais'], ['fundo', 'Fundo (800/1.500 m)'], ['aguas', 'Águas abertas'], ['maratona', 'Maratona aquática']],
   partes: [
     ['aquecimento', 'Aquecimento'], ['velocidade', 'Velocidade'], ['solto', 'Solto'],
     ['principal', 'Série principal'], ['perna', 'Perna'], ['soltura', 'Soltura'],
@@ -57,6 +60,11 @@ const COMOS = valores(OPCOES.comos)
 
 const fasesDe = (l) => OPCOES.fases.map(([v]) => v).filter((v) => Array.isArray(l) && l.includes(v))
 const niveisDe = (l) => OPCOES.niveis.map(([v]) => v).filter((v) => Array.isArray(l) && l.includes(v))
+const modelosDe = (e) => {
+  const pedidos = Array.isArray(e.modelos) ? e.modelos : e.especifico ? ['especifico'] : ['geral']
+  const l = OPCOES.modelos.map(([v]) => v).filter((v) => pedidos.includes(v))
+  return l.length ? l : ['geral']
+}
 const provasDe = (l) => OPCOES.provas.map(([v]) => v).filter((v) => Array.isArray(l) && l.includes(v))
 const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
 const segundosOuNulo = (v) => (v === null || v === undefined || v === '' ? null : Number(v))
@@ -87,6 +95,7 @@ export function validarSerie(entrada) {
   const objetivos = OPCOES.objetivos.map(([v]) => v).filter((v) => pedidos.includes(v))
   if (objetivos.length === 0 || pedidos.some((v) => !OBJETIVOS.has(v))) erros.push('Escolha para quem é a série.')
   if (!TIPOS.has(e.tipo)) erros.push('Escolha o tipo da série.')
+  if (Array.isArray(e.modelos) && !e.modelos.some((m) => OPCOES.modelos.some(([v]) => v === m))) erros.push('Escolha o modelo: Geral, Específico ou os dois.')
   const fases = fasesDe(e.fases)
   const niveis = niveisDe(e.niveis)
   // Outros públicos (usuário, 2026-12-05): a MESMA série (idêntica) para outro grupo de atletas, cada um com as
@@ -251,6 +260,8 @@ export function validarSerie(entrada) {
       piramide, fixa: Boolean(e.fixa), parametro: Boolean(e.parametro),
       // Cadeado (usuário, 2026-12-01): repetições e metragem travadas; o gerador só muda o nº de séries
       travada: Boolean(e.travada), observacao, blocos, variacoes,
+      // Modelo (usuário, 2026-12-06): Geral, Específico ou os dois (o antigo 'especifico: true' = só Específico)
+      modelos: modelosDe(e),
     },
   }
 }
