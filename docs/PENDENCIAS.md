@@ -121,7 +121,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 
 ## Para discutir antes de mexer (não implementar sem aprovação)
 
-16. **Como as séries são montadas.**
+16. **Como as séries são montadas.** — explicado ao usuário em 2026-12-06 (ordem: fase e dia → partes pelo nível e
+    minutos → série de cada parte por filtros, pesos, espera e corte → modos e estilos da própria série → ajustes do
+    feedback → tempos pelos testes). **Fica como está até os testes com usuários**; mudanças só depois do feedback deles.
     - Explicar a ordem em que o gerador decide: série da biblioteca, modos (A1, A2, A3, NEG,
       POS...), estilos e tempos; e onde usa fase, objetivo, histórico, testes e feedback.
     - **Sem competição:** o treinador pensa primeiro no objetivo e no estímulo, depois nos
