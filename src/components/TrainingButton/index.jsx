@@ -64,6 +64,10 @@ export const TrainingButton = () => {
     return(
         <div className={styles.container}>
             <button type='button' className={styles.button} onClick={start} disabled={checking} data-tour='gerar'>
+                {/* (o "+" e a cor cheia no celular: o botão parecia apagado — usuário, 2026-12-06) */}
+                <svg className={styles.icone} viewBox='0 0 24 24' width='16' height='16' aria-hidden='true'>
+                    <path d='M12 5v14M5 12h14' stroke='currentColor' strokeWidth='3' strokeLinecap='round' fill='none' />
+                </svg>
                 Gerar treinos
             </button>
             <Modal open={pending !== null} onClose={() => setPending(null)} title='Gerar novos treinos?'>
