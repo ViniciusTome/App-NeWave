@@ -1565,8 +1565,33 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
   // Viabilidade da meta (DEC-L15 L15.10 item 3): melhora necessária por semana = (tempo atual na prova
   // − meta) ÷ tempo atual ÷ semanas até a prova. Até 0,25% compatível; até 0,5% desafiadora; acima,
-  // pouco compatível (o app recomenda rever; a decisão é do atleta). Tempo atual: o teste do estilo na
+  // pouco compatível (o app recomenda rever; a decisão é do atleta); as faixas sobem com a evolução já
+  // mostrada nos testes (usuário, 2026-12-06). Tempo atual: o teste do estilo na
   // distância (ou estimado pelo mais próximo, DEC-L32); sem teste do estilo, o do crawl x o fator do estilo
+  // Evolução já mostrada (usuário, 2026-12-06): a maior melhora por semana (%) entre o 1º e o último teste
+  // do mesmo estilo e distância na janela, sem os tempos da anamnese; null sem testes suficientes
+  const testesDaJanela = db.prepare(`
+    SELECT distance, stroke, time_hundredths AS t, date FROM tests
+    WHERE user_id = ? AND date >= ? AND date <= ? AND (origin IS NULL OR origin <> 'anamnese') ORDER BY date, id
+  `)
+  function evolucaoPorSemana(userId, today, cfg) {
+    if (!cfg) return null
+    const series = {}
+    for (const r of testesDaJanela.all(userId, maisDias(today, -7 * cfg.janelaEmSemanas), today)) {
+      const k = `${r.stroke ?? 'crawl'}-${r.distance}`
+      series[k] = [...(series[k] ?? []), r]
+    }
+    let melhor = null
+    for (const ts of Object.values(series)) {
+      const [primeiro, ultimo] = [ts[0], ts[ts.length - 1]]
+      const semanas = diasEntre(primeiro.date, ultimo.date) / 7
+      if (semanas < cfg.minimoDeSemanas) continue
+      const ritmo = (primeiro.t - ultimo.t) / primeiro.t / semanas * 100
+      if (melhor === null || ritmo > melhor) melhor = ritmo
+    }
+    return melhor === null ? null : Math.min(cfg.teto, melhor)
+  }
+
   function viabilidadeDaMeta(userId, competition, today) {
     const cfg = rules?.viabilidadeDaMeta
     const prova = competition?.events?.[0] ?? (competition?.distance ? { distance: competition.distance, stroke: competition.stroke, goalHundredths: competition.goalHundredths } : null)
@@ -1588,8 +1613,15 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const meta = prova.goalHundredths / 100
     const semanas = Math.max(1, diasEntre(today, competition.date) / 7)
     const porSemana = Math.max(0, (atual - meta) / atual / semanas) * 100
-    const classe = porSemana <= cfg.compativelAte ? 'compativel' : porSemana <= cfg.desafiadoraAte ? 'desafiadora' : 'pouco_compativel'
-    return { classe, melhoraPorSemana: Math.round(porSemana * 100) / 100, tempoAtual: Math.round(atual * 100) }
+    // (faixas pela evolução que o atleta já mostrou, se for maior que a padrão)
+    // (faixas do subnível: quanto mais rápido, menor a melhora esperada; a evolução entra reduzida)
+    const [baseCompativel, baseDesafiadora] = cfg.porSubnivel?.[profileResponse(userId).level?.subnivel] ?? [cfg.compativelAte, cfg.desafiadoraAte]
+    const evolucao = evolucaoPorSemana(userId, today, cfg.evolucao)
+    const compativelAte = Math.max(baseCompativel, (evolucao ?? 0) * (cfg.evolucao?.fator ?? 1))
+    const desafiadoraAte = compativelAte + (baseDesafiadora - baseCompativel)
+    const classe = porSemana <= compativelAte ? 'compativel' : porSemana <= desafiadoraAte ? 'desafiadora' : 'pouco_compativel'
+    const r2 = (x) => Math.round(x * 100) / 100
+    return { classe, melhoraPorSemana: r2(porSemana), tempoAtual: Math.round(atual * 100), evolucaoPorSemana: evolucao === null ? null : r2(Math.max(0, evolucao)) }
   }
 
   function acumulacaoJaFeita(preparationId) {

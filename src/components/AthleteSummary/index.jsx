@@ -102,7 +102,8 @@ export const AthleteSummary = () => {
                     {preparation?.active && preparation.viabilidade && (
                         <p className={`${styles.modelHint} ${preparation.viabilidade.classe === 'pouco_compativel' ? styles.readaptacao : ''}`} role='status'>
                             {VIABILIDADE[preparation.viabilidade.classe]}
-                            {' '}(precisa melhorar {String(preparation.viabilidade.melhoraPorSemana).replace('.', ',')}% por semana até a prova).
+                            {' '}(precisa melhorar {String(preparation.viabilidade.melhoraPorSemana).replace('.', ',')}% por semana até a prova
+                            {preparation.viabilidade.evolucaoPorSemana > 0.25 && `; nos seus testes você já melhorou ${String(preparation.viabilidade.evolucaoPorSemana).replace('.', ',')}% por semana`}).
                             {preparation.viabilidade.classe === 'pouco_compativel' && ' Recomendamos rever a meta; a decisão é sua.'}
                         </p>
                     )}

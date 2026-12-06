@@ -45,6 +45,14 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
    aparecem com o nome (Super Sprint, Sprint, Olímpico, 70.3, Ironman).
 5. **Anamnese:** colocar **50 min** nos tempos de treino. — ✅ feito (v0.7.8).
 
+> **Viabilidade da meta pela evolução** (usuário, 2026-12-06, v0.7.9): a maior melhora por semana que o atleta já
+> mostrou nos testes (mesmo estilo e distância, últimas 26 semanas, ≥3 semanas entre o 1º e o último, sem a
+> anamnese, teto 1,5%) x 0,7 (a melhora cai conforme ele fica mais rápido) vira o limite do compatível se for maior que o do subnível.
+> Faixas por subnível (`regras.json viabilidadeDaMeta.porSubnivel`, compatível/desafiadora em %/semana): Iniciante 1
+> 0,8/1,2; Iniciante 2 0,6/1; Intermediário 1 0,45/0,8; Int. 2 0,35/0,65; Int. 3 0,3/0,55; Avançado 1 0,25/0,5;
+> Avançado 2 0,2/0,4; Elite 0,15/0,3 (números iniciais). Metas
+> batidas em prova não entram (o app não guarda o resultado da prova).
+
 > **Sem semana de recuperação entre periodizações** (usuário, 2026-12-06, v0.7.8): se a nova começa no dia seguinte
 > ao fim da anterior (sem dia de treino no meio; depois da prova alvo, menos no descanso completo; a cada bloco
 > novo do misto), os primeiros treinos ficam como a semana de recuperação (só ritmo leve, volume 60%): 1 treino

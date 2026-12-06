@@ -2141,6 +2141,14 @@ test('viabilidade da meta (DEC-L15 L15.10 item 3): compatível, desafiadora ou p
   assert.equal(await classe(7900), 'compativel') // 1,25% em 10 semanas = 0,125%/semana
   assert.equal(await classe(7700), 'desafiadora') // 3,75% = 0,375%/semana
   assert.equal(await classe(7200), 'pouco_compativel') // 10% = 1%/semana
+  // Faixas pela evolução já mostrada (usuário, 2026-12-06): 1:24 há 8 semanas → 1:20 = 0,6%/semana, x 0,7 =
+  // compatível até 0,42%, desafiadora até 0,67% (folga do Avançado 1). O tempo da anamnese não conta.
+  db.prepare("INSERT INTO tests (user_id, distance, time_hundredths, date, created_at, stroke) VALUES (?, 100, 8400, ?, ?, 'crawl')").run(user.id, daysFromToday(-57), new Date().toISOString())
+  assert.equal(await classe(7700), 'compativel')
+  assert.equal(await classe(7500), 'desafiadora') // 6,25% = 0,625%/semana
+  assert.equal(await classe(7400), 'pouco_compativel') // 7,5% = 0,75%/semana
+  assert.equal(await classe(7200), 'pouco_compativel')
+  assert.equal((await api('/api/preparations/current', { cookie })).body.preparation.viabilidade.evolucaoPorSemana, 0.6)
   db.close()
 })
 
