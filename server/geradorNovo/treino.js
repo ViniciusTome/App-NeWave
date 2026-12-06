@@ -377,3 +377,24 @@ export function ajusteDoPeNaSerie(serie, variacao, ajuste) {
 export const temBorboletaLongaNova = (rules, athlete, montagem = []) => montagem.some((m) => m?.novo && m.parte === 'principal' &&
   m.serie.blocos.some((b, i) => !b.tempo && !b.troca && b.distancia > (rules.borboleta?.maiorRepeticaoNaPrincipal ?? 100) &&
     nadosDoBloco(m.serie, b, i, athlete).has('borboleta')))
+
+// Pé de pato na série principal já montada (pendências 6 e 7): troca a variação por uma com pé de pato que o
+// atleta pode fazer (sem tirar o material obrigatório: a variação inteira vem da série). Sem uma assim, a parte
+// fica como está. Devolve { treino, trocadas }.
+export function comPeDePatoNaPrincipal(rules, athlete, treino) {
+  if (!(athlete.equipment ?? []).includes('pe_de_pato')) return { treino, trocadas: 0 }
+  let trocadas = 0
+  const montagem = (treino.plano?.montagem ?? []).map((m) => {
+    if (!m?.novo || m.parte !== 'principal' || !m.serie?.variacoes?.length) return m
+    if (materialDaVariacao(m.serie.variacoes[m.variacao ?? 0] ?? {}).has('pe_de_pato')) return m
+    const opcoes = variacoesPossiveis(m.serie, { equipment: athlete.equipment })
+      .filter(({ v }) => materialDaVariacao(v).has('pe_de_pato') && variacaoPermitida(rules, athlete, m.serie, v, 'principal'))
+      .sort((a, b) => materialDaVariacao(a.v).size - materialDaVariacao(b.v).size)
+    if (!opcoes.length) return m
+    trocadas++
+    return { ...m, variacao: opcoes[0].i }
+  })
+  if (!trocadas) return { treino, trocadas }
+  const partes = treino.partes.map((p, i) => (montagem[i] !== treino.plano.montagem[i] ? { ...p, ...escritaDaMontagem(rules, athlete, montagem[i]) } : p))
+  return { treino: { partes, plano: { ...treino.plano, montagem } }, trocadas }
+}

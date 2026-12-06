@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { loadRules } from '../series/regras.js'
 import { loadLibrary } from '../series/index.js'
 import { applyFocus, generateTrainings, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities } from '../generator.js'
-import { desafioNaSerie, geradorNovoLigado, intensidadeDoModo, modosAbaixo, repeticoesDivididas, temA3, usosDoHistorico, variacaoPermitida, VELOCISTA } from './treino.js'
+import { comPeDePatoNaPrincipal, desafioNaSerie, geradorNovoLigado, intensidadeDoModo, modosAbaixo, repeticoesDivididas, temA3, usosDoHistorico, variacaoPermitida, VELOCISTA } from './treino.js'
 import { saidaDoBloco } from './tempo.js'
 
 const rules = loadRules()
@@ -193,4 +193,36 @@ test('alívio 2 (pendência 17): o modo um abaixo na principal; a velocidade nã
   assert.ok(valores(leve).includes('A1') && valores(leve).includes('A2'), valores(leve).join())
   assert.ok(leve.minutos > escritaDaMontagem(regras, a(0), m('principal')).minutos)
   assert.equal(escritaDaMontagem(regras, a(2), m('velocidade')).texto, escritaDaMontagem(regras, a(0), m('velocidade')).texto)
+})
+
+test('pé de pato na principal já montada (pendências 6 e 7): troca a variação; sem ela ou sem o material, fica', () => {
+  const [t] = gerar(atleta({ prova: prova(200), provas: [prova(200)] }), { dias: 2, periodizacao: null })
+  const i = t.partes.findIndex((p) => p.parte === 'principal')
+  const serie = serieN([blocoN({ modo: 'A1' })], [{ equipamentos: [[]] }, { equipamentos: [['palmar', 'pe_de_pato']] }, { equipamentos: [['pe_de_pato']] }])
+  const montagem = t.plano.montagem.map((m, k) => (k === i ? { ...m, serie, variacao: 0 } : m))
+  const treino = { partes: t.partes, plano: { ...t.plano, montagem } }
+  const a = prepareAthlete(rules, atleta({ equipment: ['pe_de_pato', 'palmar'] }))
+  const { treino: com, trocadas } = comPeDePatoNaPrincipal(rules, a, treino)
+  assert.equal(trocadas, 1)
+  assert.equal(com.plano.montagem[i].variacao, 2) // a com menos material além do pé de pato
+  assert.deepEqual(com.partes[i].material, ['pe_de_pato'])
+  assert.equal(comPeDePatoNaPrincipal(rules, prepareAthlete(rules, atleta({ equipment: [] })), treino).trocadas, 0)
+  const semVariacao = { ...treino, plano: { ...treino.plano, montagem: montagem.map((m, k) => (k === i ? { ...m, serie: serieN([blocoN()], [{ equipamentos: [[]] }]) } : m)) } }
+  assert.equal(comPeDePatoNaPrincipal(rules, a, semVariacao).trocadas, 0)
+})
+
+test('volta de uma parada (pendência 7): pé de pato na principal nos primeiros treinos, onde a série tem a variação', () => {
+  const sem = gerar(atleta(), { dias: 28 })
+  const principal = (t) => t.partes.find((p) => p.parte === 'principal')
+  const com = gerar(atleta({ peDePatoNaVolta: { restantes: 6 } }), { dias: 28 })
+  // (as mesmas séries: só a variação muda)
+  assert.deepEqual(com.map((t) => principal(t)?.serieId), sem.map((t) => principal(t)?.serieId))
+  com.forEach((t, i) => {
+    if (i >= 6) return assert.deepEqual(t.partes, sem[i].partes)
+    if (t.plano.peDePatoNaVolta) assert.ok(principal(t).material.includes('pe_de_pato') && !principal(sem[i]).material.includes('pe_de_pato'))
+  })
+  const todos = gerar(atleta({ peDePatoNaVolta: { restantes: 99 } }), { dias: 28 })
+  assert.ok(todos.some((t) => t.plano.peDePatoNaVolta))
+  const ate = gerar(atleta({ peDePatoNaVolta: { ate: '2026-12-13' } }), { dias: 28 })
+  assert.ok(ate.filter((t) => t.plano.peDePatoNaVolta).every((t) => t.date <= '2026-12-13'))
 })

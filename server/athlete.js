@@ -3,6 +3,7 @@
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
 import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
+import { comPeDePatoNaPrincipal } from './geradorNovo/treino.js'
 import { degrauInicial, estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
 import { avaliarBloco } from './avaliacaoDoBloco.js'
 import { aquecimentoDaProva } from './semanaDaProva.js'
@@ -811,6 +812,27 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const faixa = OPTIONS.continuousDistance.find((f) => d <= ATE_DA_FAIXA[f])
     setContinuousDistance.run(faixa, new Date().toISOString(), userId)
     return faixa
+  }
+
+  // Feedback rápido (pendência 6, usuário, 2026-12-06): quem nada até 50 m sem parar e marcou "muito difícil" já
+  // tem o próximo treino mais fácil (não espera 3 treinos): pé de pato na principal; sem variação com pé de pato
+  // (ou sem o material), os modos descem um degrau. Só o próximo treino; fácil não obriga a subir.
+  function feedbackRapido(userId, today, profile, historico) {
+    const cfg = rules.feedback?.rapido
+    const ultimo = historico.at(-1)
+    if (!cfg || !cfg.semParar.includes(profile.continuousDistance) || !Number.isInteger(ultimo?.difficulty) || ultimo.difficulty < cfg.notaAPartirDe) return 0
+    const row = upcomingWithDate.all(userId, today)[0]
+    if (!row) return 0
+    const plano = JSON.parse(row.plan)
+    if (plano.feedbackRapido === ultimo.date) return 0
+    const athlete = prepareAthlete(rules, { ...atletaDe(userId), alivio: alivioDe(userId, profileResponse(userId).level) })
+    let { treino, trocadas } = comPeDePatoNaPrincipal(rules, athlete, { partes: JSON.parse(row.parts), plano })
+    if (!trocadas) treino = lightenTraining(rules, athlete, treino, 'degrau')
+    treino.plano = { ...treino.plano, feedbackRapido: ultimo.date }
+    const f = legacyFields(treino.partes)
+    replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+    logChange(userId, today, 'Treino muito difícil (quem nada até 50 m sem parar)', trocadas ? 'o próximo treino tem pé de pato na série principal' : 'o próximo treino ficou mais leve')
+    return 1
   }
 
   // ---------- Histórico do planejamento (DEC-L42) ----------
@@ -1737,6 +1759,44 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
   // Início da volta dos estilos: a resposta da anamnese (1 mês ou mais parado); conta do 1º
   // treino feito depois dela (sem treino feito ainda: da data da resposta)
+  // Pé de pato nos primeiros treinos da volta (pendência 7, usuário, 2026-12-06): parado de 1 a 6 meses (ou a
+  // readaptação pelas faltas), os 'treinos' primeiros treinos; mais de 6 meses, 'semanas' semanas; quem nada
+  // 'todoDiaAPartirDe' dias ou mais por semana, 'semanasTodoDia'. Conta do 1º treino feito depois da volta.
+  // Devolve { ate } (até o dia), { restantes } (treinos) ou null.
+  const doneCountFrom = db.prepare('SELECT COUNT(*) AS total FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND date >= ?')
+  function peDePatoNaVoltaDe(userId, profile, level, today) {
+    const cfg = rules.readaptacao?.peDePato
+    const r = level?.readaptacao
+    if (!cfg || !r?.ativa) return null
+    const longa = r.motivo === 'anamnese' && cfg.paradaLonga.includes(profile.recentBreak)
+    if (r.motivo === 'anamnese' && !longa && !cfg.paradaCurta.includes(profile.recentBreak)) return null
+    const inicio = r.primeiroTreino ?? today
+    const todoDia = (profile.trainingDays ?? []).length >= cfg.todoDiaAPartirDe
+    if (todoDia || longa) return { ate: maisDias(inicio, (todoDia ? cfg.semanasTodoDia : cfg.semanas) * 7 - 1) }
+    const feitos = r.desde ? doneCountFrom.get(userId, r.desde).total : 0
+    return feitos < cfg.treinos ? { restantes: cfg.treinos - feitos } : null
+  }
+
+  // Readaptação que começou agora (pelas faltas): os treinos já montados ganham o pé de pato da volta
+  function peDePatoNosProximos(userId, today) {
+    const { profile, level } = profileResponse(userId)
+    const volta = profile && level ? peDePatoNaVoltaDe(userId, profile, level, today) : null
+    if (!volta) return 0
+    const athlete = prepareAthlete(rules, { ...atletaDe(userId), alivio: alivioDe(userId, level) })
+    let mudados = 0
+    upcomingWithDate.all(userId, today).forEach((row, i) => {
+      const plano = JSON.parse(row.plan)
+      if (!(volta.ate ? row.date <= volta.ate : i < volta.restantes) || plano.diaDeTeste || plano.peDePatoNaVolta) return
+      const { treino, trocadas } = comPeDePatoNaPrincipal(rules, athlete, { partes: JSON.parse(row.parts), plano })
+      if (!trocadas) return
+      treino.plano = { ...treino.plano, peDePatoNaVolta: true }
+      const f = legacyFields(treino.partes)
+      replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+      mudados++
+    })
+    return mudados
+  }
+
   const voltaDosEstilosDe = (userId) => {
     const row = readaptationRow.get(userId)
     if (!row || !breakStartsReadaptation(row.recent_break)) return null
@@ -1862,6 +1922,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const gatilho = readTrigger.get(userId)?.readaptation_trigger_date ?? null
       if (desde && diasEntre(desde, today) > (cfg.readaptacaoDepoisDeDias ?? 14) && (!gatilho || gatilho <= desde)) {
         setTrigger.run(today, userId)
+        peDePatoNosProximos(userId, today)
       }
       // Readaptação: terminou? (a cada treino concluído com nota)
       checkReadaptationEnd(userId, today, athlete)
@@ -2088,6 +2149,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // Volta de 1 mês ou mais parado (DEC-L21 item 5): borboleta, costas e peito começam curtos,
         // contando do 1º treino depois da volta
         voltaDosEstilos: voltaDosEstilosDe(userId),
+        // Pé de pato na principal nos primeiros treinos da volta (pendência 7)
+        peDePatoNaVolta: peDePatoNaVoltaDe(userId, profile, level, today),
         // +10" na Acumulação (DEC-L20 L20.8 + DEC-L21): no 1º A1 da 1ª periodização, da volta de mais
         // de 6 meses, de quem tem problema de saúde e do Iniciante 1 e 2; em toda Acumulação na readaptação
         maisDez: {
@@ -2567,8 +2630,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         else setTestAlert.run(JSON.stringify({ ...alerta, ativo: false, fim: today }), userId)
       }
       const historico = readHistory(userId)
+      const peloRapido = feedbackRapido(userId, today, profile, historico)
       const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today), today)
-      if (countUpcomingGenerated.get(userId, today).total === 0) return peloAlivio
+      if (countUpcomingGenerated.get(userId, today).total === 0) return peloAlivio || peloRapido
       if (faixaNova) return buildPeriodization(userId, today, 'Distância sem parar atualizada pelos treinos').trainings.length
       // Nado contínuo (série de teste): subiu ou desceu um passo -> os próximos treinos mudam
       const proximo = upcomingOrdered.all(userId, today, 6).map((r) => parsePlan(r.plan)).find((p) => p?.serieDeTeste)
@@ -2578,7 +2642,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         const pace = (athlete.time400?.hundredths ?? 0) / 400 || null
         mudouContinuo = testSeriesDistance(rules, prepareAthlete(rules, athlete), historico, pace)?.distancia !== proximo.serieDeTeste.distancia
       }
-      if (ajuste.carga === 0 && !mudouContinuo) return peloTeste || peloAlivio
+      if (ajuste.carga === 0 && !mudouContinuo) return peloTeste || peloAlivio || peloRapido
       // Nado contínuo mudou de passo: refaz (como antes). Só o feedback: ajusta a carga, sem novo sorteio
       if (mudouContinuo) {
         const feedback = ajuste.carga < 0 ? ' e feedback pesado em 3 treinos seguidos' : ajuste.carga > 0 ? ' e feedback fácil em 3 treinos seguidos' : ''

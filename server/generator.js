@@ -22,7 +22,7 @@ import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
 import { contextoDaEscolha } from './geradorNovo/escolha.js'
 import {
-    ajusteDoPeNaSerie, desafioNaSerie, escritaDaMontagem, geradorNovoLigado, modosAbaixo, montarTreinoNovo, repeticoesDivididas, temBorboletaLongaNova, usosDoHistorico, variacaoDeForca,
+    ajusteDoPeNaSerie, comPeDePatoNaPrincipal, desafioNaSerie, escritaDaMontagem, geradorNovoLigado, modosAbaixo, montarTreinoNovo, repeticoesDivididas, temBorboletaLongaNova, usosDoHistorico, variacaoDeForca,
 } from './geradorNovo/treino.js'
 import { ajustarAoVolume, metrosEquivalentes } from './geradorNovo/tempo.js'
 
@@ -2673,7 +2673,22 @@ function semanaDe(iso) {
     return new Date(ms - diaDaSemana * 86_400_000).toISOString().slice(0, 10)
 }
 
-export function generateTrainings({
+// Pé de pato na principal nos primeiros treinos da volta de uma parada (pendência 7): `athlete.peDePatoNaVolta`
+// = { ate } (até o dia) ou { restantes } (os próximos N treinos). Só no gerador novo (a variação da série).
+export function generateTrainings(args) {
+    const treinos = gerarTreinos(args)
+    const volta = args.athlete?.peDePatoNaVolta
+    if (!volta) return treinos
+    const pronto = prepareAthlete(args.rules, args.athlete)
+    return treinos.map((t, i) => {
+        if (!(volta.ate ? t.date <= volta.ate : i < volta.restantes) || t.plano?.diaDeTeste) return t
+        const { treino, trocadas } = comPeDePatoNaPrincipal(args.rules, pronto, t)
+        if (!trocadas) return t
+        return { ...t, partes: treino.partes, plano: { ...treino.plano, material: [...new Set([...(t.plano.material ?? []), 'pe_de_pato'])], peDePatoNaVolta: true } }
+    })
+}
+
+function gerarTreinos({
     rules, library, athlete, today, random = Math.random, dias = DIAS_PADRAO, seriesAnteriores = [],
     inicioDosTreinos = today, historico = [], fatorDoProximo = null, periodizacao = null, semTeste = false, ajusteDoBloco = 0, datasOcupadas = [],
     tecnica = tecnicaDoApp(), especifico = athlete.modelo === 'especifico' ? especificoDoApp() : null,
