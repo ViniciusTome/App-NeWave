@@ -257,28 +257,25 @@ export function montarTreinoNovo({
     metrosDaPrincipal = melhor.metros
   }
   p.series = p.series.map((r) => acertarVariacao(r, 'principal'))
-  // Dia de volume (pendência 35): a série não chega no tempo da aula → mais uma (até 2), com os metros pelo
-  // tempo que sobra no ritmo real da série já escolhida (com os intervalos dela)
+  // Dia de volume (pendência 35): a principal não chega no tempo da aula → uma série de velocidade ou de perna no
+  // tempo que sobra, sem mexer na principal (usuário, 2026-12-06: no lugar da 2ª série principal; o treino pode ficar
+  // com menos metros). A perna só se o dia ainda não tem perna; a velocidade antes da principal, a perna depois
+  let extraDoVolume = null
   if (volume) {
-    const usadosNoDia = [...usos, ...p.series.map((r) => ({ id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte: 'principal' }))]
-    for (let k = 0; k < 2; k++) {
-      const gastos = p.series.reduce((s, r) => s + segundosDaSerie(rules, doAtleta, r.serie), 0)
-      const metrosGastos = p.series.reduce((s, r) => s + r.metros, 0)
-      const resto = segundosLivres - usado - reducaoTotal - gastos - tempoMorto(rules)
-      const metros = Math.floor((resto * (metrosGastos / Math.max(1, gastos))) / 50) * 50
-      if (metros < 300) break
-      // (a série que passa do tempo que sobra: tenta uma menor, até 300 m)
-      let r = null
-      for (const m of [metros, Math.floor((metros * 0.75) / 50) * 50, Math.floor((metros * 0.5) / 50) * 50].filter((m) => m >= 300)) {
-        const c = acertarVariacao(serieQueCabe(biblioteca, 'principal', m, ctx, usadosNoDia, doAtleta, { random, filtro: filtroDaPrincipal }), 'principal')
+    const gastos = p.series.reduce((s, r) => s + segundosDaSerie(rules, doAtleta, r.serie), 0)
+    const resto = segundosLivres - usado - reducaoTotal - gastos - tempoMorto(rules)
+    const opcoesDoExtra = [...(estrutura.includes('perna') ? [] : ['perna']), 'velocidade'].sort(() => random() - 0.5)
+    const base = Math.floor(resto / porMetro / 25) * 25
+    for (const parte of opcoesDoExtra) {
+      const filtro = parte === 'velocidade' && semA3 ? (s) => !temA3(s) && comEstilo(parte)(s) : comEstilo(parte)
+      for (const m of [base, Math.floor((base * 0.75) / 25) * 25, Math.floor((base * 0.5) / 25) * 25].filter((x) => x >= 100)) {
+        const c = acertarVariacao(serieQueCabe(biblioteca, parte, m, ctx, usos, doAtleta, { random, filtro }), parte)
         if (c && segundosDaSerie(rules, doAtleta, c.serie) <= resto * 1.05) {
-          r = c
+          extraDoVolume = { parte, titulo: NOMES_DAS_PARTES[parte], r: c }
           break
         }
       }
-      if (!r) break
-      p.series.push(r)
-      usadosNoDia.push({ id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte: 'principal' })
+      if (extraDoVolume) break
     }
   }
   // Distribuição do A1/A2/A3 (pendência 18): o modo de alguns blocos muda um degrau para aproximar a fase do
@@ -307,6 +304,12 @@ export function montarTreinoNovo({
     escolhidas.set(posicoes[1], principais.slice(1))
   } else escolhidas.set(posicoes[0], principais)
   if (p.velocidadeDaSobra) escolhidas.get(posicoes[0]).push({ parte: 'velocidade', titulo: velocista ? titulo(total - 1, total) : NOMES_DAS_PARTES.velocidade, r: p.velocidadeDaSobra })
+  if (extraDoVolume) {
+    usar(extraDoVolume.r, extraDoVolume.parte)
+    const lista = escolhidas.get(posicoes[0])
+    if (extraDoVolume.parte === 'velocidade') lista.unshift(extraDoVolume)
+    else lista.push(extraDoVolume)
+  }
 
   // A parte do treino no formato de sempre + o card do caderno
   const parteNova = ({ parte, titulo: t, r }) => {
