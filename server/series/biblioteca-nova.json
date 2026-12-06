@@ -28690,7 +28690,7 @@
         "descanso": 20,
         "faixa": null,
         "troca": null,
-        "como": "nadando",
+        "como": "perna",
         "doMeio": false,
         "trechos": null,
         "alterna": null,
@@ -28700,7 +28700,9 @@
     "variacoes": [
       {
         "equipamentos": [
-          []
+          [
+            "prancha"
+          ]
         ]
       }
     ]
@@ -28742,7 +28744,7 @@
         "descanso": 30,
         "faixa": null,
         "troca": null,
-        "como": "nadando",
+        "como": "perna",
         "doMeio": false,
         "trechos": null,
         "alterna": null,
@@ -28753,7 +28755,8 @@
       {
         "equipamentos": [
           [
-            "pe_de_pato"
+            "pe_de_pato",
+            "prancha"
           ]
         ]
       }

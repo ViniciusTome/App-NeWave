@@ -70,6 +70,8 @@ function comMaisDescanso(serie) {
 // O que a parte mostra, a partir da montagem guardada no plano (serve também para refazer com um tempo novo ou
 // outra metragem): texto, card do caderno, intensidades, nado, material, minutos e estilos
 // Alívio (pendência 17): vale na principal, na perna e nas outras partes com modo; nunca na velocidade
+// Quem não marcou prancha no perfil recebe a série com prancha e este aviso
+export const SEM_PRANCHA = 'Se não tiver prancha, faça sem.'
 const PARTES_SEM_ALIVIO = ['velocidade', 'aquecimento', 'solto', 'soltura']
 export function escritaDaMontagem(rules, athleteDoTreino, m) {
   const alivio = PARTES_SEM_ALIVIO.includes(m.parte) ? 0 : athleteDoTreino.alivio ?? 0
@@ -79,14 +81,17 @@ export function escritaDaMontagem(rules, athleteDoTreino, m) {
   const serie = m.maisDescanso ? comMaisDescanso(daMontagem) : daMontagem
   const variacao = m.variacao ?? 0
   const texto = textoDaSerie(serie, variacao)
+  const material = [...materialDaVariacao(serie.variacoes?.[variacao] ?? {})]
+  const semPrancha = material.includes('prancha') && athlete.equipment && !athlete.equipment.includes('prancha')
+  const observacao = [serie.observacao, semPrancha && SEM_PRANCHA].filter(Boolean).join(' ')
   return {
     serieTexto: texto,
     texto,
     caderno: cadernoDaSerie(rules, doAtleta, serie, variacao, { semTempos: ['aquecimento', 'solto', 'soltura'].includes(m.parte) }),
     ...(m.parte === 'principal' && { intensidades: { tipo: 'modos', unidade: 'serie_toda', valores: [...new Set(modosDaSerie(serie).map(intensidadeDoModo))] } }),
     nado: nadoReal(athlete, serie.blocos[0]?.nado),
-    material: [...materialDaVariacao(serie.variacoes?.[variacao] ?? {})],
-    ...(serie.observacao && { observacao: serie.observacao }),
+    material,
+    ...(observacao && { observacao }),
     minutos: Math.round(segundosDaSerie(rules, doAtleta, serie) / 60),
     estilos: estilosDaSerie(serie, athlete),
   }
