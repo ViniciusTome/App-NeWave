@@ -52,6 +52,7 @@ const CardResumo = ({ training, className, onOpen }) => {
     const { partes, metros, minutos, material } = resumoDoCard(training)
     return (
         <div
+            data-card-resumo
             className={`${styles.resumo} ${className} ${onOpen ? styles.abre : ''}`}
             onClick={onOpen ? (e) => { if (!e.target.closest('button, a, input')) onOpen() } : undefined}
             onKeyDown={onOpen ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen() } : undefined}

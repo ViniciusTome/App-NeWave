@@ -200,6 +200,7 @@
     flex-direction: column;
     gap: 10px;
     text-align: left;
+    box-sizing: border-box;
 }
 
 .resumoTitulo {
@@ -296,7 +297,8 @@
 }
 
 .resumoVer {
-    margin-top: 2px;
+    /* (com a altura igualada, a sobra fica acima do link, que vai para o pé do card) */
+    margin-top: auto;
     text-align: center;
     font-size: 13px;
     font-weight: 700;
