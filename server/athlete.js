@@ -1614,9 +1614,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const semanas = Math.max(1, diasEntre(today, competition.date) / 7)
     const porSemana = Math.max(0, (atual - meta) / atual / semanas) * 100
     // (faixas pela evolução que o atleta já mostrou, se for maior que a padrão)
+    // (faixas do subnível: quanto mais rápido, menor a melhora esperada; a evolução entra reduzida)
+    const [baseCompativel, baseDesafiadora] = cfg.porSubnivel?.[profileResponse(userId).level?.subnivel] ?? [cfg.compativelAte, cfg.desafiadoraAte]
     const evolucao = evolucaoPorSemana(userId, today, cfg.evolucao)
-    const compativelAte = Math.max(cfg.compativelAte, evolucao ?? 0)
-    const desafiadoraAte = compativelAte + (cfg.desafiadoraAte - cfg.compativelAte)
+    const compativelAte = Math.max(baseCompativel, (evolucao ?? 0) * (cfg.evolucao?.fator ?? 1))
+    const desafiadoraAte = compativelAte + (baseDesafiadora - baseCompativel)
     const classe = porSemana <= compativelAte ? 'compativel' : porSemana <= desafiadoraAte ? 'desafiadora' : 'pouco_compativel'
     const r2 = (x) => Math.round(x * 100) / 100
     return { classe, melhoraPorSemana: r2(porSemana), tempoAtual: Math.round(atual * 100), evolucaoPorSemana: evolucao === null ? null : r2(Math.max(0, evolucao)) }
