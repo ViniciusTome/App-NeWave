@@ -83,44 +83,43 @@
     font-size: 14px;
 }
 
-/* O relógio pendurado embaixo do cartão, saindo de baixo dele: uma aba branca colada na borda de baixo
-   (usuário, 2026-12-06) */
+/* O relógio pendurado embaixo do cartão, da largura toda dele, no azul escuro do app; sai de baixo do cartão
+   (fica atrás dele: o "isolation" segura a aba em cima do fundo da janela) — usuário, 2026-12-06 */
+.telaCheia {
+    isolation: isolate;
+}
+
 .telaCheia .section {
     position: relative;
 }
 
 .telaCheia .section.comRelogio {
-    margin-bottom: 48px;
+    margin-bottom: 52px;
 }
 
 .telaCheia .clock {
     position: absolute;
-    top: calc(100% - 1px);
-    left: 50%;
-    transform: translateX(-50%);
-    margin: 0;
-    font-size: 14px;
-    padding: 6px 18px 8px;
-    border: none;
-    border-radius: 0 0 12px 12px;
-    background: #ffffff;
-    box-shadow: 0 4px 8px rgba(4, 24, 46, 0.15);
-    white-space: nowrap;
-}
-
-/* (tapa a sombra do cartão onde a aba encosta: parece uma peça só) */
-.telaCheia .clock::before {
-    content: '';
-    position: absolute;
+    z-index: -1;
+    top: calc(100% - 14px);
     left: 0;
     right: 0;
-    top: -8px;
-    height: 9px;
-    background: #ffffff;
+    margin: 0;
+    font-size: 15px;
+    padding: 22px 12px 10px;
+    border: none;
+    border-radius: 0 0 12px 12px;
+    background: #0b2f57;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(4, 24, 46, 0.25);
 }
 
 .telaCheia .clock:hover {
-    background: #eaf5fd;
+    background: #123f70;
+}
+
+.telaCheia .clock:focus-visible {
+    outline: 2px solid #ffc93c;
+    outline-offset: 2px;
 }
 
 /* A série em tabela (formato antigo) também cresce */

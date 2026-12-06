@@ -47,7 +47,7 @@ export const TreinoAberto = ({ training, children = null }) => {
                         {tutorial && (
                             <div className={styles.balao} role='dialog' aria-label='Dois jeitos de ver o seu treino'>
                                 <p><strong>Dois jeitos de ver o seu treino</strong> — escolha aqui em cima, quando quiser:</p>
-                                <p><strong>Padrão:</strong> o formato do caderno do treinador, com tudo abreviado (CR, NAD, c/PÉ, a/c...). Toque numa sigla para ver o que ela quer dizer.</p>
+                                <p><strong>Padrão:</strong> o treino compacto, com as siglas da natação (CR, NAD, c/PÉ, a/c...). Toque numa sigla para ver o que ela quer dizer.</p>
                                 <p><strong>Simples:</strong> o treino em linhas de texto, com a descrição completa (crawl, nadando, com pé de pato, saída a cada...).</p>
                                 <button type='button' onClick={fecharTutorial}>Entendi</button>
                             </div>
