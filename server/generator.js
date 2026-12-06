@@ -2602,15 +2602,22 @@ function standardStages(rules, total, modelo) {
 // Competir sem data e depois da prova alvo: a etapa do dia (ou null para seguir o plano normal).
 // Sem data: o 1º treino de cada janela de 3 semanas (a partir da 2ª janela) é de Transição; o resto,
 // Acumulação. `datas` = os dias de treino que estão sendo montados.
+// Dias de treino do atleta de `inicio` até a véspera de `date`
+function treinosAntes(inicio, date, trainingDays = []) {
+    let n = 0
+    for (let d = inicio; d < date; d = addDays(d, 1)) if (trainingDays.includes(new Date(`${d}T12:00:00Z`).getUTCDay())) n++
+    return n
+}
+const treinosLeves = (rules, athlete) => ((athlete.trainingDays?.length ?? 0) >= 4
+    ? rules.periodizacao?.emendada?.treinosCom4xOuMais ?? 2 : rules.periodizacao?.emendada?.treinos ?? 1)
 function etapaSemDataOuPosProva(rules, periodizacao, date, daData, datas) {
     if (!periodizacao) return null
     const acumulacao = daData.etapa?.startsWith('acumulacao') ? daData.etapa : 'acumulacao2'
-    if (periodizacao.posProva) {
-        return daysBetween(periodizacao.posProva, date) <= (rules.periodizacao?.posProva?.diasDeRecuperacao ?? 7) ? 'recuperacao' : acumulacao
-    }
+    // (depois da prova: Acumulação; os primeiros treinos mais leves vêm da periodização emendada)
+    if (periodizacao.posProva) return acumulacao
     if (periodizacao.misto) {
-        // Misto: A1 14 + A2 14 + T 21 + recuperação 7 (DEC-L18 item 4), bloco atrás de bloco
-        const cfgM = rules.periodizacao?.misto?.etapas ?? [['acumulacao1', 14], ['acumulacao2', 14], ['transicao1', 21], ['recuperacao', 7]]
+        // Misto: A1 14 + A2 21 + T 21 (DEC-L18 item 4), bloco atrás de bloco
+        const cfgM = rules.periodizacao?.misto?.etapas ?? [['acumulacao1', 14], ['acumulacao2', 21], ['transicao1', 21]]
         const total = cfgM.reduce((t, [, d]) => t + d, 0)
         let dia = ((daysBetween(periodizacao.inicio, date) % total) + total) % total
         for (const [etapa, dias] of cfgM) {
@@ -2820,7 +2827,10 @@ export function generateTrainings({
         const deSaude = Boolean(saude) && isHealthDay(athlete, date, numero)
         // Competir sem data: Acumulação, com 1 treino de Transição a cada 3 semanas (DEC-C76; usuário,
         // 2026-11-30). Depois da prova: 1 semana de recuperação e Acumulação (DEC-L18 item 2)
-        const etapaEspecial = etapaSemDataOuPosProva(rules, periodizacao, date, daData, datas)
+        // Periodização emendada na anterior (usuário, 2026-12-06): os primeiros treinos (1 até 3x por semana;
+        // 2 com 4x ou mais) como a semana de recuperação (só ritmo leve, volume 60%)
+        const etapaEspecial = periodizacao?.emendada && treinosAntes(periodizacao.inicio, date, athlete.trainingDays) < treinosLeves(rules, athlete)
+            ? 'recuperacao' : etapaSemDataOuPosProva(rules, periodizacao, date, daData, datas)
         const etapa = deSaude && daData.etapa ? 'acumulacao2'
             : etapaEspecial ?? (condicionamento && (!periodizacao || periodizacao.semProva) && ['transicao', 'realizacao'].includes(daData.fase) ? 'acumulacao2' : daData.etapa)
         const efeitos = rules.periodizacao?.etapas?.[etapa] ?? {}

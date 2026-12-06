@@ -41,8 +41,15 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 
 ## Prioridade 2: ajustes rápidos
 
-4. **Triatlo:** colocar o **Super Sprint** nas distâncias.
-5. **Anamnese:** colocar **50 min** nos tempos de treino.
+4. **Triatlo:** colocar o **Super Sprint** nas distâncias. — ✅ feito (v0.7.8): 400 m, e as distâncias do triatlo
+   aparecem com o nome (Super Sprint, Sprint, Olímpico, 70.3, Ironman).
+5. **Anamnese:** colocar **50 min** nos tempos de treino. — ✅ feito (v0.7.8).
+
+> **Sem semana de recuperação entre periodizações** (usuário, 2026-12-06, v0.7.8): se a nova começa no dia seguinte
+> ao fim da anterior (sem dia de treino no meio; depois da prova alvo, menos no descanso completo; a cada bloco
+> novo do misto), os primeiros treinos ficam como a semana de recuperação (só ritmo leve, volume 60%): 1 treino
+> para quem treina até 3x por semana, 2 para 4x ou mais (`regras.json periodizacao.emendada`). Misto: A1 14 +
+> A2 21 + T 21. As semanas de recuperação de dentro da periodização continuam.
 
 ## Prioridade 3: regras novas do treino
 
@@ -150,8 +157,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       - **Espera corrigida:** com todas as séries na espera, volta a que está há mais tempo sem sair (antes olhava o
         primeiro uso e a mesma série saía vários treinos seguidos); e uma fora da espera que encha metade da parte
         vem antes de repetir.
-19. **Biblioteca nova, Etapa 2: séries só de Acumulação que não são aeróbicas.** Antes de fazer a Etapa 2,
-    perguntar ao usuário se entram na Transição (chance pequena) ou nunca. Ver
+19. **Biblioteca nova, Etapa 2: séries só de Acumulação que não são aeróbicas.** — ✅ feito (v0.7.8, usuário,
+    2026-12-06): entram na Transição com pouca chance (peso 1, contra 3 das marcadas para a fase). Ver
     `_reversa_sdd/forward/biblioteca-nova.md`, "Fases no sorteio".
 
 20. **Biblioteca nova: séries para provas de 50 e 100** (usuário, 2026-12-01). Campo **"Para provas de"** já no
