@@ -166,3 +166,14 @@ test('caderno: só "1x" à esquerda — o nado vai em cada linha (usuário, 2026
   assert.equal(c.esquerda.nado, null)
   assert.ok(c.linhas.filter((l) => !l.nota).every((l) => /\bCR\b/.test(texto(l))), c.linhas.map(texto).join(' | '))
 })
+
+test('caderno: nado mudando por série → uma chave só; bloco e modo, a 1ª e a 2ª série lado a lado, o a/c no fim (usuário, 2026-12-06)', () => {
+  const s = serie({ vezes: 2, intervaloSeries: 120, blocos: [bloco({ repeticoes: 1, distancia: 200 }), bloco({ repeticoes: 4 })], nadosPorSerie: [['medley', 'crawl'], ['crawl', 'medley']] })
+  const c = cadernoDaSerie(rules, atleta({ strokes: ['crawl', 'costas', 'peito', 'borboleta'] }), s)
+  assert.equal(c.esquerda.quantidade, '2x')
+  assert.deepEqual(c.colunas, ['1ª', '2ª'])
+  assert.deepEqual(c.linhas.map((l) => l.partes[0].texto), ['1 x 200', '4 x 50'])
+  assert.deepEqual(c.linhas.map((l) => l.celulas), [['MD NAD', 'CR NAD'], ['CR NAD', 'MD NAD']])
+  // (a/c diferente por estilo: os dois, na ordem das séries)
+  assert.match(c.linhas[0].saida, /^a\/c \S+ \/ \S+$/)
+})

@@ -138,7 +138,9 @@ function celula(rules, athlete, serie, v, k, i) {
   const nadoTexto = alterna && alterna.every((x) => x.nado === alterna[0].nado) ? textoDoNado(athlete, { ...b, como: alterna[0].como ?? b.como }, alterna[0].nado)
     : alterna ? null : textoDoNado(athlete, b, nado)
   return {
-    repeticoes: b.repeticoes, bloco: quantidade(b), nado: nadoTexto, modo, material: porRep ? null : material(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
+    repeticoes: b.repeticoes, bloco: quantidade(b), nado: nadoTexto, modo,
+    // (o "PR" já no nado — "PR CR" — não repete no material)
+    material: porRep || (!mat?.length && b.como === 'perna' && /\bPR\b/.test(nadoTexto ?? '')) ? null : material(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
     // (entre os blocos: "1' de intervalo", sem o "c/", que no glossário é o intervalo entre as séries)
     depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
   }
@@ -254,6 +256,24 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
       colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
       linhas: serie.blocos.map((_, i) => ({ partes: partes(normal([cel[0][i].bloco, cel[0][i].nado].filter(Boolean).join(' ')), menor(cel[0][i].modo)),
         saida: saidaDa(cel[0][i]), celulas: cel.map((s) => s[i].material) })) }
+  }
+  // Nado (e material) mudando por série, com os mesmos blocos: uma chave só — em cada linha o bloco e o modo, depois
+  // a 1ª, 2ª... série (estilo e material) lado a lado e o a/c no fim (usuário, 2026-12-06). O tempo do modo muda
+  // com o estilo: diferente entre as séries, sai (fica o a/c de cada série, na ordem)
+  const mesmosBlocos = serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i].bloco)))
+  if (vezes <= 4 && mesmosBlocos && todas.every((c) => !c.sub.length && !c.depois)) {
+    const semTempo = (m) => (m ?? '').replace(/\s*\([^)]*\)/g, '').trim() || null
+    const saidaDasSeries = (lista) => (todosIguais(lista) ? lista[0] : lista.map((t, k) => (k && t ? t.replace(/^a\/c\s*/, '') : t)).join(' / '))
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, intervalo },
+      colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
+      linhas: serie.blocos.map((_, i) => {
+        const modos = cel.map((x) => x[i].modo)
+        return {
+          partes: partes(normal(cel[0][i].bloco), menor(todosIguais(modos) ? modos[0] : semTempo(modos[0]))),
+          saida: saidaUnica ? null : saidaDasSeries(cel.map((x) => x[i].saida)),
+          celulas: cel.map((x) => [x[i].nado, x[i].material].filter(Boolean).join(' ')),
+        }
+      }) }
   }
   // Senão: a chave, uma série por linha, com os blocos de cada série embaixo
   return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, material: null, intervalo },
