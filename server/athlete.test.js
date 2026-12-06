@@ -1466,6 +1466,13 @@ test('alívio depois do degrau 0 e sugestão de descer de nível (pendência 17)
   assert.equal(depois.alivio, 0)
   assert.equal(depois.degrau, depois.level.level === 'iniciante' ? 1 : 2)
   assert.equal(await sug(), null, 'não sugere subir logo em seguida')
+  // 6 semanas depois (com a evolução acompanhada), já pode sugerir subir de novo
+  const passado = daysFromToday(-43)
+  db.prepare('UPDATE level_state SET descido_em = ?, recusado_em = ?, evidencia_desde = ? WHERE user_id = ?').run(passado, passado, daysFromToday(-30), user.id)
+  db.prepare("DELETE FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL").run(user.id)
+  const subir = await sug()
+  assert.equal(subir?.modo, 'sugerir')
+  assert.equal(subir.para.id, s.de.id)
   db.close()
 })
 

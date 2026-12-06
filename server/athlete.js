@@ -1128,8 +1128,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     if (estado.preferencia === 'manter' && diasEntre(estado.preferencia_em, today) < (cfg.perguntarDeNovoEmDias ?? 84)) return null
     if ((estado.recusas ?? 0) >= (cfg.recusasParaPerguntar ?? 2)) return { modo: 'perguntar', de, para }
     // Recusou: só com evidência nova (subnível acima do recusado) ou depois de um tempo
+    // (depois de descer pelo feedback, o subnível de cima volta a ser sugerido em 6 semanas)
+    const espera = estado.descido_em && estado.recusado_em === estado.descido_em
+      ? rules?.ritmos?.alivio?.sugerirSubirDepoisDeDescerEmDias ?? 42 : cfg.sugerirDeNovoEmDias ?? 56
     if (estado.recusado && SUBLEVELS.indexOf(semTeto) <= SUBLEVELS.indexOf(estado.recusado) &&
-      diasEntre(estado.recusado_em, today) < (cfg.sugerirDeNovoEmDias ?? 56)) return null
+      diasEntre(estado.recusado_em, today) < espera) return null
     // Melhora que se repete (C45, C57) ou teste novo (C56)
     const teste = latestTestDate.get(userId)?.date
     const testeNovo = Boolean(teste && estado.evidencia_desde && teste >= estado.evidencia_desde)
