@@ -74,6 +74,22 @@ export function ajusteDoPePelosMicrotestes(resultados, maximo = 15) {
 // Série balizadora (C51): 4 x 100 m A2 de crawl, repetida `vezes` vezes pelo subnível (usuário, 2026-12-06),
 // com `intervalo` segundos entre as séries. O atleta NÃO sabe que é a balizadora: o título é o de sempre e não
 // tem explicação; ao concluir ele anota o tempo médio dos 100 m (pergunta opcional, sem o nome).
+// A série balizadora tem a preferência do volume (usuário, 2026-12-06): ela fica inteira e, passando do tempo da
+// aula, as outras partes saem, nesta ordem, até caber. O aquecimento e a soltura ficam sempre.
+export const SAEM_PARA_A_BALIZADORA = ['principal', 'solto', 'velocidade', 'complemento', 'tecnica', 'perna']
+export function abrirEspacoParaBalizadora(partes, minutosDaAula, minutosDoTreino) {
+    let resto = partes
+    for (const parte of SAEM_PARA_A_BALIZADORA) {
+        if (minutosDoTreino(resto) <= minutosDaAula) break
+        // (de trás para frente, uma de cada vez)
+        for (let k = resto.length - 1; k >= 0 && minutosDoTreino(resto) > minutosDaAula; k--) {
+            if (resto[k].parte === parte && !resto[k].balizadora) resto = resto.filter((_, j) => j !== k)
+        }
+    }
+    // (a hidratação sem nada depois dela também sai)
+    return resto.filter((p, k) => p.parte !== 'hidratacao' || resto.slice(k + 1).some((q) => q.metros > 0 && q.parte !== 'soltura'))
+}
+
 export function serieBalizadora({ saida, metrosNormais, minutosNormais, vezes = 1, intervalo = 120 }) {
     const metros = 400 * vezes
     const cabeca = vezes > 1 ? `(${vezes}x) c/${textoDaSaida(intervalo)} de intervalo\n` : ''

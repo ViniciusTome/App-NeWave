@@ -1996,6 +1996,8 @@ test('microtestes, balizadora e tentativas do teste (DEC-C11, C13, C38, C49, C51
   assert.ok(bal.every((t) => t.partes.some((p) => p.balizadora && /(^|\n)4 x 100 m · A2 · CR/.test(p.texto))))
   // (o atleta não sabe que é a balizadora; o treino antes e o depois sem repetições de 100 m na principal — usuário, 2026-12-06)
   assert.ok(bal.every((t) => t.partes.every((p) => p.titulo !== 'Série balizadora' && !/balizadora/i.test(p.texto ?? ''))))
+  // (a balizadora tem a preferência do volume: fica inteira e o treino cabe na aula — usuário, 2026-12-06)
+  for (const t of bal) assert.ok(t.partes.reduce((s, p) => s + p.minutos, 0) <= 60, t.date)
   const tem100 = (t) => t.partes.some((p) => p.parte === 'principal' && /(^|\n|\s)\d+ x 100( m)?\b/.test(p.texto ?? ''))
   for (const b of bal) {
     const k = todos.indexOf(b)

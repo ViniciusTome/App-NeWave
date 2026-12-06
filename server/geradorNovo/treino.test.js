@@ -284,3 +284,20 @@ test('dia de volume (pendência 35): na Acumulação, só aquecimento, (perna,) 
   assert.ok(gerar(atleta({ level: 'iniciante', subnivel: 'iniciante2' })).every((t) => !t.plano.diaDeVolume))
   assert.ok(gerar(atleta({ prova: prova(50), provas: [prova(50)] })).every((t) => !t.plano.diaDeVolume))
 })
+
+test('série balizadora sem tempo na aula: as outras partes saem e, nem assim cabendo, ela diminui (4 → 3 → 2 x 4 x 100)', () => {
+  const doAvancado = (sessionMinutes) => gerar(atleta({ level: 'avancado', subnivel: 'avancado1', sessionMinutes, prova: prova(200), provas: [prova(200)] }))
+    .filter((t) => t.plano.balizadora)
+  const longa = doAvancado(90)
+  assert.ok(longa.length >= 1)
+  assert.ok(longa.every((t) => t.plano.balizadora.serie === '4x4x100-A2'))
+  const curta = doAvancado(40)
+  assert.ok(curta.length >= 1)
+  for (const t of curta) {
+    const vezes = Number(t.plano.balizadora.serie[0])
+    assert.ok(vezes < 4, t.plano.balizadora.serie)
+    assert.ok(t.minutos <= 40 || vezes === 1, `${t.date}: ${t.minutos} min`)
+    const bal = t.partes.find((p) => p.balizadora)
+    assert.equal(bal.metros >= 400 * vezes, true)
+  }
+})

@@ -3,10 +3,10 @@ import { Training } from '../Training'
 import { TrainingGlossary } from '../TrainingGlossary'
 import styles from './treinoaberto.module.css'
 
-// O treino em tela cheia (Início, Treinos e Desempenho): glossário, a escolha do layout e o treino com a
+// O treino em tela cheia (Início, Treinos e Desempenho): glossário, a escolha do layout (Padrão ou Simples) e o treino com a
 // letra maior (usuário, 2026-12-06). A escolha fica guardada neste aparelho e vale na hora.
 const CHAVE = 'newave:layoutDoTreino'
-const LAYOUTS = [['caderno', 'Caderno'], ['simples', 'Simples']]
+const LAYOUTS = [['caderno', 'Padrão'], ['simples', 'Simples']]
 const lerLayout = () => {
     try { return localStorage.getItem(CHAVE) === 'simples' ? 'simples' : 'caderno' } catch { return 'caderno' }
 }

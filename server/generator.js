@@ -17,7 +17,7 @@ import {
 } from './series/regras.js'
 import { aplicarEspecifico, loadEspecifico, textoDaSerie } from './especifico/index.js'
 import { diaDaSemanaDaProva, treinoDaVespera, treinoDeAtivacao } from './semanaDaProva.js'
-import { aplicarAjusteDoPe, aplicarMicroteste, serieBalizadora } from './microtestes.js'
+import { aplicarAjusteDoPe, aplicarMicroteste, abrirEspacoParaBalizadora, serieBalizadora } from './microtestes.js'
 import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
 import { contextoDaEscolha } from './geradorNovo/escolha.js'
@@ -3054,6 +3054,7 @@ function gerarTreinos({
         const cfgMt = rules.microtestes
         let microteste = null
         let balizadora = false
+        let vezesNaBalizadora = 0
         // (iniciante sem tempos, pendência 14: o desafio é no descanso — 5" nadando ou com palmar, 10" com pé de pato)
         const semTempos = !doDia.tabela && Boolean(novo) && athlete.level === 'iniciante' && cfgMt?.semTempos
         if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && (doDia.tabela || semTempos) &&
@@ -3068,9 +3069,17 @@ function gerarTreinos({
                 (!ultimaBalizadora || daysBetween(ultimaBalizadora, date) >= intervaloBal) && daysBetween(inicioDosTreinos, date) >= 7 && !anteriorCom100) {
                 const a2 = repSeconds(rules, doDia.tabela, 100, 'A2')
                 const saida = Math.max(60, Math.ceil(((a2 ?? (pace * 0.95)) + 20) / 5) * 5)
-                const vezes = vezesDaBalizadora(cfgMt.balizadora, athlete)
                 const intervalo = cfgMt.balizadora.intervaloEntreSeries ?? 120
-                partes = partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos, vezes, intervalo }) : p))
+                // A balizadora tem a preferência do volume: as outras partes saem até ela caber inteira; nem assim
+                // cabendo, ela diminui uma vez de cada (4 → 3 → 2 → 1 x 4 x 100) — usuário, 2026-12-06
+                const minutosDoTreino = (ps) => ps.reduce((s, p) => s + p.minutos, 0) + minutosDeTroca(rules, ps)
+                const comBalizadora = (v) => abrirEspacoParaBalizadora(
+                    partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos, vezes: v, intervalo }) : p)),
+                    athlete.sessionMinutes, minutosDoTreino)
+                vezesNaBalizadora = vezesDaBalizadora(cfgMt.balizadora, athlete)
+                let comEla = comBalizadora(vezesNaBalizadora)
+                while (vezesNaBalizadora > 1 && minutosDoTreino(comEla) > athlete.sessionMinutes) comEla = comBalizadora(--vezesNaBalizadora)
+                partes = comEla
                 balizadora = true
                 depoisDaBalizadora = true
                 ultimaBalizadora = date
@@ -3161,7 +3170,7 @@ function gerarTreinos({
                 ...(novo?.diaDeVolume && { diaDeVolume: true }),
                 ...(comDiaEspecial && { diaDaProva: diaEspecial }),
                 ...(microteste && { microteste }),
-                ...(balizadora && { balizadora: { serie: `${vezesDaBalizadora(cfgMt.balizadora, athlete)}x4x100-A2` } }),
+                ...(balizadora && { balizadora: { serie: `${vezesNaBalizadora}x4x100-A2` } }),
                 montagem,
                 tecnica: tecnicaDoTreino,
                 ...(novo && { geradorNovo: true, ...(novo.faltas.length && { faltouNaBiblioteca: novo.faltas }) }),
