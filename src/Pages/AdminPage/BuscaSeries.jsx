@@ -6,7 +6,7 @@ import styles from './admin.module.css'
 
 // Aba "Buscar séries" (pendência 22, usuário, 2026-12-05): achar séries da biblioteca nova por texto
 // ("6 de 150", "pirâmide") e por volume, fase, prova, modo, nado e equipamento. A aba Séries fica para criar.
-const VAZIO = { objetivo: '', texto: '', metrosMin: '', metrosMax: '', fase: '', prova: '', modo: '', nado: '', equipamento: '' }
+const VAZIO = { objetivo: '', texto: '', metrosMin: '', metrosMax: '', fase: '', prova: '', modo: '', nado: '', equipamento: '', parametro: '' }
 const PASSO = 25
 
 export const BuscaSeries = () => {
@@ -103,6 +103,14 @@ export const BuscaSeries = () => {
                         <option value=''>Todos</option>
                         <option value='nenhum'>Sem material</option>
                         {opcoesDe(dados.opcoes.equipamentos)}
+                    </select>
+                </label>
+                {/* (as séries de referência, que servem de balizadoras — usuário, 2026-12-06) */}
+                <label className={styles.campo}>Balizadora
+                    <select value={f.parametro} onChange={(e) => muda('parametro', e.target.value)}>
+                        <option value=''>Todas</option>
+                        <option value='sim'>Só parâmetro de evolução</option>
+                        <option value='nao'>Sem parâmetro de evolução</option>
                     </select>
                 </label>
             </div>
