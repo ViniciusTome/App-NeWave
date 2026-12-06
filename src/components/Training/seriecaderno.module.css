@@ -227,19 +227,32 @@
     font-weight: 400;
 }
 
-/* (letra maior: o a/c depois da chave desce para a linha de baixo quando não cabe, sem passar por cima) */
+/* (letra maior: a chave do tamanho do que tem dentro e o a/c logo depois dela, no meio da altura — usuário,
+   2026-12-06) */
 .grande .grupo {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    align-items: center;
 }
 
 .grande .grupo > .dentro {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
 }
 
 .grande .grupo > .saida {
-    flex: 1 0 100%;
-    text-align: right;
+    flex: none;
+    align-self: center;
+    margin-left: 4px;
+}
+
+/* (as vezes, o nado, o modo e o intervalo à esquerda: um embaixo do outro, a caixa do tamanho do texto, para a
+   chave ficar perto) */
+.grande .esquerda .cabeca > * {
+    display: block;
+}
+
+.grande .esquerda {
+    max-width: 45%;
 }
 
 .grande .dentro .inteiro {
@@ -325,4 +338,16 @@
 
 .mais.empilhado .pedaco {
     white-space: nowrap;
+}
+
+/* O "+" empilhado no meio da altura do bloco ("1 × 100" centralizado) */
+.mais.empilhado {
+    vertical-align: middle;
+}
+
+/* (a chave, a seta e a barra com a altura toda do grupo) */
+.grande .grupo > .chave,
+.grande .grupo > .seta,
+.grande .grupo > .barra {
+    align-self: stretch;
 }

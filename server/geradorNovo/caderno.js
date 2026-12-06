@@ -266,6 +266,7 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   // com o estilo: diferente entre as séries, sai (fica o a/c de cada série, na ordem)
   const mesmosBlocos = serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i].bloco)))
   if (vezes <= 4 && mesmosBlocos && todas.every((c) => !c.sub.length && !c.depois)) {
+    const entreParenteses = (m) => (m && !m.includes('(') ? `(${m})` : m)
     const semTempo = (m) => (m ?? '').replace(/\s*\([^)]*\)/g, '').trim() || null
     const saidaDasSeries = (lista) => (todosIguais(lista) ? lista[0] : lista.map((t, k) => (k && t ? t.replace(/^a\/c\s*/, '') : t)).join(' / '))
     return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, intervalo },
@@ -274,7 +275,8 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
       linhas: serie.blocos.map((_, i) => {
         const modos = cel.map((x) => x[i].modo)
         return {
-          partes: partes(normal(cel[0][i].bloco), menor(todosIguais(modos) ? modos[0] : semTempo(modos[0]))),
+          // (o modo sozinho ao lado do bloco vai entre parênteses: "1 x 100 (10 AC)" — usuário, 2026-12-06)
+          partes: partes(normal(cel[0][i].bloco), menor(entreParenteses(todosIguais(modos) ? modos[0] : semTempo(modos[0])))),
           saida: saidaUnica ? null : saidaDasSeries(cel.map((x) => x[i].saida)),
           celulas: cel.map((x) => [x[i].nado, x[i].material].filter(Boolean).join(' ')),
         }

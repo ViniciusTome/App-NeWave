@@ -50,7 +50,12 @@ const Mais = ({ texto, extenso }) => {
             el.classList.remove(styles.empilhado)
             // (quebrou: os pedaços em alturas diferentes)
             const alturas = new Set([...el.getClientRects()].map((r) => Math.round(r.top)))
-            if (alturas.size > 1) el.classList.add(styles.empilhado)
+            // (ou desceu inteiro para a linha de baixo, longe do que vem antes — "3ª série:" sozinho em cima)
+            const pai = el.parentElement
+            const antes = pai?.previousElementSibling ?? (pai?.parentElement?.firstElementChild !== pai ? pai?.parentElement?.firstElementChild : null)
+            const naMesmaLinha = antes && getComputedStyle(antes).display.startsWith('inline')
+            const desceu = Boolean(naMesmaLinha) && el.getBoundingClientRect().top > antes.getBoundingClientRect().top + 4
+            if (alturas.size > 1 || desceu) el.classList.add(styles.empilhado)
         }
         medir()
         if (typeof ResizeObserver === 'undefined') return undefined
@@ -131,12 +136,12 @@ export const SerieCaderno = ({ caderno, extenso = false, grande = false }) => {
     const cabeca = (
         <>
             <span className={styles.cabeca}>
-                <Quantidade texto={esquerda.quantidade} />
-                {esquerda.nado && <> <Texto texto={esquerda.nado} extenso={extenso} /></>}
+                <span><Quantidade texto={esquerda.quantidade} />{esquerda.nado && <> <Texto texto={esquerda.nado} extenso={extenso} /></>}</span>
                 {esquerda.modo && <span className={styles.menor}> <Texto texto={esquerda.modo} extenso={extenso} /></span>}
-                {esquerda.material && <> <Texto texto={esquerda.material} extenso={extenso} /></>}
+                {esquerda.material && <span> <Texto texto={esquerda.material} extenso={extenso} /></span>}
             </span>
-            {esquerda.intervalo && <span className={styles.intervalo}><Texto texto={esquerda.intervalo} extenso={extenso} /></span>}
+            {/* (o intervalo entre as séries escrito: "45\" de intervalo" — usuário, 2026-12-06) */}
+            {esquerda.intervalo && <span className={styles.intervalo}><Texto texto={`${esquerda.intervalo.replace(/^c\/\s*/, '')} de intervalo`} extenso={extenso} /></span>}
         </>
     )
     return (
