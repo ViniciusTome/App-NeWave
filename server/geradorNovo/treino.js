@@ -74,7 +74,7 @@ export function escritaDaMontagem(rules, athlete, m) {
   return {
     serieTexto: texto,
     texto,
-    caderno: cadernoDaSerie(rules, doAtleta, serie, variacao),
+    caderno: cadernoDaSerie(rules, doAtleta, serie, variacao, { semTempos: ['aquecimento', 'solto', 'soltura'].includes(m.parte) }),
     ...(m.parte === 'principal' && { intensidades: { tipo: 'modos', unidade: 'serie_toda', valores: [...new Set(modosDaSerie(serie).map(intensidadeDoModo))] } }),
     nado: nadoReal(athlete, serie.blocos[0]?.nado),
     material: [...materialDaVariacao(serie.variacoes?.[variacao] ?? {})],
@@ -207,13 +207,15 @@ export function montarTreinoNovo({
   if (p.velocidadeDaSobra) usar(p.velocidadeDaSobra)
   // Títulos: velocista → Série principal 1 e 2 (usuário, 2026-12-06); os outros → Série principal, 2ª série principal...
   const titulo = (k, total) => (velocista && total > 1 ? `Série principal ${k + 1}` : k === 0 ? NOMES_DAS_PARTES.principal : `${k + 1}ª série principal`)
-  const principais = p.series.map((r, k) => ({ parte: 'principal', titulo: titulo(k, p.series.length), r }))
+  // (velocista: a velocidade da sobra é a Série principal 2 — pendência 40)
+  const total = p.series.length + (velocista && p.velocidadeDaSobra ? 1 : 0)
+  const principais = p.series.map((r, k) => ({ parte: 'principal', titulo: titulo(k, total), r }))
   // (com duas principais na estrutura, a 2ª fica no lugar dela, depois da perna; as outras, juntas da 1ª)
   if (posicoes.length >= 2 && principal2 && !velocista && principais.length >= 2) {
     escolhidas.set(posicoes[0], [principais[0]])
     escolhidas.set(posicoes[1], principais.slice(1))
   } else escolhidas.set(posicoes[0], principais)
-  if (p.velocidadeDaSobra) escolhidas.get(posicoes[0]).push({ parte: 'velocidade', titulo: NOMES_DAS_PARTES.velocidade, r: p.velocidadeDaSobra })
+  if (p.velocidadeDaSobra) escolhidas.get(posicoes[0]).push({ parte: 'velocidade', titulo: velocista ? titulo(total - 1, total) : NOMES_DAS_PARTES.velocidade, r: p.velocidadeDaSobra })
 
   // A parte do treino no formato de sempre + o card do caderno
   const parteNova = ({ parte, titulo: t, r }) => {

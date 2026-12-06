@@ -253,3 +253,13 @@ Plano aprovado pelo usuário em 2026-12-06 (3.1 a 3.5). Feito nesta parte (3.1 +
   baixa a saída dos blocos A1/A2); velocidade "Forte, sem ir ao máximo." do recém-promovido; regras de peito (palmar +
   pull buoy só até 25 m), borboleta acima de 100 m na principal só no avançado e com pé de pato, e limites da volta da
   parada, aplicadas na escolha da variação. "Trocar série no admin" não existe para treinos — nada a adaptar.
+- **Card (v0.7.2, usuário, 2026-12-06):** velocista — a velocidade da sobra vira "Série principal 2"; material igual
+  em todos os blocos de cada série → 2ª chave depois da metragem ("1ª série: NAD", "2ª série: c/PÉ"...); alternando
+  nados com o mesmo modo → o modo fica no bloco e a seta só com os nados ("6 x 25 A2 PR { 1x CR, 1x CO"); a seta (com "1x" em cada linha) só quando cada repetição é diferente de todas (ex.: 4 x 75 com trechos diferentes, 3 x 25 A1/A2/A3); repetindo algo, as repetições em ordem vão numa chave com "1x", "2x"; o corte de
+  repetições mantém o ciclo da alternância (uma repetição só não abre a seta); aquecimento, solto e soltura sem o
+  tempo do nado e sem o a/c.
+- **Sem balizadora para quem compete só 50/100 (usuário, 2026-12-06):** o balizamento são os testes de 50 e de 100 e a
+  competição; a série balizadora (4 x 100 A2) continua para quem tem prova de 200 m ou mais.
+- **Chave ligada (v0.7.2, usuário, 2026-12-06):** `rules.geradorNovo.ligado = true` — os treinos saem da biblioteca
+  nova. Para voltar ao gerador antigo sem mexer no código: `GERADOR_NOVO=0` no servidor. Ainda usam a reserva da
+  biblioteca antiga: a soltura na Realização e a velocidade nos dias de saúde (faltam séries).

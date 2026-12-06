@@ -82,7 +82,7 @@ const Grupo = ({ tipo, linhas, saida = null, extenso }) => (
 )
 
 export const SerieCaderno = ({ caderno, extenso = false }) => {
-    const { esquerda, marca, saida, colunas, linhas, frase } = caderno
+    const { esquerda, marca, saida, colunas, linhas, porSerie, frase } = caderno
     const cabeca = (
         <>
             <span className={styles.cabeca}>
@@ -119,6 +119,13 @@ export const SerieCaderno = ({ caderno, extenso = false }) => {
                                 </tbody>
                             </table>
                             <Saida texto={saida} extenso={extenso} />
+                        </div>
+                    ) : porSerie ? (
+                        // A 2ª chave depois da metragem: o material de cada série, uma por linha
+                        <div className={styles.grupo}>
+                            <Marca tipo={marca} />
+                            <div className={styles.dentro}><Linhas linhas={linhas} extenso={extenso} /></div>
+                            <Grupo tipo='chave' linhas={porSerie} saida={saida} extenso={extenso} />
                         </div>
                     ) : <Grupo tipo={marca} linhas={linhas} saida={saida} extenso={extenso} />}
                 </div>

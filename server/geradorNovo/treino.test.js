@@ -35,8 +35,9 @@ test('chave: regras.geradorNovo.ligado, e GERADOR_NOVO=1/0 manda mais', () => {
   assert.equal(geradorNovoLigado({ geradorNovo: { ligado: true } }, {}), true)
   assert.equal(geradorNovoLigado({ geradorNovo: { ligado: true } }, { GERADOR_NOVO: '0' }), false)
   assert.equal(geradorNovoLigado({}, { GERADOR_NOVO: '1' }), true)
-  // desligada (o padrão do app): o gerador atual, sem card do caderno
-  const atual = generateTrainings({ rules, library, athlete: atleta(), today: '2026-12-07', random: lcg(), bibliotecaNova: biblioteca, dias: 7 })
+  assert.equal(rules.geradorNovo.ligado, true) // ligada no app desde a v0.7.2 (usuário, 2026-12-06)
+  // desligada: o gerador atual, sem card do caderno
+  const atual = generateTrainings({ rules: { ...rules, geradorNovo: { ligado: false } }, library, athlete: atleta(), today: '2026-12-07', random: lcg(), bibliotecaNova: biblioteca, dias: 7 })
   assert.ok(atual.every((t) => !t.plano.geradorNovo && t.partes.every((p) => !p.caderno)))
 })
 
@@ -127,4 +128,13 @@ test('mais leve, foco e microteste no formato novo', () => {
   assert.deepEqual(volta.plano.montagem[i].serie, t.plano.montagem[i].serie)
   const foco = applyFocus(rules, atleta(), t, 'respiracao')
   assert.ok(foco.plano.focoAplicado === 'respiracao')
+})
+
+test('quem compete só 50/100 não tem série balizadora (o balizamento são os testes e a competição)', () => {
+  for (const d of [50, 100]) {
+    const ts = gerar(atleta({ objetivo: 'competir', prova: prova(d), provas: [prova(d)] }))
+    assert.ok(ts.every((t) => !t.plano.balizadora), `${d} m`)
+  }
+  const ts = gerar(atleta({ objetivo: 'competir', prova: prova(200), provas: [prova(200)] }))
+  assert.ok(ts.some((t) => t.plano.balizadora), '200 m continua com balizadora')
 })

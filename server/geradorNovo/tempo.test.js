@@ -140,3 +140,8 @@ test('biblioteca real: toda série principal tem saída e versões que só dimin
   const r = montarPrincipal(biblioteca, 1500, ctx(), [], a, { nivel: 'intermediario', random: lcg(3) })
   assert.ok(r.series.length >= 1 && r.sobra >= 0)
 })
+
+test('corte de repetições alternando nados mantém o ciclo inteiro', () => {
+  const s = { id: 1, vezes: 1, blocos: [{ repeticoes: 2, distancia: 200, alterna: [{ nado: 'crawl' }, { nado: 'costas' }] }, { repeticoes: 4, distancia: 50, alterna: [{ nado: 'crawl' }, { nado: 'costas' }] }] }
+  for (const { serie } of versoesDaSerie(s)) for (const b of serie.blocos) assert.equal(b.repeticoes % 2, 0)
+})

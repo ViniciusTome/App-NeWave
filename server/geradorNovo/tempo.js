@@ -92,8 +92,13 @@ export function segundosDaSerie(rules, athlete, serie) {
 const comBlocos = (serie, blocos, extra = {}) => ({ ...serie, ...extra, blocos })
 // Repetições de todos os blocos na mesma proporção (cada bloco com pelo menos 1); a alternância e o
 // material por repetição continuam valendo (a sequência é cortada no fim)
+// (alternando nados: o corte mantém o ciclo inteiro — 2 x 200 CR/CO não vira 1 x 200 com "1º CR, 2º CO")
 function repeticoesNaProporcao(serie, k) {
-  return serie.blocos.map((b) => ({ ...b, repeticoes: Math.max(1, Math.floor(b.repeticoes * k)) }))
+  return serie.blocos.map((b) => {
+    const ciclo = b.alterna?.length ? b.alterna.reduce((t, x) => t + (x.vezes ?? 1), 0) : 1
+    const passo = b.repeticoes % ciclo === 0 ? ciclo : 1
+    return { ...b, repeticoes: Math.max(passo, Math.floor((b.repeticoes * k) / passo) * passo) }
+  })
 }
 
 // Pirâmide (Reversa): tira degraus inteiros do fim até o meio (ou até 2 degraus); último recurso: volta à
