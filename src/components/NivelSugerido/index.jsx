@@ -3,7 +3,7 @@ import { api, notifyAthleteChanged, notifyTrainingsChanged, TRAININGS_CHANGED } 
 import { formatDate, todayIso } from '../../utils/format'
 import styles from '../SaudeDoAtleta/saude.module.css'
 
-// Reclassificação de nível (DEC-C42 a C45, C56, C57): o app sugere, explica e o atleta decide
+// Reclassificação de nível (DEC-C42 a C45, C56, C57; descer pelo feedback, pendência 17): o app sugere, explica e o atleta decide
 export const NivelSugerido = () => {
     const [sugestao, setSugestao] = useState(null)
     const [enviando, setEnviando] = useState(false)
@@ -43,6 +43,22 @@ export const NivelSugerido = () => {
         return (
             <section className={styles.aviso} role='status'>
                 <p>Os treinos do nível novo ficaram pesados demais: voltamos para {sugestao.atual.nome}. Sem problema, a evolução continua e o app sugere de novo mais para frente.</p>
+            </section>
+        )
+    }
+    if (sugestao.modo === 'descer') {
+        return (
+            <section className={styles.aviso} role='status'>
+                <p className={styles.titulo}>Treinos pesados demais?</p>
+                <p>Os últimos treinos continuaram pesados para você. Você pode passar de <strong>{sugestao.de.nome}</strong> para <strong>{sugestao.para.nome}</strong> por um tempo: os treinos ficam mais leves e o app sugere subir de novo quando você estiver bem. A decisão é sua.</p>
+                <ul className={styles.lista}>
+                    {sugestao.motivos.map((m) => <li key={m}>{m}</li>)}
+                </ul>
+                {erro && <p role='alert'>{erro}</p>}
+                <div className={styles.botoes}>
+                    <button type='button' className={styles.botao} onClick={() => responder('aceitar')} disabled={enviando}>Deixar mais leve</button>
+                    <button type='button' className={styles.secundario} onClick={() => responder('recusar')} disabled={enviando}>Manter meu nível</button>
+                </div>
             </section>
         )
     }

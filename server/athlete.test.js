@@ -111,7 +111,7 @@ test('antes de responder, a anamnese vem vazia', async () => {
   const cookie = await userFor('semAnamnese')
   const res = await api('/api/athlete-profile', { cookie })
   assert.equal(res.status, 200)
-  assert.deepEqual(res.body, { profile: null, time400: null, trainingTime400: null, level: null, tempos: null, degrau: null, informedTimes: [], parq: null })
+  assert.deepEqual(res.body, { profile: null, time400: null, trainingTime400: null, level: null, tempos: null, degrau: null, alivio: null, informedTimes: [], parq: null })
 })
 
 test('anamnese com os tempos de 50, 100 e 200 m (com o estilo): entram na evolução dos tempos', async () => {
@@ -1418,6 +1418,139 @@ test('degrau (DEC-L25) e teste fora do esperado (DEC-L32 item 4)', async () => {
   assert.ok(Math.abs(carga() - (antes - 0.05)) < 0.011, `${antes} -> ${carga()}`)
   // Teste novo: o degrau volta ao inicial
   assert.equal((await api('/api/athlete-profile', { cookie })).body.degrau, inicial)
+  db.close()
+})
+
+test('alívio depois do degrau 0 e sugestão de descer de nível (pendência 17)', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'race_evaluations', 'trainings', 'preparations', 'competitions', 'tests', 'level_state']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  db.prepare('UPDATE athlete_profiles SET recent_break_date = NULL, readaptation_trigger_date = NULL, readaptation_end_date = NULL, test_alert = NULL WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  db.prepare('UPDATE tests SET date = ? WHERE user_id = ?').run(daysFromToday(-90), user.id)
+  const perfil = async () => (await api('/api/athlete-profile', { cookie })).body
+  const { level, degrau: inicial } = await perfil()
+  assert.ok(level.subnivel !== 'iniciante1', level.subnivel)
+  const sug = async () => (await api('/api/level-suggestion', { cookie })).body.sugestao
+  let dia = -80
+  const treino = (nota) => db.prepare("INSERT INTO trainings (user_id, date, title, created_at, completed_at, difficulty, parts) VALUES (?, ?, 'T', 'x', ?, ?, '[]')")
+    .run(user.id, daysFromToday(dia), new Date(Date.now() + (dia++ + 100) * 1000).toISOString(), nota)
+  const pesados = (n) => { for (let i = 0; i < n; i++) treino(10) }
+  // Os degraus descem primeiro (3 pesados cada), até o 0
+  pesados(3 * inicial)
+  assert.deepEqual([(await perfil()).degrau, (await perfil()).alivio], [0, 0])
+  // No degrau 0: 3 pesados = Alívio 1; mais 2 = Alívio 2
+  pesados(3)
+  assert.equal((await perfil()).alivio, 1)
+  assert.equal(await sug(), null)
+  pesados(2)
+  assert.equal((await perfil()).alivio, 2)
+  // (sem treinos montados com A2/A3 para baixar, o Alívio 2 já sugere; com eles, espera mais 2 pesados)
+  pesados(2)
+  let s = await sug()
+  assert.equal(s.modo, 'descer')
+  assert.equal(s.de.id, level.subnivel)
+  // Recusou: mantém e não sugere de novo por um tempo
+  await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'recusar' } })
+  assert.equal(await sug(), null)
+  assert.equal((await perfil()).level.subnivel, level.subnivel)
+  db.prepare('UPDATE level_state SET descida_recusada_em = ? WHERE user_id = ?').run(daysFromToday(-40), user.id)
+  s = await sug()
+  assert.equal(s.modo, 'descer')
+  // Aceitou: desce 1 subnível, o degrau volta ao inicial e o alívio sai
+  const r = await api('/api/level-suggestion', { method: 'POST', cookie, body: { acao: 'aceitar' } })
+  assert.equal(r.body.level.subnivel, s.para.id)
+  const depois = await perfil()
+  assert.equal(depois.alivio, 0)
+  assert.equal(depois.degrau, depois.level.level === 'iniciante' ? 1 : 2)
+  assert.equal(await sug(), null, 'não sugere subir logo em seguida')
+  db.close()
+})
+
+test('alívio: feedback pesado refaz os cards dos treinos já montados (pendência 17)', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'trainings', 'preparations', 'competitions', 'tests', 'level_state']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  db.prepare('UPDATE athlete_profiles SET recent_break_date = NULL, readaptation_trigger_date = NULL, readaptation_end_date = NULL, test_alert = NULL WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  db.prepare('UPDATE tests SET date = ? WHERE user_id = ?').run(daysFromToday(-90), user.id)
+  const { degrau: inicial } = (await api('/api/athlete-profile', { cookie })).body
+  // Já no degrau 0 com 2 pesados seguidos (falta 1 para o Alívio 1)
+  for (let i = 0; i < 3 * inicial + 2; i++) {
+    db.prepare("INSERT INTO trainings (user_id, date, title, created_at, completed_at, difficulty, parts) VALUES (?, ?, 'T', 'x', ?, 10, '[]')")
+      .run(user.id, daysFromToday(-80 + i), new Date(Date.now() - (100 - i) * 1000).toISOString())
+  }
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'condicionamento' } })
+  assert.equal((await api('/api/trainings/generate', { method: 'POST', cookie })).status, 201)
+  const proximos = () => db.prepare('SELECT id, parts, plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND plan IS NOT NULL ORDER BY date, id').all(user.id)
+  const [hoje, seguinte] = proximos()
+  await api(`/api/trainings/${hoje.id}/complete`, { method: 'POST', cookie, body: { difficulty: 10, reason: 'respiracao' } })
+  assert.equal((await api('/api/athlete-profile', { cookie })).body.alivio, 1)
+  const depois = proximos().find((t) => t.id === seguinte.id)
+  assert.equal(JSON.parse(depois.plan).alivio, 1)
+  // (aqui os treinos vêm do gerador atual; o descanso e o modo do alívio estão nos testes do gerador novo)
+  assert.ok(Array.isArray(JSON.parse(depois.parts)))
+  db.close()
+})
+
+test('pedido de treino mais leve porque os treinos estão pesados: desce um passo na hora; cansado não (pendência 17)', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['health_reports', 'trainings', 'preparations', 'competitions', 'tests', 'level_state']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  db.prepare('UPDATE athlete_profiles SET recent_break_date = NULL, readaptation_trigger_date = NULL, readaptation_end_date = NULL, test_alert = NULL WHERE user_id = ?').run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  db.prepare('UPDATE tests SET date = ? WHERE user_id = ?').run(daysFromToday(-90), user.id)
+  const perfil = async () => (await api('/api/athlete-profile', { cookie })).body
+  const { degrau: inicial } = await perfil()
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'condicionamento' } })
+  await api('/api/trainings/generate', { method: 'POST', cookie })
+  const [t1, t2, t3] = db.prepare('SELECT id FROM trainings WHERE user_id = ? AND plan IS NOT NULL ORDER BY date, id').all(user.id)
+  const pedir = (t, motivo) => api(`/api/trainings/${t.id}/ajuste`, { method: 'POST', cookie, body: { direcao: 'leve', motivo, confirmar: true } })
+  assert.equal((await pedir(t1, 'cansado')).body.aplicado, true)
+  assert.equal((await perfil()).degrau, inicial, 'cansado: só aquele treino')
+  const r = await pedir(t2, 'pesado')
+  assert.equal(r.body.aplicado, true)
+  assert.match(r.body.proposta, /próximos treinos/)
+  assert.equal((await perfil()).degrau, inicial - 1)
+  // No degrau 0, o pedido leva ao alívio
+  db.prepare('UPDATE trainings SET plan = ? WHERE id = ?').run(JSON.stringify({ ...JSON.parse(db.prepare('SELECT plan FROM trainings WHERE id = ?').get(t3.id).plan), pedido: { direcao: 'leve', motivo: 'pesado', em: daysFromToday(0) } }), t3.id)
+  const p = await perfil()
+  assert.deepEqual([p.degrau, p.alivio], inicial === 2 ? [0, 0] : [0, 1])
+  db.close()
+})
+
+test('alívio: os leves seguidos tiram um passo por vez (pendência 17)', async () => {
+  const cookie = await userFor('periodizacao')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  for (const t of ['trainings', 'preparations', 'tests', 'level_state']) db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(user.id)
+  await saveProfile(cookie, { ...sampleProfile, reported400Hundredths: 36000 })
+  db.prepare('UPDATE tests SET date = ? WHERE user_id = ?').run(daysFromToday(-90), user.id)
+  const perfil = async () => (await api('/api/athlete-profile', { cookie })).body
+  const { degrau: inicial } = await perfil()
+  let dia = -80
+  const treinos = (n, nota) => {
+    for (let i = 0; i < n; i++) {
+      db.prepare("INSERT INTO trainings (user_id, date, title, created_at, completed_at, difficulty, parts) VALUES (?, ?, 'T', 'x', ?, ?, '[]')")
+        .run(user.id, daysFromToday(dia), new Date(Date.now() + (dia++ + 100) * 1000).toISOString(), nota)
+    }
+  }
+  treinos(3 * inicial + 5, 10)
+  assert.equal((await perfil()).alivio, 2)
+  // Depois de descer, subir pede 4 leves + 2 (como no degrau): sai do Alívio 2, depois do 1, depois sobe o degrau
+  treinos(6, 5)
+  assert.deepEqual([(await perfil()).alivio, (await perfil()).degrau], [1, 0])
+  treinos(6, 5)
+  assert.deepEqual([(await perfil()).alivio, (await perfil()).degrau], [0, 0])
+  treinos(6, 5)
+  assert.equal((await perfil()).degrau, 1)
   db.close()
 })
 

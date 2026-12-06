@@ -190,7 +190,17 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       (usuário, 2026-12-05). Pendência 24 toda decidida.
 
 17. **Mudar o nível pelo feedback.** Ex.: alguém que acha que nada muito, mas não consegue
-    fazer os treinos. Ideia para pensar.
+    fazer os treinos. — ✅ **Feito (v0.7.6, usuário, 2026-12-06):** antes de mexer no nível, o app alivia.
+    - Os degraus descem como antes (3 pesados seguidos cada). No **degrau 0**, mais 3 pesados = **Alívio 1** (mais
+      descanso por repetição: até 50 m +5", até 100 m +10", até 200 m +15", acima +20"); mais 2 = **Alívio 2** (o modo
+      um abaixo: A3 vira A2, A2 vira A1; o descanso a mais continua); mais 2 (ou no Alívio 2 com a série já em A1) =
+      o app **sugere descer 1 subnível** e o atleta decide. Velocidade, forte, RP e AC não mudam.
+    - Sai do alívio um passo por vez com os treinos leves seguidos (4 + 2, como depois de uma descida).
+    - Recusou descer: sugere de novo depois de 28 dias. Aceitou: degrau inicial do subnível novo, sem alívio, e só
+      sugere subir com evidência nova ou depois de 8 semanas. Competição: na Realização espera.
+    - Pedido de treino mais leve com o motivo novo **"Os treinos estão pesados"**: desce um passo na hora (degrau ou
+      alívio). "Estou cansado" continua só naquele treino.
+    - O alívio vale no gerador novo (biblioteca nova). Configuração: `series/regras.json → ritmos.alivio`.
 
 > ## ⚠️ OBRIGATÓRIO ANTES DE TERMINAR O APLICATIVO: revisar as séries do Específico e da Saúde (DEC-C103)
 >

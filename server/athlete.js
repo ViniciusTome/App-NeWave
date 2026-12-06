@@ -476,8 +476,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   const lastRegisteredTestDate = db.prepare(`
     SELECT MAX(date) AS date FROM tests WHERE user_id = ? AND (origin IS NULL OR origin <> 'anamnese')
   `)
+  const pedidosPesados = db.prepare(`SELECT plan FROM trainings WHERE user_id = ? AND plan LIKE '%"motivo":"pesado"%'`)
   const notesSince = db.prepare(`
-    SELECT difficulty, plan FROM trainings
+    SELECT date, difficulty, plan FROM trainings
     WHERE user_id = ? AND completed_at IS NOT NULL AND difficulty IS NOT NULL AND date > ? ORDER BY date, id
   `)
   const lastNotes = db.prepare(`
@@ -537,30 +538,56 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return recuperados
   }
 
-  function degrauAtualDe(userId, nivel) {
+  // Degrau e alívio (pendência 17, usuário, 2026-12-06): no degrau 0, 3 pesados seguidos = Alívio 1 (mais
+  // descanso); mais 2 = Alívio 2 (modo um abaixo); mais 2 = sugerir descer de nível. Os leves seguidos tiram
+  // um alívio por vez antes de subir o degrau. Recomeça no teste novo, na mudança de nível e na descida aceita.
+  function estadoDaCargaDe(userId, nivel) {
     const cfg = rules?.ritmos?.mudancaDeDegrau ?? {}
+    const cfgAlivio = rules?.ritmos?.alivio
     const readaptacao = readaptationState(userId)
-    const desde = [lastRegisteredTestDate.get(userId)?.date, readaptacao.ativa ? readaptacao.desde : null, mudancaDeNivelEm(userId)]
+    const descido = findLevelState.get(userId)?.descido_em ?? null
+    const desde = [lastRegisteredTestDate.get(userId)?.date, readaptacao.ativa ? readaptacao.desde : null, mudancaDeNivelEm(userId), descido]
       .filter(Boolean).sort().at(-1) ?? '0000-00-00'
     let degrau = degrauInicial(rules, nivel)
+    let alivio = 0
+    let sugerirDescer = false
     let leves = 0
     let pesados = 0
     // Tempo de manutenção individual (DEC-C12): pelo nível, pela fase e pela resposta
     let extra = 0 // a mais depois de uma subida que teve de descer
     let subiu = false
     let microFacil = false
-    for (const { difficulty, plan } of notesSince.all(userId, desde)) {
+    // Pedido de treino mais leve porque "os treinos estão pesados" (usuário, 2026-12-06): desce um passo na hora
+    const pedidos = pedidosPesados.all(userId).map((r) => parsePlan(r.plan)?.pedido?.em).filter((em) => em && em > desde)
+      .map((em) => ({ data: em, pedido: true }))
+    const eventos = [...notesSince.all(userId, desde).map((n) => ({ ...n, data: n.date })), ...pedidos]
+      .sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : (a.pedido ? 1 : 0) - (b.pedido ? 1 : 0)))
+    for (const { difficulty, plan, pedido } of eventos) {
+      if (pedido) {
+        if (degrau > 0) degrau--
+        else if (cfgAlivio && alivio < 2) alivio++
+        else if (cfgAlivio) sugerirDescer = true
+        pesados = 0
+        leves = 0
+        if (subiu || alivio > 0) extra = cfg.maisDepoisDeDescer ?? 2
+        subiu = false
+        continue
+      }
       // Microteste (DEC-C11): fácil conta em dobro para subir; difícil mantém (não sobe e não desce sozinho)
       const plano = parsePlan(plan)
       const micro = plano?.microteste ? resultadoDoMicroteste(difficulty, plano.esforcoEsperado) : null
       if (micro === 'dificil') { leves = 0; continue }
       if (micro === 'facil') microFacil = true
       pesados = difficulty >= pesadoDo(nivel) ? pesados + 1 : 0
-      if (pesados >= (cfg.descerComTreinos ?? 3)) {
-        degrau = Math.max(0, degrau - 1)
+      const limite = degrau > 0 || alivio === 0 || !cfgAlivio ? cfg.descerComTreinos ?? 3 : cfgAlivio.avancarComTreinos ?? 2
+      if (pesados >= limite && (degrau > 0 || cfgAlivio)) {
+        if (degrau > 0) degrau--
+        else if (alivio < 2) alivio++
+        else sugerirDescer = true
         pesados = 0
         leves = 0
-        if (subiu) extra = cfg.maisDepoisDeDescer ?? 2
+        // (no alívio, sair pede os leves a mais, como depois de uma descida)
+        if (subiu || alivio > 0) extra = cfg.maisDepoisDeDescer ?? 2
         subiu = false
         continue
       }
@@ -569,6 +596,13 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       leves = difficulty <= (cfg.subirComNotaAte ?? 6) ? leves + (micro === 'facil' ? 2 : 1) : 0
       const precisa = (nivel === 'avancado' ? cfg.subirComTreinosAvancado ?? 6 : cfg.subirComTreinos ?? 4) +
         (plano?.fase === 'transicao' ? cfg.maisNaTransicao ?? 1 : 0) + extra
+      // Saindo do alívio: um passo por vez (sem pedir microteste)
+      if (alivio > 0 && leves >= precisa) {
+        alivio--
+        sugerirDescer = false
+        leves = 0
+        continue
+      }
       // (avançado: menos frequente e mais seletivo, com pelo menos 1 microteste fácil no caminho)
       if (leves >= precisa && (nivel !== 'avancado' || microFacil)) {
         degrau = Math.min(3, degrau + 1)
@@ -578,8 +612,10 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         extra = 0
       }
     }
-    return degrau
+    return { degrau, alivio, sugerirDescer }
   }
+  const degrauAtualDe = (userId, nivel) => estadoDaCargaDe(userId, nivel).degrau
+  const alivioDe = (userId, level) => (level ? estadoDaCargaDe(userId, level.level).alivio : 0)
 
   // Teste novo de crawl mais lento que o esperado (o estimado pelo teste anterior), além do limite do
   // objetivo (competição 3,3%; os outros 5%), E as notas já vinham pesadas (2 dos últimos 4): a carga
@@ -1003,21 +1039,54 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const atual = findLevelState.get(userId) ?? {}
     const novo = { ...atual, ...campos }
     db.prepare(`
-      INSERT INTO level_state (user_id, confirmado, evidencia_desde, recusas, recusado, recusado_em, preferencia, preferencia_em, anterior, aceito_em, estabiliza_ate, revertido_em, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO level_state (user_id, confirmado, evidencia_desde, recusas, recusado, recusado_em, preferencia, preferencia_em, anterior, aceito_em, estabiliza_ate, revertido_em, descido_em, descida_recusada_em, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET confirmado = excluded.confirmado, evidencia_desde = excluded.evidencia_desde, recusas = excluded.recusas,
         recusado = excluded.recusado, recusado_em = excluded.recusado_em, preferencia = excluded.preferencia, preferencia_em = excluded.preferencia_em,
         anterior = excluded.anterior, aceito_em = excluded.aceito_em, estabiliza_ate = excluded.estabiliza_ate, revertido_em = excluded.revertido_em,
-        updated_at = excluded.updated_at
+        descido_em = excluded.descido_em, descida_recusada_em = excluded.descida_recusada_em, updated_at = excluded.updated_at
     `).run(userId, novo.confirmado ?? null, novo.evidencia_desde ?? null, novo.recusas ?? 0, novo.recusado ?? null, novo.recusado_em ?? null,
       novo.preferencia ?? null, novo.preferencia_em ?? null, novo.anterior ?? null, novo.aceito_em ?? null, novo.estabiliza_ate ?? null,
-      novo.revertido_em ?? null, new Date().toISOString())
+      novo.revertido_em ?? null, novo.descido_em ?? null, novo.descida_recusada_em ?? null, new Date().toISOString())
   }
   const latestTestDate = db.prepare('SELECT MAX(date) AS date FROM tests WHERE user_id = ?')
   const ratedSince = db.prepare(`
     SELECT difficulty, plan FROM trainings WHERE user_id = ? AND completed_at IS NOT NULL AND completed_at >= ? AND difficulty IS NOT NULL
     ORDER BY completed_at DESC LIMIT 3
   `)
+
+  // A série principal dos próximos treinos ainda tem A2 ou A3 para baixar (o Alívio 2 muda alguma coisa)
+  const proximosPlanos = db.prepare(`
+    SELECT plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND date >= ? AND plan IS NOT NULL ORDER BY date, id LIMIT 6
+  `)
+  function temModoParaBaixar(userId, today) {
+    const modos = proximosPlanos.all(userId, today).flatMap((r) => (parsePlan(r.plan)?.montagem ?? [])
+      .filter((m) => m?.novo && m.parte === 'principal')
+      .flatMap((m) => m.serie.blocos.flatMap((b) => [b.modo, ...(b.alterna ?? []).map((x) => x.modo), ...(b.trechos ?? []).map((t) => t.modo)])))
+    return modos.length === 0 || modos.some((m) => m === 'A2' || m === 'A3')
+  }
+  function sugestaoDeDescer(userId, today, level, estado) {
+    const cfg = rules?.ritmos?.alivio
+    const i = SUBLEVELS.indexOf(estado.confirmado)
+    if (!cfg || i <= 0) return null
+    const carga = estadoDaCargaDe(userId, level.level)
+    if (carga.alivio < 2 || (!carga.sugerirDescer && temModoParaBaixar(userId, today))) return null
+    if (estado.descida_recusada_em && diasEntre(estado.descida_recusada_em, today) < (cfg.sugerirDescerDeNovoEmDias ?? 28)) return null
+    // Competição: na Realização só registra e sugere depois (C42)
+    const prep = findCurrentPreparation.get(userId)
+    if (prep?.goal === 'competir' && prep.status === 'ativa' && parsePlan(nextPlan.get(userId, today)?.plan)?.fase === 'realizacao') return null
+    const para = SUBLEVELS[i - 1]
+    return {
+      modo: 'descer',
+      de: { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] },
+      para: { id: para, nome: SUBNIVEL_NOME[para] },
+      motivos: [
+        'Os treinos continuaram pesados mesmo com os tempos de saída mais folgados',
+        'Também com mais descanso entre as repetições',
+        carga.sugerirDescer ? 'E com as intensidades mais leves' : 'A série principal já está no ritmo mais leve (A1)',
+      ],
+    }
+  }
 
   // Sugestão de subnível (DEC-C42 a C45, C56, C57): o que mostrar agora ao atleta
   function levelSuggestion(userId, today) {
@@ -1048,6 +1117,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       return { modo: 'revertido', atual: { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] } }
     }
     if (estado.estabiliza_ate) return { modo: 'estabilizando', atual: { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] }, ate: estado.estabiliza_ate }
+    // Descer de nível pelo feedback (pendência 17): depois dos alívios, ainda pesado; ou no Alívio 2 com a série já em A1
+    const descer = sugestaoDeDescer(userId, today, level, estado)
+    if (descer) return descer
     const semTeto = level.semTeto
     if (!semTeto || SUBLEVELS.indexOf(semTeto) <= SUBLEVELS.indexOf(estado.confirmado)) return null
     const de = { id: estado.confirmado, nome: SUBNIVEL_NOME[estado.confirmado] }
@@ -1094,8 +1166,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const level = calculado && { ...calculado, returning: readaptacao.ativa, readaptacao }
     const parq = profile ? parqState(profile.parq, new Date().toISOString().slice(0, 10)) : null
     // Degrau atual da tabela de percentuais (DEC-L25)
-    const degrau = level ? degrauAtualDe(userId, level.level) : null
-    return { profile, time400, trainingTime400, level, tempos, degrau, informedTimes: profile ? informedTimesOf(userId) : [], parq }
+    const carga = level ? estadoDaCargaDe(userId, level.level) : null
+    return { profile, time400, trainingTime400, level, tempos, degrau: carga?.degrau ?? null, alivio: carga?.alivio ?? null, informedTimes: profile ? informedTimesOf(userId) : [], parq }
   }
 
   const countUpcomingGenerated = db.prepare(`
@@ -1296,7 +1368,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     if (ativas.length === 0) return alivio
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile || !level) return 0
-    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level) }
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level), alivio: alivioDe(userId, level) }
     const agora = new Date().toISOString()
     let aplicados = 0
     db.exec('BEGIN')
@@ -1747,7 +1819,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
   function adjustLoad(userId, today, { carga, foco = null, passo: passoFixo = null, motivo = null }) {
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
-    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level) }
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level), alivio: alivioDe(userId, level) }
     const cfg = rules.feedback ?? {}
     const cond = inConditioning(rules, athlete) ? rules.condicionamento : null
     const minimo = cfg.fatorMinimo ?? 0.5
@@ -1920,6 +1992,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // fator sobre o crawl; sem teste do estilo, o fator padrão (crawl +30%)
         fatoresDosEstilos: fatoresDosEstilosDe(userId, profile, level, time400),
         ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level),
+        alivio: alivioDe(userId, level),
         // Ritmo médio com descansos (segundos por metro) para dividir o treino em metros (DEC-C83)
         ritmoMedio: ritmoMedioDe(userId, rules),
         // Avançado começando agora (1ª periodização no app) com algum "sim" no PAR-Q: velocidade
@@ -1995,7 +2068,21 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
   // Tempo novo (teste de 400 m ou da anamnese): reescreve os treinos que ainda não foram
   // feitos com os tempos atuais. Devolve quantos treinos foram atualizados.
-  function refreshTimesFor(userId, today = new Date().toISOString().slice(0, 10)) {
+  // Alívio (pendência 17): mudou depois do feedback -> os cards dos treinos já montados são refeitos
+  // (mais descanso; no Alívio 2, o modo um abaixo). As séries não mudam.
+  const NOME_DO_ALIVIO = ['Fim do alívio: descansos e intensidades normais', 'Alívio 1: mais descanso nas repetições', 'Alívio 2: intensidades um pouco mais leves (e mais descanso)']
+  function aplicarAlivio(userId, today) {
+    const { level } = profileResponse(userId)
+    if (!level || !rules?.ritmos?.alivio) return 0
+    const atual = alivioDe(userId, level)
+    const aplicado = parsePlan(nextPlan.get(userId, today)?.plan)?.alivio ?? 0
+    if (atual === aplicado) return 0
+    const mudados = refreshTimesFor(userId, today, { semLog: true })
+    if (mudados > 0) logChange(userId, today, NOME_DO_ALIVIO[atual], `${mudados} ${mudados === 1 ? 'treino refeito' : 'treinos refeitos'} (as séries não mudaram)`)
+    return mudados
+  }
+
+  function refreshTimesFor(userId, today = new Date().toISOString().slice(0, 10), { semLog = false } = {}) {
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile || !level) return 0
     // Ficou sem tempo nenhum: volta ao planejamento sem tempos (descanso no lugar do cd,
@@ -2004,7 +2091,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (upcomingWithPlan.all(userId, today).length === 0) return 0
       return buildPeriodization(userId, today, 'Tempo de 400 m apagado: planejamento sem tempos').trainings.length
     }
-    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level) }
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level), alivio: alivioDe(userId, level) }
     let atualizados = 0
     db.exec('BEGIN')
     try {
@@ -2013,7 +2100,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         if (!plano.montagem) continue
         const partes = refreshTimes(rules, athlete, { partes: JSON.parse(row.parts), plano })
         const f = legacyFields(partes)
-        updateParts.run(JSON.stringify(partes), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+        replaceTraining.run(JSON.stringify(partes), JSON.stringify({ ...plano, alivio: athlete.alivio ?? 0 }), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
         atualizados++
       }
       db.exec('COMMIT')
@@ -2021,7 +2108,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       db.exec('ROLLBACK')
       throw err
     }
-    if (atualizados > 0) logChange(userId, today, 'Tempo novo de 400 m', `tempos de ${atualizados} ${atualizados === 1 ? 'treino atualizados' : 'treinos atualizados'} (as séries não mudaram)`)
+    if (atualizados > 0 && !semLog) logChange(userId, today, 'Tempo novo de 400 m', `tempos de ${atualizados} ${atualizados === 1 ? 'treino atualizados' : 'treinos atualizados'} (as séries não mudaram)`)
     return atualizados
   }
 
@@ -2351,6 +2438,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       tentativaDoTeste(userId, today)
       // (concluiu um treino: a adaptação temporária anda um treino e segue nos próximos)
       applyActiveAdaptations(userId, today)
+      // Alívio (pendência 17): entrou, avançou ou saiu -> refaz os cards
+      const peloAlivio = aplicarAlivio(userId, today)
       // Teste fora do esperado com notas pesadas: mais 5% a cada treino pesado; nota normal encerra
       const alerta = parseAlert(findTestAlert.get(userId)?.test_alert)
       let peloTeste = 0
@@ -2361,7 +2450,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       }
       const historico = readHistory(userId)
       const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today), today)
-      if (countUpcomingGenerated.get(userId, today).total === 0) return 0
+      if (countUpcomingGenerated.get(userId, today).total === 0) return peloAlivio
       // Nado contínuo (série de teste): subiu ou desceu um passo -> os próximos treinos mudam
       const proximo = upcomingOrdered.all(userId, today, 6).map((r) => parsePlan(r.plan)).find((p) => p?.serieDeTeste)
       let mudouContinuo = false
@@ -2370,7 +2459,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         const pace = (athlete.time400?.hundredths ?? 0) / 400 || null
         mudouContinuo = testSeriesDistance(rules, prepareAthlete(rules, athlete), historico, pace)?.distancia !== proximo.serieDeTeste.distancia
       }
-      if (ajuste.carga === 0 && !mudouContinuo) return peloTeste
+      if (ajuste.carga === 0 && !mudouContinuo) return peloTeste || peloAlivio
       // Nado contínuo mudou de passo: refaz (como antes). Só o feedback: ajusta a carga, sem novo sorteio
       if (mudouContinuo) {
         const feedback = ajuste.carga < 0 ? ' e feedback pesado em 3 treinos seguidos' : ajuste.carga > 0 ? ' e feedback fácil em 3 treinos seguidos' : ''
@@ -2647,9 +2736,22 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const today = readToday(req)
       const { acao } = await readJson(req)
       const sugestao = levelSuggestion(user.id, today)
-      if (!sugestao || !['sugerir', 'perguntar'].includes(sugestao.modo)) throw new HttpError(409, 'Não há sugestão de nível agora.')
+      if (!sugestao || !['sugerir', 'perguntar', 'descer'].includes(sugestao.modo)) throw new HttpError(409, 'Não há sugestão de nível agora.')
       const estado = findLevelState.get(user.id)
-      if (acao === 'aceitar' && sugestao.modo === 'sugerir') {
+      if (acao === 'aceitar' && sugestao.modo === 'descer') {
+        // (o subnível de cima fica como recusado: só sugere subir de novo com evidência nova ou depois de um tempo)
+        setLevelState(user.id, {
+          anterior: null, confirmado: sugestao.para.id, descido_em: today, descida_recusada_em: null, evidencia_desde: null,
+          estabiliza_ate: null, recusas: 0, recusado: sugestao.de.id, recusado_em: today, revertido_em: null,
+        })
+        try {
+          buildPeriodization(user.id, today, `Nível mais leve aceito: ${sugestao.para.nome}`)
+        } catch {
+          // (sem preparação: fica para o próximo "Gerar treinos")
+        }
+      } else if (acao === 'recusar' && sugestao.modo === 'descer') {
+        setLevelState(user.id, { descida_recusada_em: today })
+      } else if (acao === 'aceitar' && sugestao.modo === 'sugerir') {
         setLevelState(user.id, {
           anterior: estado.confirmado, confirmado: sugestao.para.id, aceito_em: new Date().toISOString(), evidencia_desde: null,
           estabiliza_ate: maisDias(today, rules?.reclassificacao?.estabilizacaoEmDias ?? 14), recusas: 0, recusado: null, revertido_em: null,
@@ -2683,7 +2785,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (!row || row.completed_at || !row.plan) throw new HttpError(404, 'Treino não encontrado.')
       const plano = parsePlan(row.plan)
       if (plano.pedido) throw new HttpError(409, 'Esse treino já foi ajustado a seu pedido.')
-      const MOTIVOS = { leve: ['cansado', 'pouco_tempo', 'dor', 'outro'], forte: ['facil_demais', 'quero_desafio', 'outro'] }
+      const MOTIVOS = { leve: ['pesado', 'cansado', 'pouco_tempo', 'dor', 'outro'], forte: ['facil_demais', 'quero_desafio', 'outro'] }
       if (!MOTIVOS[direcao]?.includes(motivo)) throw new HttpError(400, 'Conte o motivo do pedido.')
       if (motivo === 'dor') {
         throw new HttpError(409, 'Dor merece cuidado: conte em "Não está bem?" no Início, para o app ajustar os treinos com segurança.', {}, 'SAUDE')
@@ -2697,7 +2799,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
           proposta = 'A série principal fica 25% menor neste treino (o resto continua igual).'
         } else {
           maisLeve = true
-          proposta = 'A série principal fica um degrau mais leve neste treino (A3 vira A2, A2 vira A1).'
+          proposta = 'A série principal fica um degrau mais leve neste treino (A3 vira A2, A2 vira A1).' +
+            (motivo === 'pesado' ? ' E os próximos treinos ficam um pouco mais leves também.' : '')
         }
       } else {
         // Mais forte: só com recuperação em dia (sem sintoma, sem readaptação, sem notas pesadas, fora da semana da prova)
@@ -2722,6 +2825,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const f = legacyFields(treino.partes)
       replaceTraining.run(JSON.stringify(treino.partes), JSON.stringify(treino.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, user.id)
       logChange(user.id, today, `Pedido do atleta: treino mais ${direcao === 'leve' ? 'leve' : 'forte'}`, proposta)
+      // (os treinos estão pesados: o degrau ou o alívio desce um passo; os próximos treinos são refeitos)
+      if (motivo === 'pesado') aplicarAlivio(user.id, today)
       sendJson(res, 200, { aplicado: true, proposta })
     },
 

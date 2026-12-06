@@ -6,6 +6,7 @@ import styles from './pedido.module.css'
 
 const MOTIVOS = {
     leve: [
+        { value: 'pesado', label: 'Os treinos estão pesados' },
         { value: 'cansado', label: 'Estou cansado (dormi mal, semana puxada)' },
         { value: 'pouco_tempo', label: 'Tenho pouco tempo hoje' },
         { value: 'dor', label: 'Estou com dor' },
