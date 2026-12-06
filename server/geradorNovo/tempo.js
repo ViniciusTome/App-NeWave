@@ -59,6 +59,8 @@ export function saidaDoBloco(rules, athlete, bloco) {
   else saida = saidaFor(rules, athlete, { ...base, ...(bloco.descanso ? { descanso: bloco.descanso } : {}) }, valor, fator)
   // (quem compete só 50/100: um pouco mais de descanso, pendência 42 — o descanso escrito já vem somado)
   if (saida && athlete.maisDescanso && !bloco.descanso) saida += athlete.maisDescanso
+  // (microteste e ajuste do pé de pato: a saída mais rápida, nunca abaixo de 20")
+  if (saida && bloco.menosSaida) saida = Math.max(20, saida - bloco.menosSaida)
   const faixa = bloco.faixa && saida ? { de: saida - bloco.faixa - 10, ate: saida - bloco.faixa } : null
   return { saida, descanso: null, nado: null, faixa }
 }

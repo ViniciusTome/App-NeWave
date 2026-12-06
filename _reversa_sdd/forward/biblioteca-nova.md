@@ -247,5 +247,9 @@ Plano aprovado pelo usuário em 2026-12-06 (3.1 a 3.5). Feito nesta parte (3.1 +
 - **Reserva:** parte (não a principal) sem série que sirva na biblioteca nova → a da biblioteca antiga, e o plano anota
   `faltouNaBiblioteca`. Sem principal que sirva → o dia sai pelo gerador atual.
 - **Já adaptado:** tempo novo refaz o card do caderno; mudança de carga corta (ou volta) a série principal.
-- **Fica para a 3.3:** treino mais leve pelo feedback e os 3 pesados, foco de respiração/força, microtestes e saída com pé
-  de pato, velocidade "sem ir ao máximo" do recém-promovido, regras de borboleta e de peito, trocar série no admin.
+- **3.3 (v0.7.1):** os ajustes depois da montagem no formato novo. Treino mais leve pelo feedback e os 3 pesados
+  (os modos descem um degrau: A3→A2, A2→A1, forte→A3, RP/AC→A2; "tirar A3" põe os fortes em A2; desfazer volta a
+  série guardada em `antesDoAlivio`); foco de respiração/força; microtestes de saída e com pé de pato (`bloco.menosSaida`
+  baixa a saída dos blocos A1/A2); velocidade "Forte, sem ir ao máximo." do recém-promovido; regras de peito (palmar +
+  pull buoy só até 25 m), borboleta acima de 100 m na principal só no avançado e com pé de pato, e limites da volta da
+  parada, aplicadas na escolha da variação. "Trocar série no admin" não existe para treinos — nada a adaptar.

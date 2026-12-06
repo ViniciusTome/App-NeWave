@@ -5,10 +5,10 @@
 import {
   NOMES_DAS_PARTES, fatiasDasPrincipais, nadoContinuo, pesosDasPartes, reducaoDaEtapa, segundosPorMetro, soRitmoLeve, tempoMorto,
 } from '../generator.js'
-import { partsForLevel, pauseOf } from '../series/regras.js'
+import { borboletaLongaComPe, borboletaLongaPode, partsForLevel, pauseOf } from '../series/regras.js'
 import { textoDaSerie } from '../bibliotecaNova.js'
 import { montarTecnica, parteDaTecnica } from '../tecnica/index.js'
-import { contextoDaEscolha, materialDaVariacao } from './escolha.js'
+import { contextoDaEscolha, materialDaVariacao, variacoesPossiveis } from './escolha.js'
 import { chanceDoComplemento, divisaoDaPrincipal, montarPrincipal, serieQueCabe, soVelocista } from './montagem.js'
 import { contextoDaSaude, velocidadeNaSaude } from './saude.js'
 import { segundosDaSerie } from './tempo.js'
@@ -119,7 +119,15 @@ export function montarTreinoNovo({
   const reducao = reducaoDaEtapa(rules, estrutura, segundosLivres * Math.max(0, 1 - volumeDaEtapa), numero)
   // Recuperação e Acumulação sem A3: as séries fortes saem (se houver outra que sirva)
   const semA3 = proibidas.includes('A3')
-  const filtroDaPrincipal = (s) => (!semA3 || !temA3(s)) && (!leve || soLeve(s))
+  // Regras de estilo (peito com palmar + boia, borboleta longa, volta da parada): só séries com uma variação que
+  // respeite; a variação sorteada que não respeita troca por uma que respeita
+  const comEstilo = (parte) => (s) => variacoesPermitidas(rules, athlete, ctx, s, parte).length > 0
+  const filtroDaPrincipal = (s) => (!semA3 || !temA3(s)) && (!leve || soLeve(s)) && comEstilo('principal')(s)
+  const acertarVariacao = (r, parte) => {
+    if (!r || variacaoPermitida(rules, athlete, r.serie, r.serie.variacoes?.[r.variacao], parte)) return r
+    const ok = variacoesPermitidas(rules, athlete, ctx, r.serie, parte)
+    return ok.length ? { ...r, variacao: ok[0].i } : r
+  }
 
   const teto = ctx.provas.includes('100') ? VELOCISTA.tetoCom100 : VELOCISTA.tetoSo50
   const faltas = []
@@ -140,9 +148,9 @@ export function montarTreinoNovo({
     // (velocista: o aquecimento é uma parte do teto, não da aula toda)
     if (velocista && parte === 'aquecimento') metros = Math.min(metros, Math.round((teto * VELOCISTA.aquecimentoDoTeto) / multiplo) * multiplo)
     if (metros <= 0) return
-    const filtro = parte === 'velocidade' && semA3 ? (s) => !temA3(s) : null
-    const r = serieQueCabe(biblioteca, parte, metros, ctx, usos, doAtleta, { random, filtro }) ??
-      (filtro ? serieQueCabe(biblioteca, parte, metros, ctx, usos, doAtleta, { random }) : null)
+    const filtro = parte === 'velocidade' && semA3 ? (s) => !temA3(s) && comEstilo(parte)(s) : comEstilo(parte)
+    const r = acertarVariacao(serieQueCabe(biblioteca, parte, metros, ctx, usos, doAtleta, { random, filtro }) ??
+      (parte === 'velocidade' && semA3 ? serieQueCabe(biblioteca, parte, metros, ctx, usos, doAtleta, { random, filtro: comEstilo(parte) }) : null), parte)
     if (!r) {
       // Nenhuma série da biblioteca nova serve: a da biblioteca antiga, só nesse caso (e o plano anota)
       faltas.push(parte)
@@ -191,8 +199,10 @@ export function montarTreinoNovo({
   }
   const opcoes = { nivel: athlete.level, saude: deSaude, principal2, random, filtro: filtroDaPrincipal }
   let p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, opcoes)
-  if (!p.series.length) p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, { ...opcoes, filtro: null })
+  if (!p.series.length) p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, { ...opcoes, filtro: comEstilo('principal') })
   if (!p.series.length) return null
+  p.series = p.series.map((r) => acertarVariacao(r, 'principal'))
+  if (p.velocidadeDaSobra) p.velocidadeDaSobra = acertarVariacao(p.velocidadeDaSobra, 'velocidade')
   p.series.forEach(usar)
   if (p.velocidadeDaSobra) usar(p.velocidadeDaSobra)
   // Títulos: velocista → Série principal 1 e 2 (usuário, 2026-12-06); os outros → Série principal, 2ª série principal...
@@ -232,3 +242,107 @@ export function montarTreinoNovo({
   })
   return { partes, faltas }
 }
+
+// ---------- Etapa 3.3: as regras do gerador atual valendo no formato novo ----------
+
+// Material de cada vez que o bloco é nadado nessa variação (por série, por repetição ou um só)
+export function materiaisDoBloco(serie, v, i) {
+  if (v?.porSerie) return v.porSerie.map((s) => s[i] ?? [])
+  if (v?.porRepeticao?.[i]) return v.porRepeticao[i]
+  return [v?.equipamentos?.[i] ?? []]
+}
+// Nados do bloco (os escritos, alternância, troca e os nados por série), já trocados pelos do atleta
+function nadosDoBloco(serie, b, i, athlete) {
+  const escritos = [b.nado, ...(b.alterna ?? []).map((x) => x.nado), ...(b.troca?.nados ?? []), ...(serie.nadosPorSerie ?? []).map((s) => s[i])]
+  return new Set(escritos.filter(Boolean).map((n) => nadoReal(athlete, n)))
+}
+
+// A variação respeita as regras de estilo do atleta? (regras do usuário, 2026-11-29 e 30)
+// - peito com palmar + pull buoy só em repetições até 25 m (todas as partes);
+// - na principal: borboleta acima de 100 m só para o avançado (com pé de pato até liberar, ou com prova de
+//   borboleta); na volta de uma parada, cada estilo até a maior repetição do degrau (limitesNaVolta).
+export function variacaoPermitida(rules, athlete, serie, v, parte) {
+  const cfgPeito = rules.peitoComPalmarEBoia
+  const cfgBo = rules.borboleta
+  const volta = rules.limitesNaVolta
+  return serie.blocos.every((b, i) => {
+    if (b.tempo) return true
+    const nados = nadosDoBloco(serie, b, i, athlete)
+    const mats = materiaisDoBloco(serie, v, i)
+    const peito = nados.has('peito') || nados.has('medley')
+    if (cfgPeito && peito && b.distancia > (cfgPeito.ateMetros ?? 25) && mats.some((m) => m.includes('palmar') && m.includes('pull_buoy'))) return false
+    if (parte !== 'principal') return true
+    const comPe = mats.length > 0 && mats.every((m) => m.includes('pe_de_pato'))
+    // (a troca no meio da repetição, ex.: ida borboleta e volta crawl, não é borboleta inteira)
+    const borboleta = (nados.has('borboleta') && !b.troca) || nados.has('medley')
+    if (cfgBo && borboleta && b.distancia > (cfgBo.maiorRepeticaoNaPrincipal ?? 100)) {
+      if (!borboletaLongaPode(rules, athlete, b.distancia)) return false
+      if (borboletaLongaComPe(rules, athlete) && !comPe) return false
+    }
+    if (volta) {
+      for (const estilo of ['borboleta', 'costas', 'peito']) {
+        if (!nados.has(estilo) && !nados.has('medley')) continue
+        const limite = estilo === 'borboleta' && volta.borboletaComPe && comPe ? volta.borboletaComPe : volta[estilo]
+        if (limite !== undefined && b.distancia > limite) return false
+      }
+    }
+    return true
+  })
+}
+// As variações da série que o atleta pode fazer (material) e que respeitam as regras de estilo
+export const variacoesPermitidas = (rules, athlete, ctx, serie, parte) =>
+  variacoesPossiveis(serie, ctx).filter(({ v }) => variacaoPermitida(rules, athlete, serie, v, parte))
+
+// Treino mais leve sem trocar a série (o feedback e os 3 pesados): os modos descem um degrau
+// (A3 → A2, A2 → A1, forte → A3, RP e AC → A2) ou só o A3 sai ('tirarA3': forte, RP, A3, AC até 10 → A2)
+export function modosAbaixo(serie, como = 'degrau') {
+  const degrau = (m) => (m === 'A3' ? 'A2' : m === 'A2' ? 'A1' : m === 'forte' ? 'A3' : m === 'RP' || /AC$/.test(m ?? '') ? 'A2' : m)
+  const semA3 = (m) => (FORTES.has(m) ? 'A2' : m)
+  const desce = como === 'tirarA3' ? semA3 : degrau
+  return {
+    ...serie,
+    blocos: serie.blocos.map((b) => ({
+      ...b, modo: desce(b.modo),
+      ...(b.alterna && { alterna: b.alterna.map((x) => ({ ...x, modo: desce(x.modo) })) }),
+      ...(b.trechos && { trechos: b.trechos.map((t) => ({ ...t, modo: desce(t.modo) })) }),
+    })),
+  }
+}
+
+// Foco "respiração": as repetições longas viram o dobro com a metade da distância (4 x 100 → 8 x 50), onde a
+// metade fecha na piscina; fica de fora o bloco com trechos, alternância ou material por repetição. null = nada muda
+export function repeticoesDivididas(serie, variacao, piscina = 25) {
+  const v = serie.variacoes?.[variacao]
+  const divide = (b, i) => !b.tempo && !b.trechos && !b.alterna && !v?.porRepeticao?.[i] && b.distancia >= 100 && (b.distancia / 2) % piscina === 0
+  if (!serie.blocos.some(divide)) return null
+  return { ...serie, blocos: serie.blocos.map((b, i) => (divide(b, i) ? { ...b, repeticoes: b.repeticoes * 2, distancia: b.distancia / 2 } : b)) }
+}
+// Foco "força": outra variação cadastrada da série com palmar e sem pé de pato (se houver)
+export function variacaoDeForca(rules, athlete, ctx, serie, atual) {
+  const opcoes = variacoesPermitidas(rules, athlete, ctx, serie, 'principal').filter(({ v, i }) => {
+    const mats = [...materialDaVariacao(v)]
+    return i !== atual && mats.includes('palmar') && !mats.includes('pe_de_pato')
+  })
+  return opcoes.length ? opcoes[0].i : null
+}
+
+// Microteste (DEC-C11, C38) e ajuste do pé de pato (C13): a saída do bloco fica `segundos` mais rápida.
+// Blocos elegíveis: A1/A2 (nunca A3, AC, RP, forte), por distância; 'pe' = só com pé de pato em todas as vezes
+const elegivel = (serie, v, b, i, soPe) => !b.tempo && ['', 'A1', 'A2'].includes(b.modo ?? '') && !b.alterna && !b.trechos &&
+  (!soPe || materiaisDoBloco(serie, v, i).every((m) => m.includes('pe_de_pato')))
+export function desafioNaSerie(serie, variacao, tipo, segundos = 5) {
+  const v = serie.variacoes?.[variacao]
+  const i = serie.blocos.findIndex((b, k) => elegivel(serie, v, b, k, tipo === 'pe'))
+  if (i < 0) return null
+  return { ...serie, blocos: serie.blocos.map((b, k) => (k === i ? { ...b, menosSaida: (b.menosSaida ?? 0) + segundos } : b)) }
+}
+export function ajusteDoPeNaSerie(serie, variacao, ajuste) {
+  const v = serie.variacoes?.[variacao]
+  if (!ajuste || !serie.blocos.some((b, k) => elegivel(serie, v, b, k, true))) return null
+  return { ...serie, blocos: serie.blocos.map((b, k) => (elegivel(serie, v, b, k, true) ? { ...b, menosSaida: (b.menosSaida ?? 0) + ajuste } : b)) }
+}
+
+// Borboleta acima de 100 m na principal (para o plano: 'comPe' / 'livre' e a liberação sem pé de pato)
+export const temBorboletaLongaNova = (rules, athlete, montagem = []) => montagem.some((m) => m?.novo && m.parte === 'principal' &&
+  m.serie.blocos.some((b, i) => !b.tempo && !b.troca && b.distancia > (rules.borboleta?.maiorRepeticaoNaPrincipal ?? 100) &&
+    nadosDoBloco(m.serie, b, i, athlete).has('borboleta')))
