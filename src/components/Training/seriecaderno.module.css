@@ -377,3 +377,23 @@
     flex-wrap: wrap;
     row-gap: 2px;
 }
+
+/* Série sem chave (só vezes, nado, modo e intervalo, um embaixo do outro): o a/c na frente, no meio da altura,
+   não embaixo (usuário, 2026-12-06) */
+.grande .linha:has(> .simples) {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    column-gap: 12px;
+}
+
+.grande .linha > .simples {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.grande .linha:has(> .simples) > .saida {
+    margin-left: 0;
+    flex: none;
+}
