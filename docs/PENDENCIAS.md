@@ -424,3 +424,5 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     pode aumentar um pouco o descanso entre as repetições e entre as séries, nada exagerado — valor inicial do app
     (o usuário ajusta): +5" no descanso de cada repetição e +30" no intervalo entre as séries.
     - Antes da Etapa 3 o usuário cadastra as séries de Realização de todas as metragens.
+43. **Sem série balizadora para quem compete só 50/100** (usuário, 2026-12-06) — feito (v0.7.2). O balizamento
+    são os testes de 50 e de 100 e a competição; a balizadora (4 x 100 A2) é difícil de medir para eles.

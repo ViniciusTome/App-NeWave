@@ -128,3 +128,12 @@ test('mais leve, foco e microteste no formato novo', () => {
   const foco = applyFocus(rules, atleta(), t, 'respiracao')
   assert.ok(foco.plano.focoAplicado === 'respiracao')
 })
+
+test('quem compete só 50/100 não tem série balizadora (o balizamento são os testes e a competição)', () => {
+  for (const d of [50, 100]) {
+    const ts = gerar(atleta({ objetivo: 'competir', prova: prova(d), provas: [prova(d)] }))
+    assert.ok(ts.every((t) => !t.plano.balizadora), `${d} m`)
+  }
+  const ts = gerar(atleta({ objetivo: 'competir', prova: prova(200), provas: [prova(200)] }))
+  assert.ok(ts.some((t) => t.plano.balizadora), '200 m continua com balizadora')
+})

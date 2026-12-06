@@ -258,3 +258,5 @@ Plano aprovado pelo usuário em 2026-12-06 (3.1 a 3.5). Feito nesta parte (3.1 +
   nados com o mesmo modo → o modo fica no bloco e a seta só com os nados ("6 x 25 A2 PR { 1x CR, 1x CO"); a seta (com "1x" em cada linha) só quando cada repetição é diferente de todas (ex.: 4 x 75 com trechos diferentes, 3 x 25 A1/A2/A3); repetindo algo, as repetições em ordem vão numa chave com "1x", "2x"; o corte de
   repetições mantém o ciclo da alternância (uma repetição só não abre a seta); aquecimento, solto e soltura sem o
   tempo do nado e sem o a/c.
+- **Sem balizadora para quem compete só 50/100 (usuário, 2026-12-06):** o balizamento são os testes de 50 e de 100 e a
+  competição; a série balizadora (4 x 100 A2) continua para quem tem prova de 200 m ou mais.

@@ -2990,7 +2990,10 @@ export function generateTrainings({
             if (athlete.ajusteDoPe) partes = novo ? partesNovasComAjuste(rules, doDia, partes, athlete.ajusteDoPe) : aplicarAjusteDoPe(partes, athlete.ajusteDoPe)
             const intervaloBal = athlete.level === 'iniciante' ? cfgMt.balizadora?.diasIniciante ?? 21 : cfgMt.balizadora?.dias ?? 28
             const principal = partes.findIndex((p) => p.parte === 'principal' && !p.especifico)
-            if (cfgMt.balizadora && athlete.objetivo === 'competir' && periodizacao && !periodizacao.semProva && principal >= 0 &&
+            // (quem compete só 50/100 não tem balizadora: o balizamento são os testes de 50 e 100 e a competição — usuário, 2026-12-06)
+            const provasDoAtleta = [...(athlete.provas ?? []), ...(athlete.prova ? [athlete.prova] : [])].filter((p) => p?.distancia)
+            const soCurtas = provasDoAtleta.length > 0 && provasDoAtleta.every((p) => Number(p.distancia) <= 100)
+            if (cfgMt.balizadora && athlete.objetivo === 'competir' && !soCurtas && periodizacao && !periodizacao.semProva && principal >= 0 &&
                 (!ultimaBalizadora || daysBetween(ultimaBalizadora, date) >= intervaloBal) && daysBetween(inicioDosTreinos, date) >= 7) {
                 const a2 = repSeconds(rules, doDia.tabela, 100, 'A2')
                 const saida = Math.max(60, Math.ceil(((a2 ?? (pace * 0.95)) + 20) / 5) * 5)
