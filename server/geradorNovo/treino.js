@@ -74,7 +74,7 @@ export function escritaDaMontagem(rules, athlete, m) {
   return {
     serieTexto: texto,
     texto,
-    caderno: cadernoDaSerie(rules, doAtleta, serie, variacao),
+    caderno: cadernoDaSerie(rules, doAtleta, serie, variacao, { semTempos: ['aquecimento', 'solto', 'soltura'].includes(m.parte) }),
     ...(m.parte === 'principal' && { intensidades: { tipo: 'modos', unidade: 'serie_toda', valores: [...new Set(modosDaSerie(serie).map(intensidadeDoModo))] } }),
     nado: nadoReal(athlete, serie.blocos[0]?.nado),
     material: [...materialDaVariacao(serie.variacoes?.[variacao] ?? {})],

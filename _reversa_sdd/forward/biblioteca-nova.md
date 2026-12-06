@@ -253,3 +253,8 @@ Plano aprovado pelo usuário em 2026-12-06 (3.1 a 3.5). Feito nesta parte (3.1 +
   baixa a saída dos blocos A1/A2); velocidade "Forte, sem ir ao máximo." do recém-promovido; regras de peito (palmar +
   pull buoy só até 25 m), borboleta acima de 100 m na principal só no avançado e com pé de pato, e limites da volta da
   parada, aplicadas na escolha da variação. "Trocar série no admin" não existe para treinos — nada a adaptar.
+- **Card (v0.7.2, usuário, 2026-12-06):** velocista — a velocidade da sobra vira "Série principal 2"; material igual
+  em todos os blocos de cada série → 2ª chave depois da metragem ("1ª série: NAD", "2ª série: c/PÉ"...); alternando
+  nados com o mesmo modo → o modo fica no bloco e a seta só com os nados ("6 x 25 PR A2 ↓ 1º CR 2º CO"); o corte de
+  repetições mantém o ciclo da alternância (uma repetição só não abre a seta); aquecimento, solto e soltura sem o
+  tempo do nado e sem o a/c.

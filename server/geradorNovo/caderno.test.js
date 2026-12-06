@@ -114,3 +114,24 @@ test('perna sem material: PR (não NAD); alternando nados, a frase diz os dois',
   assert.match(c.frase, /perna de crawl e costas, alternando/)
   assert.equal(cadernoDaSerie(rules, atleta(), serie()).esquerda.material, 'NAD')
 })
+
+test('material igual em todos os blocos de cada série → 2ª chave depois da metragem, uma série por linha', () => {
+  const blocos = [bloco({ repeticoes: 1, distancia: 50 }), bloco({ repeticoes: 2, distancia: 25 })]
+  const porSerie = [[[], []], [['pe_de_pato'], ['pe_de_pato']], [['palmar'], ['palmar']]]
+  const c = cadernoDaSerie(rules, atleta(), serie({ vezes: 3, blocos, variacoes: [{ porSerie }] }))
+  assert.equal(c.colunas, null)
+  assert.deepEqual(c.porSerie.map(texto), ['1ª série: NAD', '2ª série: c/PÉ', '3ª série: c/PALM'])
+  assert.equal(c.linhas.length, 2)
+})
+
+test('alternando: o modo igual sai da seta; 1 repetição só não abre seta; aquecimento sem tempos', () => {
+  const perna = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 6, distancia: 25, modo: 'A2', como: 'perna', alterna: [{ nado: 'crawl', modo: 'A2' }, { nado: 'costas', modo: 'A2' }] })] }))
+  assert.match(perna.esquerda.modo, /^A2/)
+  assert.deepEqual(perna.linhas.map(texto), ['1º CR', '2º CO'])
+  const um = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 1, distancia: 200, alterna: [{ nado: 'crawl', modo: '' }, { nado: 'costas', modo: '' }] })] }))
+  assert.equal(um.marca, null)
+  assert.equal(um.esquerda.nado, 'CR')
+  const aq = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 1, distancia: 200 })] }), 0, { semTempos: true })
+  assert.equal(aq.saida, null)
+  assert.equal(aq.esquerda.modo, 'A1')
+})
