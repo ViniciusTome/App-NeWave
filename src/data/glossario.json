@@ -65,6 +65,7 @@
       { "sigla": "NEG", "nome": "Negativo", "explicacao": "A segunda metade mais rápida que a primeira: vai nadando e volta mais forte." },
       { "sigla": "sai/che", "nome": "Saída e chegada", "explicacao": "Nas repetições de 50 m: sai forte até a metade da piscina e depois desacelera; na volta, vai nadando até a metade da piscina e acelera até chegar na borda." },
       { "sigla": "Virada", "detectar": "\\b[Vv]irada\\b(?! olímpica)", "explicacao": "Nada normal; nos últimos 5 m antes da parede (na bandeirinha) acelera, faz a virada e o submerso em velocidade (tentando passar da bandeirinha) e depois volta ao ritmo normal." },
+      { "sigla": "Saída de cima", "detectar": "\\b[Ss]aída de cima\\b", "explicacao": "Cada repetição começa com a saída de cima do bloco (ou da borda), como na prova; depois segue no ritmo da série." },
       { "sigla": "POS", "nome": "Positivo", "explicacao": "O contrário do negativo: vai mais forte e volta nadando." },
       { "sigla": "75 NAD x 25 fo", "detectar": "\\d+ NAD x \\d+ fo", "nome": "Final forte", "explicacao": "Dentro de cada repetição, os primeiros metros nadando e os últimos 25 m forte. Ex.: num 100 m, 75 m nadando + 25 m forte; num 50 m, 25 nadando + 25 forte." },
       { "sigla": "Tempo", "explicacao": "Repetição para marcar o seu tempo (valendo, o mais forte que conseguir)." },

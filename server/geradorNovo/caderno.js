@@ -19,7 +19,7 @@ const NADO = { crawl: 'CR', costas: 'CO', peito: 'PE', borboleta: 'BO', medley: 
 const NADO_EXTENSO = { crawl: 'crawl', costas: 'costas', peito: 'peito', borboleta: 'borboleta', medley: 'medley', livre: 'livre' }
 const COMO = { perna: 'PR', braco: 'BR', ondulacao: 'ondulação submersa' }
 const EQUIP = { pe_de_pato: 'PÉ', palmar: 'PALM', pull_buoy: 'BOIA', prancha: 'Prancha', paraquedas_p: 'PqP', paraquedas_m: 'PqM', paraquedas_g: 'PqG', elastico: 'Elástico', snorkel: 'SNK' }
-const MODO = { '': 'A1', 'sai/che': 'sai/che', virada: 'Virada', forte: 'Forte', solto: 'Solto' }
+const MODO = { '': 'A1', 'sai/che': 'sai/che', virada: 'Virada', saida_acima: 'Saída de cima', forte: 'Forte', solto: 'Solto' }
 const COM_TEMPO = /^(A[123]|\d+ AC|RP)$/
 
 // Os nados "do atleta" viram o nado dele
