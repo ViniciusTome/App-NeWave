@@ -1,7 +1,7 @@
 // Gerador novo, Etapa 2 (parte 3): monta as partes do treino com a biblioteca nova — principal cortada ou
 // trocada por uma completa (pendência 23), o que fazer com a metragem que sobra (32, 33, 38), principal 2 e
 // complemento (30) e o dia de volume (35). Desligado até a Etapa 3.
-import { escolherSerie, nadosDaSerie } from './escolha.js'
+import { escolherSerie, metrosPorModo, nadosDaSerie } from './escolha.js'
 import { ajustarAoVolume, metrosEquivalentes } from './tempo.js'
 
 // Valores iniciais escolhidos pelo app (o usuário ajusta): chance do complemento por fase e o mínimo de
@@ -14,6 +14,8 @@ export const VALORES = {
   velocidadeDaSobraMinima: 100,
   // a série escolhida (inteira ou cortada) preenche pelo menos isto da metragem da parte, se houver alguma
   preenchimentoMinimo: 0.75,
+  // (pendência 18: antes de repetir uma série na espera, uma fora da espera que encha pelo menos isto)
+  preenchimentoForaDaEspera: 0.5,
 }
 
 export const soVelocista = (ctx) => ctx.compete && ctx.provas.length > 0 && ctx.provas.every((p) => p === '50' || p === '100')
@@ -76,7 +78,10 @@ export const deEstilo = (serie) => [...nadosDaSerie(serie)].some((n) => ESTILOS.
 // cabe (do nível do atleta ou sem nível — a escolha já só dá essas), usa a completa (pendência 23)
 export function serieQueCabe(series, parte, metros, ctx, usos, athlete, { random = Math.random, filtro = null } = {}) {
   const cabe = (minimo) => (s) => (!filtro || filtro(s)) && (ajustarAoVolume(s, metros, athlete)?.metros ?? -1) >= minimo
-  const escolha = escolherSerie(series, parte, ctx, usos, { random, cabe: cabe(metros * VALORES.preenchimentoMinimo) }) ??
+  // (fora da espera primeiro, mesmo enchendo menos; todas na espera: a que está há mais tempo sem sair)
+  const escolha = escolherSerie(series, parte, ctx, usos, { random, cabe: cabe(metros * VALORES.preenchimentoMinimo), soLivres: true }) ??
+    escolherSerie(series, parte, ctx, usos, { random, cabe: cabe(metros * VALORES.preenchimentoForaDaEspera), soLivres: true }) ??
+    escolherSerie(series, parte, ctx, usos, { random, cabe: cabe(metros * VALORES.preenchimentoMinimo) }) ??
     escolherSerie(series, parte, ctx, usos, { random, cabe: cabe(0) })
   if (!escolha) return null
   const ajuste = ajustarAoVolume(escolha.serie, metros, athlete)
@@ -99,7 +104,7 @@ export function montarPrincipal(series, metros, ctx, usos, athlete, { nivel, sau
   const usados = [...usos]
   const usar = (r) => {
     escolhidas.push(r)
-    usados.push({ id: r.original.id, data: ctx.data, variacao: r.variacao })
+    usados.push({ id: r.original.id, data: ctx.data, variacao: r.variacao, fase: ctx.fase, parte: 'principal', modos: metrosPorModo(r.serie) })
   }
   const fatias = principal2 ? principal2.map((f) => Math.floor((metros * f) / 25) * 25) : [metros]
   for (const fatia of fatias) {

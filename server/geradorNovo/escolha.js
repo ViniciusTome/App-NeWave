@@ -29,6 +29,9 @@ export const PESOS = {
   doNivel: 2, // (usuário, 2026-12-05: as marcadas para o subnível do atleta têm o dobro de chance)
   resistenciaNaTransicao: 1.5, // para quem compete (valor inicial; ajustar nos testes)
   aerobicaNaPrimeiraAcumulacao: 1.5, // (valor inicial; ajustar nos testes)
+  // Distribuição do A1/A2/A3 (pendência 18): quanto a proporção alvo puxa o sorteio da principal
+  forcaDaDistribuicao: 20,
+  limitesDaDistribuicao: [0.25, 4], // (o peso pela proporção fica entre estes; o ajuste do modo faz o resto)
   // Espera (pendência 24): mesma série e nado, 4 semanas; depois peso 1 (contra 3/2 das outras)
   esperaDias: 28,
   depoisDaEspera: 1,
@@ -231,6 +234,8 @@ export function espera(serie, parte, ctx, usos, porId) {
   if (['aquecimento', 'solto', 'soltura'].includes(parte) || !usos?.length) return { fora: false, peso: null }
   const semana = semanaDe(ctx.data)
   const gemea = chaveDeGemea(serie)
+  // (o último uso da própria série: quando todas estão na espera, sai a que está há mais tempo sem sair)
+  const ultimoUso = usos.reduce((u, x) => (x.id === serie.id && x.data > (u ?? '') ? x.data : u), null)
   let peso = null
   for (const u of usos) {
     const outra = porId.get(u.id)
@@ -238,9 +243,9 @@ export function espera(serie, parte, ctx, usos, porId) {
     const mesma = u.id === serie.id
     const irma = !mesma && chaveDeGemea(outra) === gemea
     if (!mesma && !irma) continue
-    if (semanaDe(u.data) === semana) return { fora: true, peso: null, ultimoUso: u.data }
+    if (semanaDe(u.data) === semana) return { fora: true, peso: null, ultimoUso: ultimoUso ?? u.data }
     const passaram = dias(u.data, ctx.data)
-    if (mesma && passaram < PESOS.esperaDias) return { fora: true, peso: null, ultimoUso: u.data }
+    if (mesma && passaram < PESOS.esperaDias) return { fora: true, peso: null, ultimoUso: ultimoUso ?? u.data }
     const p = mesma ? PESOS.depoisDaEspera : passaram < PESOS.gemeaDias ? PESOS.gemea : null
     if (p !== null) peso = peso === null ? p : Math.min(peso, p)
   }
@@ -273,6 +278,84 @@ export function escolherVariacao(serie, ctx, usosDaSerie = [], random = Math.ran
   return sortear(lista.map((x) => ({ ...x, peso: peso(x) })), random).i
 }
 
+// ---------- Distribuição do A1/A2/A3 na principal (pendência 18, usuário, 2026-12-06) ----------
+// Metros de cada modo na série (sem modo = A1; o resto — forte, AC, RP, NEG, POS... — fica em "outros")
+export function metrosPorModo(serie) {
+  const m = { A1: 0, A2: 0, A3: 0, outros: 0 }
+  for (const b of serie.blocos) {
+    if (b.tempo) continue
+    const modos = b.alterna?.length ? b.alterna.map((x) => x.modo) : b.trechos?.length ? b.trechos.map((t) => t.modo) : [b.modo]
+    const metros = (serie.vezes ?? 1) * b.repeticoes * b.distancia / modos.length
+    for (const modo of modos) {
+      const k = !modo || modo === 'A1' ? 'A1' : modo === 'A2' || modo === 'A3' ? modo : 'outros'
+      m[k] += metros
+    }
+  }
+  return m
+}
+// Distância entre a proporção dos metros e o alvo (só os modos do alvo; a parte de "outros" fica livre)
+function distanciaDoAlvo(m, alvo) {
+  const total = m.A1 + m.A2 + m.A3 + m.outros
+  if (!total) return Object.values(alvo).reduce((t, v) => t + v, 0)
+  return Object.entries(alvo).reduce((t, [k, v]) => t + Math.abs((m[k] ?? 0) / total - v), 0)
+}
+// Peso de cada série pela proporção: as que aproximam os metros da fase (até aqui) do alvo ganham;
+// as que afastam perdem. O alvo é uma tendência, não uma trava (a série continua podendo sair).
+export function pesoDaDistribuicao(serie, ctx, usos) {
+  const alvo = ctx.alvoDosModos
+  if (!alvo) return 1
+  const ate = metrosDaFase(ctx, usos)
+  const daSerie = metrosPorModo(serie)
+  const depois = Object.fromEntries(Object.keys(ate).map((k) => [k, ate[k] + daSerie[k]]))
+  const [min, max] = PESOS.limitesDaDistribuicao
+  return Math.min(max, Math.max(min, Math.exp(PESOS.forcaDaDistribuicao * (distanciaDoAlvo(ate, alvo) - distanciaDoAlvo(depois, alvo)))))
+}
+
+// Metros da principal na fase até aqui (os usos guardam os metros de cada modo)
+function metrosDaFase(ctx, usos) {
+  const ate = { A1: 0, A2: 0, A3: 0, outros: 0 }
+  for (const u of usos) {
+    if (u.parte !== 'principal' || u.fase !== ctx.fase || !u.modos) continue
+    for (const k of Object.keys(ate)) ate[k] += u.modos[k] ?? 0
+  }
+  return ate
+}
+
+// Ajuste do modo (usuário, 2026-12-06): além do sorteio, a série escolhida tem o modo de alguns blocos
+// mudado um degrau (A1 ↔ A2 ↔ A3) quando isso aproxima a fase do alvo. Só blocos inteiros, simples (sem
+// alternância, trechos ou tempo) e em A1, A2 ou A3; sem A3 quando o dia não pode ter A3.
+const ACIMA = { '': 'A2', A1: 'A2', A2: 'A3' }
+const ABAIXO_DO_MODO = { A2: 'A1', A3: 'A2' }
+export function ajustarModosAoAlvo(serie, ctx, usos, { semA3 = false } = {}) {
+  const alvo = ctx.alvoDosModos
+  if (!alvo) return serie
+  const ate = metrosDaFase(ctx, usos)
+  let atual = serie
+  let distancia = distanciaDoAlvo(somar(ate, metrosPorModo(atual)), alvo)
+  for (let passo = 0; passo < atual.blocos.length * 2; passo++) {
+    let melhor = null
+    atual.blocos.forEach((b, i) => {
+      // (alternando nados no mesmo modo: muda o modo de todos juntos; modos diferentes ou trechos: fica)
+      const alterna = b.alterna?.length ? b.alterna : null
+      if (alterna && (alterna.some((x) => x.trechos?.length || (x.modo ?? '') !== (alterna[0].modo ?? '')))) return
+      const modo = alterna ? alterna[0].modo ?? '' : b.modo ?? ''
+      if (b.tempo || b.trechos?.length || !['', 'A1', 'A2', 'A3'].includes(modo)) return
+      for (const novo of [ACIMA[modo], ABAIXO_DO_MODO[modo]]) {
+        if (!novo || (novo === 'A3' && (semA3 || alvo.A3 === undefined))) continue
+        const bloco = { ...b, modo: novo, ...(alterna && { alterna: alterna.map((x) => ({ ...x, modo: novo })) }) }
+        const tentativa = { ...atual, blocos: atual.blocos.map((x, k) => (k === i ? bloco : x)) }
+        const d = distanciaDoAlvo(somar(ate, metrosPorModo(tentativa)), alvo)
+        if (d < distancia - 1e-9 && (!melhor || d < melhor.d)) melhor = { d, tentativa }
+      }
+    })
+    if (!melhor) break
+    atual = melhor.tentativa
+    distancia = melhor.d
+  }
+  return atual
+}
+const somar = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + (b[k] ?? 0)]))
+
 // Candidatas de uma parte, com o peso de cada uma (para o sorteio e para os testes).
 // opcoes.cabe(serie) = false tira a série (tempo, volume: parte 3)
 export function candidatas(series, parte, ctx, usos = [], opcoes = {}) {
@@ -282,17 +365,19 @@ export function candidatas(series, parte, ctx, usos = [], opcoes = {}) {
     const base = pesoBase(serie, parte, ctx)
     if (!base || (opcoes.cabe && !opcoes.cabe(serie))) continue
     const e = espera(serie, parte, ctx, usos, porId)
-    lista.push({ serie, base, fora: e.fora, ultimoUso: e.ultimoUso ?? null, peso: e.peso === null ? base : e.peso })
+    const distribuicao = parte === 'principal' ? pesoDaDistribuicao(serie, ctx, usos) : 1
+    lista.push({ serie, base, fora: e.fora, ultimoUso: e.ultimoUso ?? null, peso: (e.peso === null ? base : e.peso) * distribuicao })
   }
   return lista
 }
 
 // Escolhe a série e a variação de uma parte. Sem nenhuma fora da espera: a que esperou mais
 // (pendência 24: o treino nunca fica sem série). Devolve { serie, variacao } ou null.
-export function escolherSerie(series, parte, ctx, usos = [], { random = Math.random, cabe = null } = {}) {
+export function escolherSerie(series, parte, ctx, usos = [], { random = Math.random, cabe = null, soLivres = false } = {}) {
   const todas = candidatas(series, parte, ctx, usos, { cabe })
   if (!todas.length) return null
   const livres = todas.filter((c) => !c.fora)
+  if (soLivres && !livres.length) return null
   const escolhida = livres.length ? sortear(livres, random)
     : todas.reduce((a, b) => ((a.ultimoUso ?? '') <= (b.ultimoUso ?? '') ? a : b))
   const serie = escolhida.serie

@@ -8,7 +8,7 @@ import {
 import { borboletaLongaComPe, borboletaLongaPode, partsForLevel, pauseOf } from '../series/regras.js'
 import { textoDaSerie } from '../bibliotecaNova.js'
 import { montarTecnica, parteDaTecnica } from '../tecnica/index.js'
-import { contextoDaEscolha, materialDaVariacao, variacoesPossiveis } from './escolha.js'
+import { ajustarModosAoAlvo, contextoDaEscolha, materialDaVariacao, metrosPorModo, variacoesPossiveis } from './escolha.js'
 import { chanceDoComplemento, divisaoDaPrincipal, montarPrincipal, serieQueCabe, soVelocista } from './montagem.js'
 import { contextoDaSaude, velocidadeNaSaude } from './saude.js'
 import { segundosDaSerie } from './tempo.js'
@@ -27,7 +27,10 @@ export function geradorNovoLigado(rules, env = process.env) {
 
 // Usos das séries da biblioteca nova nos treinos já feitos (para a espera de 4 semanas e as variações)
 export const usosDoHistorico = (historico = []) => historico.flatMap((t) =>
-  (t.plan?.montagem ?? []).filter((m) => m?.novo).map((m) => ({ id: m.id, data: t.date, variacao: m.variacao })))
+  (t.plan?.montagem ?? []).filter((m) => m?.novo).map((m) => ({
+    id: m.id, data: t.date, variacao: m.variacao, fase: t.plan?.fase ?? null, parte: m.parte,
+    ...(m.parte === 'principal' && m.serie && { modos: metrosPorModo(m.serie) }),
+  })))
 
 // Intensidade de cada modo, do jeito do gerador atual (A3: forte, RP, A3 e AC até 10; leve: sem modo, A1, solto)
 const FORTES = new Set(['forte', 'RP', 'A3', '5 AC', '10 AC'])
@@ -99,6 +102,8 @@ export function montarTreinoNovo({
   const data = athlete.dataDoTreino
   const ctx = deSaude ? contextoDaSaude(athlete, { data })
     : contextoDaEscolha(athlete, { fase: athlete.fase ?? 'acumulacao', data, primeiraTransicaoFeita })
+  // Distribuição do A1/A2/A3 na principal (pendência 18): a proporção alvo do subnível na fase
+  if (!deSaude) ctx.alvoDosModos = rules.geradorNovo?.distribuicaoDosModos?.[ctx.fase]?.[athlete.subnivel] ?? null
   const velocista = !deSaude && soVelocista(ctx)
   const doAtleta = velocista ? { ...athlete, maisDescanso: VELOCISTA.maisDescansoPorRepeticao } : athlete
   const leve = soRitmoLeve(rules, athlete) || Boolean(athlete.soLeve) || athlete.fatorDaVelocidade === 0
@@ -137,7 +142,9 @@ export function montarTreinoNovo({
   const teto = ctx.provas.includes('100') ? VELOCISTA.tetoCom100 : VELOCISTA.tetoSo50
   const faltas = []
   const escolhidas = new Map() // posição na estrutura → [{ parte, titulo, r }]
-  const usar = (r) => usos.push({ id: r.original.id, data, variacao: r.variacao })
+  const usar = (r, parte = null) => usos.push({
+    id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte, ...(parte === 'principal' && { modos: metrosPorModo(r.serie) }),
+  })
   let usado = 0
 
   // Técnica (educativos da biblioteca de técnica): no aquecimento ou no solto depois da velocidade; quem
@@ -168,7 +175,7 @@ export function montarTreinoNovo({
       }
       return
     }
-    usar(r)
+    usar(r, parte)
     escolhidas.set(i, [{ parte, titulo: parte === 'complemento' ? 'Complemento' : NOMES_DAS_PARTES[parte], r }])
     usado += segundosDaSerie(rules, doAtleta, r.serie)
     const comTecnica = parte === parteComTecnica && (parte === 'aquecimento' || estrutura[i - 1] === 'velocidade')
@@ -209,9 +216,20 @@ export function montarTreinoNovo({
   if (!p.series.length) p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, { ...opcoes, filtro: comEstilo('principal') })
   if (!p.series.length) return null
   p.series = p.series.map((r) => acertarVariacao(r, 'principal'))
+  // Distribuição do A1/A2/A3 (pendência 18): o modo de alguns blocos muda um degrau para aproximar a fase do
+  // alvo (fora do dia leve; sem A3 onde o dia não pode). Uma série por vez, contando a anterior.
+  if (ctx.alvoDosModos && !leve) {
+    const semA3DoDia = semA3 || proibidas.includes('A3parcial')
+    const vistos = [...usos]
+    p.series = p.series.map((r) => {
+      const serie = ajustarModosAoAlvo(r.serie, ctx, vistos, { semA3: semA3DoDia })
+      vistos.push({ parte: 'principal', fase: ctx.fase, modos: metrosPorModo(serie) })
+      return serie === r.serie ? r : { ...r, serie, modosAjustados: true }
+    })
+  }
   if (p.velocidadeDaSobra) p.velocidadeDaSobra = acertarVariacao(p.velocidadeDaSobra, 'velocidade')
-  p.series.forEach(usar)
-  if (p.velocidadeDaSobra) usar(p.velocidadeDaSobra)
+  p.series.forEach((r) => usar(r, 'principal'))
+  if (p.velocidadeDaSobra) usar(p.velocidadeDaSobra, 'velocidade')
   // Títulos: velocista → Série principal 1 e 2 (usuário, 2026-12-06); os outros → Série principal, 2ª série principal...
   const titulo = (k, total) => (velocista && total > 1 ? `Série principal ${k + 1}` : k === 0 ? NOMES_DAS_PARTES.principal : `${k + 1}ª série principal`)
   // (velocista: a velocidade da sobra é a Série principal 2 — pendência 40)

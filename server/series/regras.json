@@ -482,6 +482,16 @@
   },
   "geradorNovo": {
     "_comentario": "Etapa 3 da biblioteca nova: true = os treinos saem da biblioteca nova (séries do admin) com o card do caderno; false = gerador atual. A variável GERADOR_NOVO=1/0 no servidor manda mais.",
-    "ligado": true
+    "ligado": true,
+    "_comentarioDistribuicao": "Pendência 18 (usuário, 2026-12-06): proporção alvo dos metros da série principal em A1, A2 e A3, por fase e subnível (o resto — forte, AC, RP, NEG, POS — fica livre). O sorteio dá mais chance às séries que aproximam a fase do alvo. Sem alvo: as séries da biblioteca como saírem.",
+    "distribuicaoDosModos": {
+      "acumulacao": { "intermediario3": { "A1": 0.82, "A2": 0.18 } },
+      "transicao": {
+        "intermediario2": { "A1": 0.75, "A2": 0.11, "A3": 0.14 },
+        "intermediario3": { "A1": 0.55, "A2": 0.21, "A3": 0.14 },
+        "avancado1": { "A1": 0.30, "A2": 0.43, "A3": 0.21 },
+        "avancado2": { "A1": 0.30, "A2": 0.43, "A3": 0.21 }
+      }
+    }
   }
 }

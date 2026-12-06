@@ -57,7 +57,7 @@ test('ligada: as partes vêm da biblioteca nova, com o card do caderno e a monta
   const media = (f) => { const l = treinos.filter((t) => t.plano.fase === f); return l.reduce((s, t) => s + t.metros, 0) / l.length }
   assert.ok(media('acumulacao') > media('transicao') && media('transicao') > media('realizacao'))
   // usos do histórico: o que já foi feito entra na espera
-  assert.deepEqual(usosDoHistorico([{ date: '2026-12-01', plan: { montagem: [null, { novo: true, id: 9, variacao: 1 }] } }]), [{ id: 9, data: '2026-12-01', variacao: 1 }])
+  assert.deepEqual(usosDoHistorico([{ date: '2026-12-01', plan: { montagem: [null, { novo: true, id: 9, variacao: 1 }] } }]), [{ id: 9, data: '2026-12-01', variacao: 1, fase: null, parte: undefined }])
 })
 
 test('quem compete só 50/100: aquecimento, técnica, complemento, série principal 1 e 2, sem perna, com teto', () => {
