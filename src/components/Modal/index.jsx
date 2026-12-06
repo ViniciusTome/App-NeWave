@@ -24,7 +24,7 @@ export const Modal = ({ open, onClose, title, children, tom = null }) => {
     return (
         <dialog
             ref={dialogRef}
-            className={styles.dialog}
+            className={`${styles.dialog} ${tom === 'treino' ? styles.dialogTreino : ''}`}
             aria-labelledby={titleId}
             // (só o fechamento desta janela: o de uma janela aberta dentro dela — ex.: o glossário de um termo
             // na tela cheia do treino — chega aqui pela árvore do React e não pode fechar esta)

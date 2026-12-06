@@ -246,3 +246,26 @@
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+/* Um espaço entre os blocos e as séries, para não ficar espremido (usuário, 2026-12-06) */
+.linhas > li + li {
+    margin-top: 6px;
+}
+
+.grande .linhas > li + li {
+    margin-top: 10px;
+}
+
+.simplesLista p + p {
+    margin-top: 8px;
+}
+
+/* Tela cheia: o a/c logo depois do texto, na mesma linha; não cabendo, desce inteiro (usuário, 2026-12-06) */
+.grande .linha {
+    display: block;
+}
+
+.grande .linha > .saida {
+    display: inline-block;
+    margin-left: 8px;
+}
