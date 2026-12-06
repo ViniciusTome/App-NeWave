@@ -2,7 +2,7 @@
 // É a base do botão "Gerar treinos": as respostas ficam guardadas para o atleta
 // não repetir tudo, e a prova alvo é escolhida a cada vez que ele gera treinos.
 import { HttpError, readJson, sendJson } from './http.js'
-import { applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
+import { DEFAULT_400, trocarContinuo, applyFocus, refreshTimes as reRender, feedbackAdjustment, generateTrainings, inConditioning, intensitiesOf, legacyFields, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities, seriesUsadas, testSeriesDistance } from './generator.js'
 import { comPeDePatoNaPrincipal } from './geradorNovo/treino.js'
 import { degrauInicial, estimarDistancia, fatorDoEstiloPeloTeste, timeTable } from './series/regras.js'
 import { avaliarBloco } from './avaliacaoDoBloco.js'
@@ -1797,6 +1797,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     return mudados
   }
 
+  // Aviso "você evoluiu" do nado contínuo (pendência 15)
+  const saveContinuoAviso = db.prepare('INSERT INTO continuo_avisos (user_id, dados) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET dados = excluded.dados')
+  const findContinuoAviso = db.prepare('SELECT dados FROM continuo_avisos WHERE user_id = ?')
+  const deleteContinuoAviso = db.prepare('DELETE FROM continuo_avisos WHERE user_id = ?')
+
   const voltaDosEstilosDe = (userId) => {
     const row = readaptationRow.get(userId)
     if (!row || !breakStartsReadaptation(row.recent_break)) return null
@@ -2636,17 +2641,37 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (faixaNova) return buildPeriodization(userId, today, 'Distância sem parar atualizada pelos treinos').trainings.length
       // Nado contínuo (série de teste): subiu ou desceu um passo -> os próximos treinos mudam
       const proximo = upcomingOrdered.all(userId, today, 6).map((r) => parsePlan(r.plan)).find((p) => p?.serieDeTeste)
-      let mudouContinuo = false
+      let novaDistancia = null
+      let paraContinuo = null
       if (proximo?.serieDeTeste) {
         const { athlete } = periodizationInput(userId, today)
         const pace = (athlete.time400?.hundredths ?? 0) / 400 || null
-        mudouContinuo = testSeriesDistance(rules, prepareAthlete(rules, athlete), historico, pace)?.distancia !== proximo.serieDeTeste.distancia
+        const calc = testSeriesDistance(rules, prepareAthlete(rules, athlete), historico, pace, proximo.serieDeTeste.alvo ?? null)
+        if (calc?.distancia && calc.distancia !== proximo.serieDeTeste.distancia) {
+          novaDistancia = calc.distancia
+          paraContinuo = { athlete, pace: pace ?? (DEFAULT_400[athlete.level] ?? DEFAULT_400.intermediario) / 400 }
+        }
       }
-      if (ajuste.carga === 0 && !mudouContinuo) return peloTeste || peloAlivio || peloRapido
-      // Nado contínuo mudou de passo: refaz (como antes). Só o feedback: ajusta a carga, sem novo sorteio
-      if (mudouContinuo) {
-        const feedback = ajuste.carga < 0 ? ' e feedback pesado em 3 treinos seguidos' : ajuste.carga > 0 ? ' e feedback fácil em 3 treinos seguidos' : ''
-        return buildPeriodization(userId, today, `Nado contínuo: a distância mudou um passo${feedback}`).trainings.length
+      if (ajuste.carga === 0 && !novaDistancia) return peloTeste || peloAlivio || peloRapido
+      // Nado contínuo mudou de passo (pendência 15): só o contínuo dos próximos treinos muda; o resto fica como está
+      // (o treino bem mais longo: a principal diminui um pouco). Subiu: o aviso "você evoluiu"
+      let peloContinuo = 0
+      if (novaDistancia) {
+        const de = proximo.serieDeTeste.distancia
+        const pronto = prepareAthlete(rules, paraContinuo.athlete)
+        for (const row of upcomingWithDate.all(userId, today)) {
+          const plano = JSON.parse(row.plan)
+          if (!plano.serieDeTeste) continue
+          const novo = trocarContinuo(rules, pronto, { partes: JSON.parse(row.parts), plano }, novaDistancia, paraContinuo.pace)
+          if (!novo) continue
+          const f = legacyFields(novo.partes)
+          replaceTraining.run(JSON.stringify(novo.partes), JSON.stringify(novo.plano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
+          peloContinuo++
+        }
+        const nome = proximo.serieDeTeste.fracionado ? 'Nado em partes' : 'Nado contínuo'
+        logChange(userId, today, `${nome}: ${novaDistancia > de ? 'subiu' : 'voltou'} um passo`, `de ${de} m para ${novaDistancia} m; só essa parte mudou em ${peloContinuo} ${peloContinuo === 1 ? 'treino' : 'treinos'}`)
+        if (novaDistancia > de) saveContinuoAviso.run(userId, JSON.stringify({ de, para: novaDistancia, em: today, fracionado: Boolean(proximo.serieDeTeste.fracionado) }))
+        if (ajuste.carga === 0) return peloContinuo
       }
       return adjustLoad(userId, today, { ...ajuste, motivo: ajuste.carga < 0 ? 'notas pesadas em sequência' : null })
     },
@@ -2908,6 +2933,24 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     },
 
     // GET /api/level-suggestion -> sugestão de subnível (ou a estabilização/volta depois do aceite)
+    // GET /api/continuo-evolution -> { aviso: { de, para, em, fracionado } | null } (pendência 15)
+    getContinuoEvolution(req, res) {
+      const user = requireUser(req)
+      const r = findContinuoAviso.get(user.id)
+      sendJson(res, 200, { aviso: r ? JSON.parse(r.dados) : null })
+    },
+
+    // POST /api/continuo-evolution { acao: 'ok' | 'refazer' } -> 'refazer': refaz os próximos treinos com o nado
+    // contínuo novo (séries novas); os dois apagam o aviso
+    async answerContinuoEvolution(req, res) {
+      const user = requireUser(req)
+      const { acao } = await readJson(req)
+      if (!['ok', 'refazer'].includes(acao)) throw new HttpError(400, 'Responda ok ou refazer.')
+      deleteContinuoAviso.run(user.id)
+      const refeitos = acao === 'refazer' ? buildPeriodization(user.id, readToday(req), 'O atleta pediu para refazer os treinos com o nado contínuo novo').trainings.length : 0
+      sendJson(res, 200, { refeitos })
+    },
+
     // GET /api/test-400-suggestion?today= -> { sugestao: { metros, facilidade } | null } (pendência 8)
     getTest400Suggestion(req, res) {
       const user = requireUser(req)

@@ -32,8 +32,8 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 > sem prova pelo "Gerar treinos"; excluir direto a prova alvo não); 6 ✅ feedback rápido (v0.7.11); 7 ✅ pé de pato na
 > volta (v0.7.11); 8 ✅ (v0.7.10); 9 e 10 ➖ no
 > gerador novo dependem das séries cadastradas; 11 ✅ em parte (Virada é modo e está no glossário; intercalar
-> depende das séries); 12 ✅ ("continuar a preparação"); 13 ✅ (v0.7.10, só pelo nado contínuo); 14 ❌; 15 ⚠️ falta
-> o aviso específico do nado contínuo / em partes.
+> depende das séries); 12 ✅ ("continuar a preparação"); 13 ✅ (v0.7.10, só pelo nado contínuo); 14 ✅ (v0.7.11); 15 ✅
+> (v0.7.11).
 
 1. **Numeração dos treinos.** Depois de concluir treinos e gerar de novo, saíram só os
    ímpares (1, 3, 5, 7...). Gerando de novo para competir, saiu 1, 1, 3, 2, 5, 3...
@@ -143,9 +143,16 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
     - Ex.: disse 50 m e, num treino com 75 ou 100 m sem parar, conseguiu e deu nota 7 ou menos.
     - Com 3 vezes assim, atualiza a ficha. Não precisa ser em treinos seguidos.
     - Não atualizar com uma vez só.
-14. **Intensidade diminuindo o intervalo.** Tirar cerca de 5" (nadando, com palmar) ou 10"
+14. ✅ **Feito (v0.7.11):** já existia nos microtestes (saída 5" mais rápida a cada 4 treinos, com aviso; e o do
+    pé de pato). Faltava o iniciante sem tempos: o microteste dele é no descanso, 5" a menos nadando ou com palmar
+    e 10" com pé de pato, nunca abaixo de 10" (`regras.json microtestes.semTempos`).
+    **Intensidade diminuindo o intervalo.** Tirar cerca de 5" (nadando, com palmar) ou 10"
     (com pé de pato) do intervalo. Serve de teste interno para ver como o iniciante está.
-15. **Aviso "você evoluiu".**
+15. ✅ **Feito (v0.7.11, usuário, 2026-12-06):** o nado contínuo (ou em partes) mudou de passo: só ele muda nos
+    treinos já montados, o resto fica como está; se o treino ficar mais de 3 min mais longo, a principal diminui
+    o que passou (no máximo 30%) (`serieDeTeste.trocaNoTreino`). Subiu: card "Você evoluiu!" no Início, com
+    "Combinado" ou "Refazer os próximos treinos". Antes, o app refazia a periodização inteira.
+    **Aviso "você evoluiu".**
     - Quando o nado contínuo ou o nado em partes subir, avisar que ele evoluiu e que os
       treinos serão ajustados.
     - Opção de atualizar só essas partes, sem mexer no resto dos treinos.

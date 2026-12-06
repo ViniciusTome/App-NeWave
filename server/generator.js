@@ -27,7 +27,7 @@ import {
 import { ajustarAoVolume, metrosEquivalentes } from './geradorNovo/tempo.js'
 
 // PROVISÓRIO: tempo nos 400 m de quem ainda não tem teste (centésimos)
-const DEFAULT_400 = { iniciante: 9 * 6000, intermediario: 7 * 6000, avancado: 5 * 6000 + 3000 }
+export const DEFAULT_400 = { iniciante: 9 * 6000, intermediario: 7 * 6000, avancado: 5 * 6000 + 3000 }
 
 // Ritmo de cada intensidade = tempo do teste de 400 m ÷ % do esforço máximo
 // (regras.json, "intensidades"). Sem intensidade definida (série principal,
@@ -1308,6 +1308,29 @@ export function nadoContinuo(rules, athlete, pace) {
     return { continuo, segundos }
 }
 
+// O nado contínuo de um treino já montado passa para outra distância (pendência 15, usuário, 2026-12-06): só ele
+// muda; o resto do treino fica como está. Se o treino ficar bem mais longo (mais de 'folgaEmMinutos' a mais), a
+// principal diminui só o que passou (no máximo 'cortaAte' dela). Devolve o treino novo ou null (sem contínuo).
+export function trocarContinuo(rules, athlete, treino, distancia, pace) {
+    const i = treino.partes.findIndex((p) => p.parte === 'continuo')
+    const antes = treino.plano?.serieDeTeste
+    if (i < 0 || !antes) return null
+    const serieDeTeste = { ...antes, distancia }
+    const doTexto = nadoContinuo(rules, { ...athlete, serieDeTeste }, pace).continuo
+    // (os minutos: proporcionais aos do contínuo que estava no treino, no mesmo ritmo)
+    const minutosAntes = treino.partes[i].minutos ?? 0
+    const continuo = antes.distancia ? { ...doTexto, minutos: Math.round(minutosAntes * distancia / antes.distancia) } : doTexto
+    let novo = { partes: treino.partes.map((p, k) => (k === i ? continuo : p)), plano: { ...treino.plano, serieDeTeste } }
+    const cfg = rules.serieDeTeste?.trocaNoTreino ?? {}
+    const amais = continuo.minutos - minutosAntes
+    const principal = novo.partes.find((p) => p.parte === 'principal')
+    if (principal?.minutos && amais > (cfg.folgaEmMinutos ?? 3)) {
+        const razao = Math.max(1 - (cfg.cortaAte ?? 0.3), 1 - (amais - (cfg.folgaEmMinutos ?? 3)) / principal.minutos)
+        novo = rescaleTraining(rules, athlete, novo, razao)
+    }
+    return novo
+}
+
 // Gerador novo: ajuste do pé de pato (C13) e microteste (C11, C38) na montagem da principal (o card refeito)
 function partesNovasComAjuste(rules, athlete, partes, ajuste) {
     const pronto = prepareAthlete(rules, athlete)
@@ -1330,9 +1353,9 @@ function microtesteNovo(rules, athlete, partes, tipo, segundos = 5) {
         if (!serie) return p
         feito = true
         const nova = { ...m, serie }
-        const aviso = tipo === 'pe'
-            ? `Desafio: com pé de pato, a saída dessa série está ${segundos}" mais rápida. Se não der, volte para a saída de sempre.`
-            : `Desafio: a saída dessa série está ${segundos}" mais rápida. Se não der, volte para a saída de sempre.`
+        const oQue = pronto.tabela ? `a saída dessa série está ${segundos}" mais rápida` : `o descanso dessa série está ${segundos}" menor`
+        const deSempre = pronto.tabela ? 'a saída de sempre' : 'o descanso de sempre'
+        const aviso = `Desafio: ${tipo === 'pe' ? 'com pé de pato, ' : ''}${oQue}. Se não der, volte para ${deSempre}.`
         return { ...p, ...escritaDaMontagem(rules, pronto, nova), _montagem: nova, aviso, microteste: { tipo, segundos } }
     })
     return feito ? { partes: novas, microteste: { tipo, segundos } } : { partes, microteste: null }
@@ -3011,7 +3034,9 @@ function gerarTreinos({
         const cfgMt = rules.microtestes
         let microteste = null
         let balizadora = false
-        if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && doDia.tabela &&
+        // (iniciante sem tempos, pendência 14: o desafio é no descanso — 5" nadando ou com palmar, 10" com pé de pato)
+        const semTempos = !doDia.tabela && Boolean(novo) && athlete.level === 'iniciante' && cfgMt?.semTempos
+        if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && (doDia.tabela || semTempos) &&
             ['acumulacao', 'transicao'].includes(fase) && !efeitos.soRitmoLeve) {
             if (athlete.ajusteDoPe) partes = novo ? partesNovasComAjuste(rules, doDia, partes, athlete.ajusteDoPe) : aplicarAjusteDoPe(partes, athlete.ajusteDoPe)
             const intervaloBal = athlete.level === 'iniciante' ? cfgMt.balizadora?.diasIniciante ?? 21 : cfgMt.balizadora?.dias ?? 28
@@ -3031,8 +3056,9 @@ function gerarTreinos({
                 if (numero % cada === 0) {
                     const comPe = athlete.level !== 'avancado' && (athlete.equipment ?? []).includes('pe_de_pato') && Math.floor(numero / cada) % 2 === 1
                     const microtesteDe = novo ? (tipo, s) => microtesteNovo(rules, doDia, partes, tipo, s) : (tipo, s) => aplicarMicroteste(partes, tipo, s)
-                    let r = comPe ? microtesteDe('pe', cfgMt.segundos ?? 5) : { microteste: null }
-                    if (!r.microteste) r = microtesteDe('saida', cfgMt.segundos ?? 5)
+                    let r = comPe ? microtesteDe('pe', semTempos ? cfgMt.semTempos.comPeDePato : cfgMt.segundos ?? 5) : { microteste: null }
+                    if (!r.microteste) r = semTempos ? microtesteDe('semPe', cfgMt.semTempos.segundos) : microtesteDe('saida', cfgMt.segundos ?? 5)
+                    if (!r.microteste && semTempos && !comPe) r = microtesteDe('pe', cfgMt.semTempos.comPeDePato)
                     if (r.microteste) {
                         partes = r.partes
                         microteste = r.microteste

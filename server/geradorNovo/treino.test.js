@@ -226,3 +226,19 @@ test('volta de uma parada (pendência 7): pé de pato na principal nos primeiros
   const ate = gerar(atleta({ peDePatoNaVolta: { ate: '2026-12-13' } }), { dias: 28 })
   assert.ok(ate.filter((t) => t.plano.peDePatoNaVolta).every((t) => t.date <= '2026-12-13'))
 })
+
+test('microteste do iniciante sem tempos (pendência 14): no descanso, 5" (nadando/palmar) ou 10" (pé de pato)', () => {
+  const ts = gerar(atleta({ level: 'iniciante', subnivel: 'iniciante2', time400: null, continuousDistance: '200_400' }), { dias: 35 })
+  const com = ts.filter((t) => t.plano.microteste)
+  assert.ok(com.length >= 2, `${com.length} microtestes`)
+  for (const t of com) {
+    const p = t.partes.find((x) => x.microteste)
+    assert.match(p.aviso, /o descanso dessa série está (5|10)" menor/)
+    assert.equal(t.plano.microteste.segundos, t.plano.microteste.tipo === 'pe' ? 10 : 5)
+    const m = t.plano.montagem.find((x) => x?.novo && x.parte === 'principal')
+    assert.ok(m.serie.blocos.some((b) => b.menosSaida === t.plano.microteste.segundos))
+  }
+  const a = prepareAthlete(rules, atleta({ level: 'iniciante', subnivel: 'iniciante2', time400: null }))
+  const normal = saidaDoBloco(rules, a, blocoN({ modo: 'A1' })).descanso
+  assert.equal(saidaDoBloco(rules, a, blocoN({ modo: 'A1', menosSaida: 5 })).descanso, Math.max(10, normal - 5))
+})

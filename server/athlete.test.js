@@ -1093,8 +1093,22 @@ test('nado contínuo: 2 vezes "precisei parar" ao concluir fazem os próximos tr
   assert.equal(continuoDe(depois).metros, 100)
   // Sem parar e fácil: sobe já
   assert.equal((await api(`/api/trainings/${depois.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: true, continuoFacilidade: 'talvez' } })).status, 400)
+  const antes = (await lista()).filter(continuoDe).slice(1)
   assert.equal((await api(`/api/trainings/${depois.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: true, continuoFacilidade: 'facil' } })).status, 200)
-  assert.equal(continuoDe((await lista()).find(continuoDe)).metros, 150)
+  const agora = await lista()
+  assert.equal(continuoDe(agora.find(continuoDe)).metros, 150)
+  // Pendência 15: só o nado contínuo mudou; o resto dos treinos ficou como estava (os mesmos ids e partes)
+  for (const t of antes) {
+    const n = agora.find((x) => x.id === t.id)
+    assert.ok(n, 'o treino continua o mesmo')
+    // (as mesmas séries e metragens; os tempos podem mudar por outras regras, como o fim da readaptação)
+    const resto = (x) => x.partes.filter((p) => p.parte !== 'continuo').map((p) => [p.parte, p.serieId, p.metros])
+    assert.deepEqual(resto(n), resto(t))
+  }
+  // Aviso "você evoluiu"; ok apaga
+  assert.deepEqual((await api('/api/continuo-evolution', { cookie })).body.aviso, { de: 100, para: 150, em: hoje, fracionado: false })
+  assert.equal((await api('/api/continuo-evolution', { method: 'POST', cookie, body: { acao: 'ok' } })).body.refeitos, 0)
+  assert.equal((await api('/api/continuo-evolution', { cookie })).body.aviso, null)
 })
 
 test('nado contínuo: 400 m fácil na Acumulação sugere o teste de 400 m; o sim troca o próximo treino (pendência 8)', async () => {

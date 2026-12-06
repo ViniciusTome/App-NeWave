@@ -359,11 +359,13 @@ export function variacaoDeForca(rules, athlete, ctx, serie, atual) {
 
 // Microteste (DEC-C11, C38) e ajuste do pé de pato (C13): a saída do bloco fica `segundos` mais rápida.
 // Blocos elegíveis: A1/A2 (nunca A3, AC, RP, forte), por distância; 'pe' = só com pé de pato em todas as vezes
+// (soPe: true = só blocos com pé de pato; false = só sem pé de pato; null = qualquer)
 const elegivel = (serie, v, b, i, soPe) => !b.tempo && ['', 'A1', 'A2'].includes(b.modo ?? '') && !b.alterna && !b.trechos &&
-  (!soPe || materiaisDoBloco(serie, v, i).every((m) => m.includes('pe_de_pato')))
+  (soPe === null || soPe === undefined || materiaisDoBloco(serie, v, i).every((m) => m.includes('pe_de_pato')) === soPe)
+// tipo 'pe' (bloco com pé de pato), 'semPe' (sem pé de pato) ou 'saida' (qualquer)
 export function desafioNaSerie(serie, variacao, tipo, segundos = 5) {
   const v = serie.variacoes?.[variacao]
-  const i = serie.blocos.findIndex((b, k) => elegivel(serie, v, b, k, tipo === 'pe'))
+  const i = serie.blocos.findIndex((b, k) => elegivel(serie, v, b, k, tipo === 'pe' ? true : tipo === 'semPe' ? false : null))
   if (i < 0) return null
   return { ...serie, blocos: serie.blocos.map((b, k) => (k === i ? { ...b, menosSaida: (b.menosSaida ?? 0) + segundos } : b)) }
 }

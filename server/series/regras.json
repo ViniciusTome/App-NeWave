@@ -289,6 +289,7 @@
     "cadaTreinosEstagnado": 2,
     "segundos": 5,
     "ajusteMaximoDoPe": 15,
+    "semTempos": { "_comentario": "Pendência 14 (usuário, 2026-12-06): o iniciante sem tempos (descanso no lugar da saída) também tem o microteste, no descanso: 'segundos' a menos nadando ou com palmar, 'comPeDePato' com pé de pato (alternando como o do pé de pato). Nunca abaixo de 10\".", "segundos": 5, "comPeDePato": 10 },
     "balizadora": { "dias": 28, "diasIniciante": 21, "melhor": 0.03, "pior": 0.05 }
   },
   "reclassificacao": {
@@ -351,6 +352,7 @@
     "_comentarioSubir": "Pendência 8 (usuário, 2026-12-06): sem parar e fácil sobe já; mediano, depois de 2 vezes; difícil (ou sem a resposta), depois de 3. Só desce um passo com 'falhasParaDescer' vezes \"precisei parar\" na distância. Nadou 400 m fácil ou 450 m ou mais no mediano, na Acumulação ou na 1ª semana da Transição: o app sugere o teste de 400 m ('sugerirTeste').",
     "subirCom": { "facil": 1, "mediano": 2, "dificil": 3 },
     "falhasParaDescer": 2,
+    "trocaNoTreino": { "_comentario": "Pendência 15 (usuário, 2026-12-06): o nado contínuo mudou de distância: só ele muda nos treinos já montados (o resto fica como está) e o atleta vê o aviso 'você evoluiu'. Se o treino ficar mais de 'folgaEmMinutos' minutos mais longo, a principal diminui o que passou (no máximo 'cortaAte' dela).", "folgaEmMinutos": 3, "cortaAte": 0.3 },
     "atualizarFicha": { "_comentario": "Pendência 13 (usuário, 2026-12-06): nado contínuo sem parar acima da faixa da ficha, com nota até 'notaAte', 'vezes' vezes (não precisam ser seguidas) depois da última mudança da ficha: a distância sem parar da ficha sobe para a faixa dessas distâncias.", "notaAte": 7, "vezes": 3 },
     "sugerirTeste": { "facilAPartirDe": 400, "medianoAPartirDe": 450, "semanasDaTransicao": 1 },
     "minimo": 50,
