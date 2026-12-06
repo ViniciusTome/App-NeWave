@@ -1,6 +1,7 @@
 # Pendências do treinador (anotadas em 26/11/2026)
 
-> ## ⚠️⚠️ OBRIGATÓRIO ANTES DE TERMINAR O APLICATIVO ⚠️⚠️
+> ## ✅ FEITO (v0.7.4, 2026-12-06): as séries da biblioteca nova têm o tipo, e as de velocidade usam o teste da distância
+> (ver `_reversa_sdd/forward/testes-nos-ritmos.md`, Etapa 2b). O texto original fica abaixo.
 >
 > **Marcar o tipo de cada série** da biblioteca (principal e as outras partes): aeróbica, resistência,
 > velocidade, muscular/força etc. (pedido do treinador em 30/11/2026).

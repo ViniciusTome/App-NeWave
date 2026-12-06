@@ -1296,7 +1296,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     if (ativas.length === 0) return alivio
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
     if (!profile || !level) return 0
-    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level) }
     const agora = new Date().toISOString()
     let aplicados = 0
     db.exec('BEGIN')
@@ -1445,6 +1445,27 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       }
     }
     return metros > 0 ? segundos / metros : null
+  }
+
+  // Ritmo das séries de velocidade (DEC-L25 + L32, Etapa 2b; usuário, 2026-12-06): os testes de crawl de 50, 100 e
+  // 200 m (na piscina do treino); a distância sem teste, estimada pelo teste curto mais próximo (do 400 não se
+  // estima para baixo), e o degrau atual da tabela de percentuais. Sem teste curto: null (fica a tabela do 400)
+  function ritmoDaVelocidadeDe(userId, profile, level) {
+    if (!rules || !profile || !level) return null
+    const crawl = temposPorEstilo(userId).crawl ?? {}
+    const reais = Object.fromEntries([50, 100, 200].filter((d) => crawl[d])
+      .map((d) => [d, forTrainingPool({ hundredths: crawl[d].hundredths, poolLength: crawl[d].poolLength }, profile.poolLength).hundredths / 100]))
+    if (!Object.keys(reais).length) return null
+    const nivel = nivelDosRitmos(level) ?? level.level
+    const melhores = {}
+    for (const d of [50, 100, 200]) {
+      if (reais[d]) { melhores[d] = reais[d]; continue }
+      const de = Object.keys(reais).map(Number).sort((x, y) => Math.abs(x - d) - Math.abs(y - d))[0]
+      const t = estimarDistancia(rules, nivel, de, reais[de], d)
+      if (t) melhores[d] = t
+    }
+    const pcts = rules.ritmos?.degraus?.[degrauAtualDe(userId, level.level)]
+    return pcts ? { melhores, pcts } : null
   }
 
   function fatoresDosEstilosDe(userId, profile, level, time400) {
@@ -1726,7 +1747,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
 
   function adjustLoad(userId, today, { carga, foco = null, passo: passoFixo = null, motivo = null }) {
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
-    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level) }
     const cfg = rules.feedback ?? {}
     const cond = inConditioning(rules, athlete) ? rules.condicionamento : null
     const minimo = cfg.fatorMinimo ?? 0.5
@@ -1898,6 +1919,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         // Estilos com teste próprio (DEC-L25 + L32): o ritmo do estilo pela tabela de degraus, como
         // fator sobre o crawl; sem teste do estilo, o fator padrão (crawl +30%)
         fatoresDosEstilos: fatoresDosEstilosDe(userId, profile, level, time400),
+        ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level),
         // Ritmo médio com descansos (segundos por metro) para dividir o treino em metros (DEC-C83)
         ritmoMedio: ritmoMedioDe(userId, rules),
         // Avançado começando agora (1ª periodização no app) com algum "sim" no PAR-Q: velocidade
@@ -1982,7 +2004,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       if (upcomingWithPlan.all(userId, today).length === 0) return 0
       return buildPeriodization(userId, today, 'Tempo de 400 m apagado: planejamento sem tempos').trainings.length
     }
-    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400 }
+    const athlete = { ...profile, level: level.level, recemIntermediario: level.recemIntermediario, nivelAntesDaParada: level.nivelAntesDaParada, time400, ritmoDaVelocidade: ritmoDaVelocidadeDe(userId, profile, level) }
     let atualizados = 0
     db.exec('BEGIN')
     try {

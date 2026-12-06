@@ -38,6 +38,18 @@ function tempoDeProva(athlete, distancia) {
   return ((p.goalHundredths / 100) / p.distancia) * distancia
 }
 
+// Séries de velocidade (DEC-L25 + L32, Etapa 2b; usuário, 2026-12-06): nas repetições de 50, 100 e 200 m, o
+// A1/A2/A3 pelo teste da distância (real, ou estimado pelo teste curto mais próximo) com a tabela de degraus.
+// As outras distâncias, as séries aeróbicas e as de resistência: pela tabela do 400, como antes. O AC não muda.
+// athlete.ritmoDaVelocidade = { melhores: { 50, 100, 200 } (segundos, na piscina do treino), pcts: [A1, A2, A3] }
+export function atletaDoBloco(athlete, bloco) {
+  const r = athlete.ritmoDaVelocidade
+  const melhor = athlete.serieDeVelocidade && !bloco.tempo && r?.pcts && r.melhores?.[bloco.distancia]
+  if (!melhor || !athlete.tabela) return athlete
+  const t = (i) => { const v = melhor * (1 + (100 - r.pcts[i]) / 100); return [v, v] }
+  return { ...athlete, tabela: { ...athlete.tabela, [bloco.distancia]: { A1: t(0), A2: t(1), A3: t(2) } } }
+}
+
 // Saída de um bloco (segundos) ou, sem tempos do atleta, o descanso: { saida, descanso, nado, faixa }
 // - descanso escrito: tempo de nado + o descanso escrito (de 5 em 5);
 // - tempo em faixa (pendência 37): de cima = saída − descanso mínimo; de baixo = 10" a menos.
@@ -56,7 +68,7 @@ export function saidaDoBloco(rules, athlete, bloco) {
     const nado = (tempoDeProva(athlete, bloco.distancia) ?? null)
     saida = nado === null ? saidaFor(rules, athlete, base, 'A3', fator) : de5em5(nado * fator + (bloco.descanso ?? 30))
   } else if (valor === 'solto') saida = saidaFor(rules, athlete, base, 'A1', fator)
-  else saida = saidaFor(rules, athlete, { ...base, ...(bloco.descanso ? { descanso: bloco.descanso } : {}) }, valor, fator)
+  else saida = saidaFor(rules, /AC$/.test(valor) ? athlete : atletaDoBloco(athlete, bloco), { ...base, ...(bloco.descanso ? { descanso: bloco.descanso } : {}) }, valor, fator)
   // (quem compete só 50/100: um pouco mais de descanso, pendência 42 — o descanso escrito já vem somado)
   if (saida && athlete.maisDescanso && !bloco.descanso) saida += athlete.maisDescanso
   // (microteste e ajuste do pé de pato: a saída mais rápida, nunca abaixo de 20")
@@ -76,7 +88,8 @@ export function metrosEquivalentes(serie, athlete) {
 
 // Tempo estimado da série (segundos): saídas (ou nado + descanso) de cada repetição, intervalos entre
 // os blocos e entre as séries
-export function segundosDaSerie(rules, athlete, serie) {
+export function segundosDaSerie(rules, athleteDaSerie, serie) {
+  const athlete = { ...athleteDaSerie, serieDeVelocidade: serie.tipo === 'velocidade' }
   let porSerie = 0
   serie.blocos.forEach((b, i) => {
     const s = saidaDoBloco(rules, athlete, b)
