@@ -267,8 +267,9 @@ Plano aprovado pelo usuário em 2026-12-06 (3.1 a 3.5). Feito nesta parte (3.1 +
   espera); com menos de 100 m, a menor série (100 m). 15 séries de velocidade servem também para o dia de saúde
   (ids 109–116, 119, 121, 127, 129, 134–136; acerto único no banco de quem já tinha as séries: `acertos_feitos`).
 - **Específico na biblioteca nova (v0.7.5, usuário, 2026-12-06):** as 74 séries do modelo Específico
-  (`server/especifico/series.json`) entraram na biblioteca nova (ids 1001–1074), marcadas **"Só no modelo
-  Específico"** (o Geral não sorteia). Conversão: ritmo RP/A1/A2/A3 = modo; "máximo" = Forte; nado = estilo da
+  (`server/especifico/series.json`) entraram na biblioteca nova (ids 1001–1074), marcadas no campo **"Modelo da preparação"**
+  só como **Específico** (o Geral não sorteia). O campo vale para toda série: Geral, Específico ou os dois (nenhum
+  marcado nas séries antigas = Geral). Conversão: ritmo RP/A1/A2/A3 = modo; "máximo" = Forte; nado = estilo da
   prova; descanso = D; notas, "quebrado" e "ajustável" viram observação; 4 x 55/60 viram trechos (A3 + forte);
   paraquedas = paraquedas médio; tipo: com máximo = velocidade, com RP/A3 = resistência, senão aeróbica.
   "Para provas de" ganhou **Fundo (800/1.500 m)**, **Águas abertas** e **Maratona aquática**; quem compete nelas

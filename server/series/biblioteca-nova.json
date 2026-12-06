@@ -36389,7 +36389,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1002,
@@ -36446,7 +36448,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1003,
@@ -36502,7 +36506,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1004,
@@ -36558,7 +36564,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1005,
@@ -36613,7 +36621,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1006,
@@ -36668,7 +36678,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1007,
@@ -36723,7 +36735,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1008,
@@ -36779,7 +36793,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1009,
@@ -36835,7 +36851,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1010,
@@ -36890,7 +36908,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1011,
@@ -36946,7 +36966,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1012,
@@ -37001,7 +37023,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1013,
@@ -37057,7 +37081,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1014,
@@ -37112,7 +37138,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1015,
@@ -37167,7 +37195,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1016,
@@ -37223,7 +37253,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1017,
@@ -37278,7 +37310,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1018,
@@ -37333,7 +37367,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1019,
@@ -37388,7 +37424,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1020,
@@ -37462,7 +37500,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1021,
@@ -37517,7 +37557,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1022,
@@ -37591,7 +37633,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1023,
@@ -37663,7 +37707,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1024,
@@ -37735,7 +37781,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1025,
@@ -37790,7 +37838,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1026,
@@ -37845,7 +37895,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1027,
@@ -37900,7 +37952,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1028,
@@ -37955,7 +38009,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1029,
@@ -38011,7 +38067,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1030,
@@ -38067,7 +38125,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1031,
@@ -38122,7 +38182,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1032,
@@ -38177,7 +38239,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1033,
@@ -38232,7 +38296,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1034,
@@ -38287,7 +38353,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1035,
@@ -38342,7 +38410,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1036,
@@ -38398,7 +38468,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1037,
@@ -38453,7 +38525,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1038,
@@ -38508,7 +38582,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1039,
@@ -38563,7 +38639,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1040,
@@ -38619,7 +38697,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1041,
@@ -38691,7 +38771,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1042,
@@ -38746,7 +38828,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1043,
@@ -38801,7 +38885,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1044,
@@ -38857,7 +38943,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1045,
@@ -38929,7 +39017,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1046,
@@ -38984,7 +39074,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1047,
@@ -39039,7 +39131,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1048,
@@ -39095,7 +39189,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1049,
@@ -39150,7 +39246,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1050,
@@ -39257,7 +39355,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1051,
@@ -39312,7 +39412,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1052,
@@ -39384,7 +39486,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1053,
@@ -39439,7 +39543,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1054,
@@ -39494,7 +39600,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1055,
@@ -39550,7 +39658,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1056,
@@ -39605,7 +39715,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1057,
@@ -39660,7 +39772,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1058,
@@ -39715,7 +39829,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1059,
@@ -39838,7 +39954,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1060,
@@ -39893,7 +40011,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1061,
@@ -39948,7 +40068,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1062,
@@ -40020,7 +40142,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1063,
@@ -40075,7 +40199,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1064,
@@ -40131,7 +40257,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1065,
@@ -40186,7 +40314,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1066,
@@ -40242,7 +40372,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1067,
@@ -40297,7 +40429,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1068,
@@ -40353,7 +40487,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1069,
@@ -40409,7 +40545,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1070,
@@ -40464,7 +40602,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1071,
@@ -40519,7 +40659,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1072,
@@ -40587,7 +40729,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1073,
@@ -40661,7 +40805,9 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   },
   {
     "id": 1074,
@@ -40737,6 +40883,8 @@
         ]
       }
     ],
-    "especifico": true
+    "modelos": [
+      "especifico"
+    ]
   }
 ]

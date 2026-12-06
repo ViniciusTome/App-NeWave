@@ -195,8 +195,8 @@ export function pesoBase(serie, parte, ctx) {
   if (serie.ativa === false) return 0
   if (!(serie.objetivos ?? ['treino']).includes(ctx.objetivo)) return 0
   if (!(serie.partes ?? [serie.parte]).includes(parte)) return 0
-  // Séries do modelo Específico: só nele (usuário, 2026-12-06)
-  if (serie.especifico && !ctx.especifico) return 0
+  // Modelo da preparação (usuário, 2026-12-06): a série marcada para o Geral, o Específico ou os dois
+  if (!(serie.modelos ?? ['geral']).includes(ctx.especifico ? 'especifico' : 'geral')) return 0
   // AC (usuário, 2026-12-05): só depois da 1ª Transição da periodização; Iniciante 1 e 2 e Intermediário 1
   // só se competem em 50 ou 100
   if (temAC(serie)) {
