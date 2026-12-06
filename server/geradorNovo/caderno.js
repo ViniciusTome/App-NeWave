@@ -8,7 +8,7 @@
 // - Na 1ª preparação, uma frase por extenso embaixo (o card mostra só quando `extenso`).
 import { bestTimeFor } from '../generator.js'
 import { repSeconds } from '../series/regras.js'
-import { atletaDoBloco, fatorDoBloco, saidaDoBloco } from './tempo.js'
+import { atletaDoBloco, fatorDoBloco, intervaloDoACada, saidaDoBloco } from './tempo.js'
 
 const tempo = (s) => {
   const r = Math.round(s)
@@ -177,8 +177,10 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   const v = serie.variacoes?.[variacao] ?? { equipamentos: serie.blocos.map(() => []) }
   const vezes = serie.vezes
   const cel = Array.from({ length: vezes }, (_, k) => serie.blocos.map((_, i) => celula(rules, athlete, serie, v, k, i)))
+  // (intervalo do a/c: o tempo do a/c do crawl, escrito — usuário, 2026-12-06)
+  const doACada = serie.intervaloSeriesACada ? intervaloDoACada(rules, athlete, serie) : null
   const intervalo = vezes > 1
-    ? (serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)}` : serie.intervaloSeriesACada ? 'c/ intervalo do a/c' : null)
+    ? (serie.intervaloSeries ? `c/${tempo(serie.intervaloSeries)}` : serie.intervaloSeriesACada ? (doACada ? `c/${tempo(doACada)}` : 'c/ intervalo do a/c') : null)
     : null
   const todas = cel.flat()
   const igual = (campo) => (todosIguais(todas.map((c) => c[campo])) ? todas[0][campo] : null)

@@ -2161,7 +2161,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         maisDez: {
           primeiroA1: countPreparations.get(userId).total <= 1 || recemPromovido(userId, level) || ['6m_1a', '1_2a', 'mais_2a', 'mais_6m'].includes(profile.recentBreak) ||
             Boolean(profile.injuries) || Boolean(profile.parq?.sim) || ['iniciante1', 'iniciante2'].includes(level.subnivel),
-          todaAcumulacao: Boolean(level.readaptacao?.ativa),
+          // (só quem ficou parado 3 meses ou mais — usuário, 2026-12-06; a readaptação pelas faltas não soma)
+          todaAcumulacao: Boolean(level.readaptacao?.ativa) && level.readaptacao.motivo === 'anamnese' &&
+            (rules.periodizacao?.maisDezNaReadaptacao?.paradas ?? []).includes(profile.recentBreak),
         },
         // Montagem do ATR (DEC-L20): o subnível (padrões curtos) e a "bagagem" (L20.7)
         subnivel: level.subnivel ?? null,

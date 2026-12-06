@@ -147,3 +147,15 @@ test('ritmo pelo tipo: velocidade de 50/100/200 pelo teste da distância com deg
   assert.equal(tempoDe('velocidade', 25, 'A3'), tempoDe('aerobica', 25, 'A3'))
   assert.equal(tempoDe('velocidade', 50, '10 AC'), tempoDe('aerobica', 50, '10 AC')) // o AC não muda
 })
+
+test('velocidade com "intervalo do a/c" (usuário, 2026-12-06): o intervalo escrito é o a/c do crawl', async () => {
+  const { intervaloDoACada, saidaDoBloco } = await import('./tempo.js')
+  const a = atleta({ level: 'avancado', subnivel: 'avancado2', strokes: ['crawl', 'costas', 'peito', 'borboleta'], bestStroke: 'peito', secondStroke: 'borboleta', time400: { hundredths: 30000 } })
+  const s = serie({ tipo: 'velocidade', vezes: 3, intervaloSeriesACada: true, nadosPorSerie: [['crawl'], ['melhor_estilo'], ['segundo_estilo']],
+    blocos: [bloco({ repeticoes: 4, distancia: 25, modo: 'A3' })] })
+  const crawl = saidaDoBloco(rules, { ...a, serieDeVelocidade: true }, s.blocos[0]).saida
+  assert.equal(intervaloDoACada(rules, { ...a, serieDeVelocidade: true }, s), crawl)
+  const c = cadernoDaSerie(rules, a, s)
+  assert.ok(!JSON.stringify(c).includes('intervalo do a/c'))
+  assert.equal(c.esquerda.intervalo, `c/${crawl}"`)
+})

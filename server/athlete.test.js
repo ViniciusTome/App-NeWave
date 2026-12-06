@@ -1267,6 +1267,8 @@ test('readaptação (DEC-L21): começa na volta, termina com 3 treinos seguidos 
   const comMaisDez = () => db.prepare('SELECT plan FROM trainings WHERE user_id = ? AND completed_at IS NULL AND date >= ?').all(user.id, hoje)
     .filter((r) => JSON.parse(r.plan).maisDez === 'readaptacao').length
   const antesDoFim = comMaisDez()
+  // (parado de 1 a 3 meses: a readaptação não soma os +10" — só de 3 meses para cima, usuário, 2026-12-06)
+  assert.equal(antesDoFim, 0)
   const fim = await nivel()
   assert.equal(fim.returning, false)
   // Terminou: os +10" da readaptação saem dos treinos que faltam

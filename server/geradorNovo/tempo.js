@@ -88,6 +88,15 @@ export function saidaDoBloco(rules, athlete, bloco) {
   return { saida, descanso: null, nado: null, faixa }
 }
 
+// "Intervalo do a/c" entre as séries (usuário, 2026-12-06): o tempo do a/c do crawl no 1º bloco (mesmo
+// quando cada série é num estilo); sem os tempos do atleta, o descanso do crawl. Segundos ou null
+export function intervaloDoACada(rules, athlete, serie) {
+  const b = serie.blocos[0]
+  if (!serie.intervaloSeriesACada || !b || b.tempo) return null
+  const s = saidaDoBloco(rules, athlete, { ...b, nado: 'crawl', alterna: null, troca: null })
+  return s.saida ?? s.descanso ?? null
+}
+
 // Segundos por metro do atleta (com descanso), para converter os blocos por tempo em metros
 const porMetro = (athlete) => (athlete.tabela ? (athlete.teste400 / 400) * 1.55 : 2.2)
 
@@ -107,7 +116,7 @@ export function segundosDaSerie(rules, athleteDaSerie, serie) {
     const rep = s.saida ?? (b.tempo ? b.tempo + (b.descanso ?? 30) : b.distancia * porMetro(athlete) / 1.55 + (s.descanso ?? 20))
     porSerie += b.repeticoes * rep + (i < serie.blocos.length - 1 ? b.intervaloDepois ?? 0 : 0)
   })
-  const intervalo = serie.intervaloSeriesACada ? 0 : serie.intervaloSeries ?? (serie.vezes > 1 ? 120 : 0)
+  const intervalo = serie.intervaloSeriesACada ? intervaloDoACada(rules, athlete, serie) ?? 0 : serie.intervaloSeries ?? (serie.vezes > 1 ? 120 : 0)
   return Math.round(serie.vezes * porSerie + (serie.vezes - 1) * intervalo)
 }
 
