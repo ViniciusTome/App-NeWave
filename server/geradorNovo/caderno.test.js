@@ -55,11 +55,11 @@ test('caderno: pirâmide — a chave, um bloco por linha; material igual em toda
   assert.ok(c.linhas.every((l) => !texto(l).includes('PÉ') && l.saida))
 })
 
-test('caderno: repetições diferentes → a CHAVE com 1x, uma repetição por linha (sem seta); descrições com letra menor', () => {
+test('caderno: cada repetição diferente de todas → a SETA; repetindo algo → a chave com 1x; descrições com letra menor', () => {
   const alterna = ['POS', 'NEG', 'sai/che', 'virada'].map((modo) => ({ modo, nado: 'crawl' }))
   const c = cadernoDaSerie(rules, atleta(), serie({ vezes: 4, blocos: [bloco({ repeticoes: 4, alterna })] }))
-  assert.equal(c.marca, 'chave')
-  assert.deepEqual(c.linhas.map(texto), ['1x POS', '1x NEG', '1x sai/che', '1x Virada'])
+  assert.equal(c.marca, 'seta') // cada repetição diferente de todas → a seta
+  assert.deepEqual(c.linhas.map(texto), ['1º POS', '2º NEG', '3º sai/che', '4º Virada'])
   assert.ok(c.linhas.every((l) => l.partes[0].menor))
 })
 
@@ -69,7 +69,8 @@ test('caderno: repetições iguais seguidas juntam ("2x c/PÉ + PALM", "2x c/PAL
   assert.deepEqual(c.linhas.map(texto), ['2x c/PÉ + PALM', '2x c/PALM'])
   assert.equal(c.marca, 'chave')
   const todas = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 2 })], variacoes: [{ equipamentos: [[]], porRepeticao: { 0: [['palmar'], []] } }] }))
-  assert.deepEqual(todas.linhas.map(texto), ['1x c/PALM', '1x NAD'])
+  assert.deepEqual(todas.linhas.map(texto), ['1º c/PALM', '2º NAD'])
+  assert.equal(todas.marca, 'seta')
   // alternado (não seguido): não junta
   const alternado = { 0: [['palmar'], [], ['palmar'], []] }
   const alt = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 4 })], variacoes: [{ equipamentos: [[]], porRepeticao: alternado }] }))

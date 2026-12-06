@@ -138,7 +138,7 @@ function celula(rules, athlete, serie, v, k, i) {
   const nadoTexto = alterna && alterna.every((x) => x.nado === alterna[0].nado) ? textoDoNado(athlete, { ...b, como: alterna[0].como ?? b.como }, alterna[0].nado)
     : alterna ? null : textoDoNado(athlete, b, nado)
   return {
-    bloco: quantidade(b), nado: nadoTexto, modo, material: porRep ? null : material(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
+    repeticoes: b.repeticoes, bloco: quantidade(b), nado: nadoTexto, modo, material: porRep ? null : material(mat, b.como), saida: athlete.semTempos ? null : saidaTexto(s), sub,
     // (entre os blocos: "1' de intervalo", sem o "c/", que no glossário é o intervalo entre as séries)
     depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
   }
@@ -169,7 +169,7 @@ const normal = (texto) => ({ texto })
 const menor = (texto) => ({ texto, menor: true })
 
 // A CHAVE — cada linha é uma série inteira, ou, na frente do bloco, as repetições em ordem com "1x", "2x" (a seta
-// para baixo saiu: usuário, 2026-12-06). Pirâmide e volume crescente ou
+// para baixo só quando cada repetição é diferente de todas: usuário, 2026-12-06). Pirâmide e volume crescente ou
 // decrescente também em chave. O a/c sempre no fim da linha; igual em todas as linhas: uma vez só, no fim.
 export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { semTempos = false } = {}) {
   // (aquecimento, solto e soltura: sem o tempo do nado e sem o a/c — usuário, 2026-12-06)
@@ -197,8 +197,13 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
       if (ultimo && JSON.stringify(ultimo.partes) === JSON.stringify(l.partes)) ultimo.n += l.n
       else grupos.push({ ...l })
     }
-    // sempre em chave, com "1x", "2x" — de cima para baixo já diz a ordem; sem a seta, que confundia quem não
-    // conhece as nomenclaturas (usuário, 2026-12-06)
+    // a SETA (1º, 2º...) só quando cada repetição é diferente de todas as outras, sem repetir nada (ex.: 4 x 75 com
+    // trechos diferentes em cada uma); senão, a chave com "1x", "2x" — a seta confundia quem não conhece as
+    // nomenclaturas (usuário, 2026-12-06)
+    const textos = linhas.map((l) => JSON.stringify(l.partes))
+    if (linhas.length > 1 && linhas.length === c.repeticoes && linhas.every((l) => l.n === 1) && new Set(textos).size === textos.length) {
+      return { marca: 'seta', linhas: linhas.map((l, r) => ({ rotulo: `${r + 1}º`, partes: l.partes })) }
+    }
     return { marca: 'chave', linhas: grupos.map(({ n, partes: p }) => ({ rotulo: `${n}x`, partes: p })) }
   }
   const seriesIguais = vezes === 1 || serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i])))
