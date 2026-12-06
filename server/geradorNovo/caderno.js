@@ -211,6 +211,7 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   const seriesIguais = vezes === 1 || serie.blocos.every((_, i) => todosIguais(cel.map((s) => s[i])))
   const umBloco = serie.blocos.length === 1
 
+  // (só "Nx" à esquerda: o nado e o material vão em cada linha, não à esquerda — usuário, 2026-12-06)
   // Séries iguais de um bloco: tudo à esquerda; repetições diferentes → a chave com 1x
   if (seriesIguais && umBloco) {
     const c = cel[0][0]
@@ -221,9 +222,9 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   }
   // Séries iguais com vários blocos (pirâmide, volume crescente ou decrescente): a chave, um bloco por linha
   if (seriesIguais) {
-    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, material: matUnico, intervalo },
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, material: null, intervalo },
       linhas: cel[0].flatMap((c) => [
-        { partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(matUnico ? null : c.material)), saida: saidaDa(c), seta: seta(c) },
+        { partes: partes(normal([c.bloco, c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(c.material)), saida: saidaDa(c), seta: seta(c) },
         ...(c.depois ? [{ partes: [normal(c.depois)], nota: true }] : []),
       ]) }
   }
@@ -241,21 +242,21 @@ export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { sem
   // "1ª série: NAD", "2ª série: c/PÉ"... — usuário, 2026-12-06)
   const materialPorSerie = cel.map((s) => (todosIguais(s.map((c) => c.material)) ? s[0].material : undefined))
   if (soMaterial && materialPorSerie.every((m) => m !== undefined)) {
-    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo },
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, intervalo },
       linhas: cel[0].flatMap((c) => [
-        { partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo)), saida: saidaDa(c) },
+        { partes: partes(normal([c.bloco, c.nado].filter(Boolean).join(' ')), menor(c.modo)), saida: saidaDa(c) },
         ...(c.depois ? [{ partes: [normal(c.depois)], nota: true }] : []),
       ]),
       porSerie: materialPorSerie.map((m, k) => ({ rotulo: `${k + 1}ª série:`, partes: partes(normal(m)) })) }
   }
   if (soMaterial && vezes <= 4) {
-    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, intervalo },
+    return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, intervalo },
       colunas: Array.from({ length: vezes }, (_, k) => `${k + 1}ª`),
-      linhas: serie.blocos.map((_, i) => ({ partes: partes(normal([cel[0][i].bloco, nadoUnico ? null : cel[0][i].nado].filter(Boolean).join(' ')), menor(cel[0][i].modo)),
+      linhas: serie.blocos.map((_, i) => ({ partes: partes(normal([cel[0][i].bloco, cel[0][i].nado].filter(Boolean).join(' ')), menor(cel[0][i].modo)),
         saida: saidaDa(cel[0][i]), celulas: cel.map((s) => s[i].material) })) }
   }
   // Senão: a chave, uma série por linha, com os blocos de cada série embaixo
-  return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: nadoUnico, material: matUnico, intervalo },
+  return { ...base, marca: 'chave', esquerda: { quantidade: `${vezes}x`, nado: null, material: null, intervalo },
     linhas: cel.map((s, k) => ({ rotulo: `${k + 1}ª série:`, partes: [],
-      blocos: s.map((c) => ({ partes: partes(normal([c.bloco, nadoUnico ? null : c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(matUnico ? null : c.material)), saida: saidaDa(c), seta: seta(c) })) })) }
+      blocos: s.map((c) => ({ partes: partes(normal([c.bloco, c.nado].filter(Boolean).join(' ')), menor(c.modo), normal(c.material)), saida: saidaDa(c), seta: seta(c) })) })) }
 }

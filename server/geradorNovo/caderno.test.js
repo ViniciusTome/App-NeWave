@@ -45,14 +45,14 @@ test('caderno: blocos de volumes diferentes com material mudando por série → 
   assert.ok(c.linhas.every((l) => l.saida.startsWith('a/c')))
 })
 
-test('caderno: pirâmide — a chave, um bloco por linha; material igual em todas uma vez só', () => {
+test('caderno: pirâmide — a chave, um bloco por linha; "1x" sozinho à esquerda, o material em cada linha (usuário, 2026-12-06)', () => {
   const blocos = [400, 200, 100].map((d, i) => bloco({ repeticoes: 2 ** i, distancia: d }))
   const c = cadernoDaSerie(rules, atleta(), serie({ blocos, variacoes: [{ equipamentos: blocos.map(() => ['pe_de_pato']) }] }))
   assert.equal(c.marca, 'chave')
   assert.equal(c.esquerda.quantidade, '1x')
-  assert.equal(c.esquerda.material, 'c/PÉ')
+  assert.equal(c.esquerda.material, null)
   assert.equal(c.linhas.length, 3)
-  assert.ok(c.linhas.every((l) => !texto(l).includes('PÉ') && l.saida))
+  assert.ok(c.linhas.every((l) => texto(l).includes('c/PÉ') && l.saida))
 })
 
 test('caderno: cada repetição diferente de todas → a SETA; repetindo algo → a chave com 1x; descrições com letra menor', () => {
@@ -158,4 +158,11 @@ test('velocidade com "intervalo do a/c" (usuário, 2026-12-06): o intervalo escr
   const c = cadernoDaSerie(rules, a, s)
   assert.ok(!JSON.stringify(c).includes('intervalo do a/c'))
   assert.equal(c.esquerda.intervalo, `c/${crawl}"`)
+})
+
+test('caderno: só "1x" à esquerda — o nado vai em cada linha (usuário, 2026-12-06)', () => {
+  const c = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ repeticoes: 1, distancia: 200 }), bloco({ repeticoes: 4 }), bloco({ repeticoes: 2, distancia: 100 })] }))
+  assert.equal(c.esquerda.quantidade, '1x')
+  assert.equal(c.esquerda.nado, null)
+  assert.ok(c.linhas.filter((l) => !l.nota).every((l) => /\bCR\b/.test(texto(l))), c.linhas.map(texto).join(' | '))
 })

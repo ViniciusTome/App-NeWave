@@ -88,6 +88,6 @@
 }
 
 /* A série em tabela (formato antigo) também cresce */
-.telaCheia table {
+.telaCheia table:not([class*="colunas"]) {
     zoom: 1.25;
 }

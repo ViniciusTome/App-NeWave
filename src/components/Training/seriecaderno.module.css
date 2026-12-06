@@ -234,7 +234,7 @@
 
 .grande .grupo > .dentro {
     flex: 1 1 0;
-    min-width: 120px;
+    min-width: 0;
 }
 
 .grande .grupo > .saida {
@@ -268,4 +268,32 @@
 .grande .linha > .saida {
     display: inline-block;
     margin-left: 8px;
+}
+
+/* Tela cheia no celular, material em colunas (1ª, 2ª...): as vezes em cima da tabela, o bloco e o a/c quebram
+   a linha, para caber tudo na largura */
+@media screen and (max-width: 600px) {
+    .grande .corpo:has(.colunas) {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .grande .corpo:has(.colunas) > .esquerda {
+        flex-direction: row;
+        gap: 6px;
+        max-width: none;
+    }
+
+    .grande .corpo:has(.colunas) > .grupo {
+        width: 100%;
+    }
+
+    .grande .blocoColuna .inteiro,
+    .grande .saidaColuna .saida {
+        white-space: normal;
+    }
+
+    .grande .colunas .celula {
+        font-size: 0.9em;
+    }
 }
