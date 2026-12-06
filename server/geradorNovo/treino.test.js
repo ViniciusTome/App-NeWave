@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { loadRules } from '../series/regras.js'
 import { loadLibrary } from '../series/index.js'
-import { generateTrainings, refreshTimes, rescaleTraining } from '../generator.js'
-import { geradorNovoLigado, intensidadeDoModo, temA3, usosDoHistorico, VELOCISTA } from './treino.js'
+import { applyFocus, generateTrainings, lightenTraining, prepareAthlete, refreshTimes, rescaleTraining, restoreIntensities } from '../generator.js'
+import { desafioNaSerie, geradorNovoLigado, intensidadeDoModo, modosAbaixo, repeticoesDivididas, temA3, usosDoHistorico, variacaoPermitida, VELOCISTA } from './treino.js'
+import { saidaDoBloco } from './tempo.js'
 
 const rules = loadRules()
 const library = loadLibrary()
@@ -87,4 +88,43 @@ test('tempo novo refaz o card; outra carga corta (ou volta) a série principal',
   const menor = rescaleTraining(rules, atleta(), t, 0.6)
   assert.ok(menor.partes[i].metros < t.partes[i].metros)
   assert.ok(menor.plano.montagem[i].novo)
+})
+
+const blocoN = (extra = {}) => ({ repeticoes: 4, distancia: 100, tempo: null, modo: 'A2', nado: 'crawl', como: 'nadando', descanso: null, troca: null, trechos: null, alterna: null, ...extra })
+const serieN = (blocos, variacoes) => ({ id: 1, vezes: 1, blocos, variacoes })
+
+test('regras de estilo: peito com palmar + boia só até 25 m; borboleta longa só no avançado (com pé de pato)', () => {
+  const a = prepareAthlete(rules, atleta())
+  const peito = serieN([blocoN({ nado: 'peito', distancia: 50 })], [{ equipamentos: [['palmar', 'pull_buoy']] }, { equipamentos: [['palmar']] }])
+  assert.equal(variacaoPermitida(rules, a, peito, peito.variacoes[0], 'principal'), false)
+  assert.equal(variacaoPermitida(rules, a, peito, peito.variacoes[1], 'principal'), true)
+  const bo = serieN([blocoN({ nado: 'borboleta', distancia: 200 })], [{ equipamentos: [[]] }, { equipamentos: [['pe_de_pato']] }])
+  assert.equal(variacaoPermitida(rules, a, bo, bo.variacoes[1], 'principal'), false) // intermediário
+  const av = prepareAthlete(rules, atleta({ level: 'avancado', subnivel: 'avancado1' }))
+  assert.equal(variacaoPermitida(rules, av, bo, bo.variacoes[0], 'principal'), false) // sem pé de pato
+  assert.equal(variacaoPermitida(rules, av, bo, bo.variacoes[1], 'principal'), true)
+  assert.equal(variacaoPermitida(rules, a, bo, bo.variacoes[0], 'velocidade'), true)
+  // volta da parada: costas até o degrau
+  assert.equal(variacaoPermitida({ ...rules, limitesNaVolta: { borboleta: 50, costas: 75, peito: 75 } }, a, serieN([blocoN({ nado: 'costas' })], [{ equipamentos: [[]] }]), { equipamentos: [[]] }, 'principal'), false)
+})
+
+test('mais leve, foco e microteste no formato novo', () => {
+  const s = serieN([blocoN({ modo: 'A3' }), blocoN({ modo: 'forte', distancia: 25 })], [{ equipamentos: [[], []] }])
+  assert.deepEqual(modosAbaixo(s).blocos.map((b) => b.modo), ['A2', 'A3'])
+  assert.deepEqual(modosAbaixo(s, 'tirarA3').blocos.map((b) => b.modo), ['A2', 'A2'])
+  assert.deepEqual(repeticoesDivididas(serieN([blocoN()], [{ equipamentos: [[]] }]), 0).blocos.map((b) => [b.repeticoes, b.distancia]), [[8, 50]])
+  const a = prepareAthlete(rules, atleta())
+  const normal = serieN([blocoN()], [{ equipamentos: [[]] }])
+  const desafio = desafioNaSerie(normal, 0, 'saida', 5)
+  assert.equal(saidaDoBloco(rules, a, desafio.blocos[0]).saida, saidaDoBloco(rules, a, normal.blocos[0]).saida - 5)
+  assert.equal(desafioNaSerie(normal, 0, 'pe', 5), null) // sem pé de pato
+  // num treino de verdade: mais leve e desfazer; foco de respiração
+  const [t] = gerar(atleta({ prova: prova(200), provas: [prova(200)] }), { dias: 2, periodizacao: null })
+  const i = t.partes.findIndex((p) => p.parte === 'principal')
+  const leve = lightenTraining(rules, atleta(), t, 'degrau')
+  assert.ok(leve.plano.montagem[i].antesDoAlivio)
+  const volta = restoreIntensities(rules, atleta(), leve, {})
+  assert.deepEqual(volta.plano.montagem[i].serie, t.plano.montagem[i].serie)
+  const foco = applyFocus(rules, atleta(), t, 'respiracao')
+  assert.ok(foco.plano.focoAplicado === 'respiracao')
 })

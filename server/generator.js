@@ -20,7 +20,10 @@ import { diaDaSemanaDaProva, treinoDaVespera, treinoDeAtivacao } from './semanaD
 import { aplicarAjusteDoPe, aplicarMicroteste, serieBalizadora } from './microtestes.js'
 import { aplicarSaude, loadSaude } from './saude/index.js'
 import { estadoDaTecnica, loadTecnica, montarTecnica, parteDaTecnica } from './tecnica/index.js'
-import { escritaDaMontagem, geradorNovoLigado, montarTreinoNovo, usosDoHistorico } from './geradorNovo/treino.js'
+import { contextoDaEscolha } from './geradorNovo/escolha.js'
+import {
+    ajusteDoPeNaSerie, desafioNaSerie, escritaDaMontagem, geradorNovoLigado, modosAbaixo, montarTreinoNovo, repeticoesDivididas, temBorboletaLongaNova, usosDoHistorico, variacaoDeForca,
+} from './geradorNovo/treino.js'
 import { ajustarAoVolume, metrosEquivalentes } from './geradorNovo/tempo.js'
 
 // PROVISÓRIO: tempo nos 400 m de quem ainda não tem teste (centésimos)
@@ -1305,6 +1308,36 @@ export function nadoContinuo(rules, athlete, pace) {
     return { continuo, segundos }
 }
 
+// Gerador novo: ajuste do pé de pato (C13) e microteste (C11, C38) na montagem da principal (o card refeito)
+function partesNovasComAjuste(rules, athlete, partes, ajuste) {
+    const pronto = prepareAthlete(rules, athlete)
+    return partes.map((p) => {
+        const m = p._montagem
+        if (p.parte !== 'principal' || !m?.novo) return p
+        const serie = ajusteDoPeNaSerie(m.serie, m.variacao, ajuste)
+        if (!serie) return p
+        const nova = { ...m, serie }
+        return { ...p, ...escritaDaMontagem(rules, pronto, nova), _montagem: nova }
+    })
+}
+function microtesteNovo(rules, athlete, partes, tipo, segundos = 5) {
+    const pronto = prepareAthlete(rules, athlete)
+    let feito = false
+    const novas = partes.map((p) => {
+        const m = p._montagem
+        if (feito || p.parte !== 'principal' || !m?.novo) return p
+        const serie = desafioNaSerie(m.serie, m.variacao, tipo, segundos)
+        if (!serie) return p
+        feito = true
+        const nova = { ...m, serie }
+        const aviso = tipo === 'pe'
+            ? `Desafio: com pé de pato, a saída dessa série está ${segundos}" mais rápida. Se não der, volte para a saída de sempre.`
+            : `Desafio: a saída dessa série está ${segundos}" mais rápida. Se não der, volte para a saída de sempre.`
+        return { ...p, ...escritaDaMontagem(rules, pronto, nova), _montagem: nova, aviso, microteste: { tipo, segundos } }
+    })
+    return feito ? { partes: novas, microteste: { tipo, segundos } } : { partes, microteste: null }
+}
+
 // Reserva do gerador novo (Etapa 3): uma parte (não a principal) da biblioteca antiga, quando a biblioteca
 // nova não tem série que sirva para o atleta (o plano anota a falta: faltouNaBiblioteca)
 export function parteDaBibliotecaAntiga({ rules, library, athlete, parte, metros, pace, random = Math.random, recentes, bloqueadas = null }) {
@@ -1640,7 +1673,10 @@ export function lightenTraining(rules, athlete, treino, como = 'degrau') {
     const degrau = (v) => (v === 'A3' ? 'A2' : v === 'A2' || v === 'A1' ? 'A1' : 'A2')
     const semA3 = (v) => (v === 'A3' || /^([1-9]|10) AC$/.test(v) ? 'A2' : v)
     const desce = como === 'tirarA3' ? semA3 : degrau
-    const montagem = (treino.plano?.montagem ?? []).map((m) => (m?.intensidades
+    // (gerador novo: os modos escritos na série principal descem; a série de antes fica guardada para desfazer)
+    const montagem = (treino.plano?.montagem ?? []).map((m) => (m?.novo ? (m.parte === 'principal'
+        ? { ...m, serie: modosAbaixo(m.serie, como), antesDoAlivio: m.antesDoAlivio ?? m.serie } : m)
+        : m?.intensidades
         ? {
             ...m,
             intensidades: {
@@ -1667,6 +1703,7 @@ function comIntensidadesDaMontagem(rules, athlete, partesAtuais, montagem) {
     const pronto = prepareAthlete(rules, athlete)
     return partesAtuais.map((p, i) => {
         const m = montagem[i]
+        if (m?.novo) return m.parte === 'principal' ? { ...p, ...escritaDaMontagem(rules, pronto, m) } : p
         if (!m?.intensidades) return p
         const { texto, aviso } = renderPart(rules, pronto, m)
         const { aviso: _antigo, ...resto } = p
@@ -1683,9 +1720,14 @@ export const intensitiesOf = (treino) => ({
 
 // Desfaz o alívio: volta as intensidades guardadas por intensitiesOf (as séries ficam como estão)
 export function restoreIntensities(rules, athlete, treino, antes) {
-    const montagem = (treino.plano?.montagem ?? []).map((m, i) => (m?.intensidades && antes.intensidades?.[i]
-        ? { ...m, intensidades: antes.intensidades[i] }
-        : m))
+    const montagem = (treino.plano?.montagem ?? []).map((m, i) => {
+        // (gerador novo: volta a série de antes do alívio)
+        if (m?.novo && m.antesDoAlivio) {
+            const { antesDoAlivio, ...resto } = m
+            return { ...resto, serie: antesDoAlivio }
+        }
+        return m?.intensidades && antes.intensidades?.[i] ? { ...m, intensidades: antes.intensidades[i] } : m
+    })
     const { maisLeve: _marca, ...plano } = treino.plano
     return {
         partes: comIntensidadesDaMontagem(rules, athlete, treino.partes, montagem),
@@ -2025,8 +2067,22 @@ export function applyFocus(rules, athlete, treino, foco, random = Math.random) {
     const piscina = athlete.poolLength ?? 25
     const partes = treino.partes.map((p, i) => {
         const m = montagem[i]
-        // (gerador novo: o foco do feedback ainda não mexe no card do caderno — Etapa 3.3)
-        if (p.parte !== 'principal' || !m?.serie || m.novo || m.especifico || p.saude || p.especifico) return p
+        // Gerador novo: respiração = repetições divididas (4 x 100 → 8 x 50); força = outra variação cadastrada
+        // com palmar e sem pé de pato
+        if (p.parte === 'principal' && m?.novo) {
+            let nova = null
+            if (foco === 'respiracao') {
+                const serie = repeticoesDivididas(m.serie, m.variacao, piscina)
+                if (serie) nova = { ...m, serie }
+            } else if (foco === 'forca') {
+                const variacao = variacaoDeForca(rules, pronto, contextoDaEscolha(pronto), m.serie, m.variacao)
+                if (variacao !== null) nova = { ...m, variacao }
+            }
+            if (!nova) return p
+            montagem[i] = nova
+            return { ...p, ...escritaDaMontagem(rules, pronto, nova) }
+        }
+        if (p.parte !== 'principal' || !m?.serie || m.especifico || p.saude || p.especifico) return p
         let nova = m
         if (foco === 'respiracao') {
             const serie = comRepeticoesDivididas(m.serie, m.variation, m.intensidades, piscina)
@@ -2911,7 +2967,8 @@ export function generateTrainings({
         }
         // Intermediário recém-promovido na Transição (DEC-C18, C19): velocidade forte, sem ir ao máximo
         if (contida(doDia)) {
-            partes = partes.map((p) => (p.parte !== 'velocidade' || !p.texto || p.caderno ? p : {
+            partes = partes.map((p) => (p.parte !== 'velocidade' || !p.texto ? p : p.caderno
+                ? { ...p, observacao: [p.observacao, 'Forte, sem ir ao máximo.'].filter(Boolean).join(' ') } : {
                 ...p, texto: /\bforte\b/.test(p.texto) ? p.texto.replace(/\bforte\b(?!, sem)/, 'forte, sem ir ao máximo') : `${p.texto}\nForte, sem ir ao máximo.`,
             }))
         }
@@ -2930,8 +2987,7 @@ export function generateTrainings({
         let balizadora = false
         if (cfgMt && !comDiaEspecial && !deSaude && !testeSemTempo && !testeNaTransicao && doDia.tabela &&
             ['acumulacao', 'transicao'].includes(fase) && !efeitos.soRitmoLeve) {
-            // (gerador novo: microteste e saída com pé de pato ainda não mexem no card do caderno — Etapa 3.3)
-            if (athlete.ajusteDoPe && !novo) partes = aplicarAjusteDoPe(partes, athlete.ajusteDoPe)
+            if (athlete.ajusteDoPe) partes = novo ? partesNovasComAjuste(rules, doDia, partes, athlete.ajusteDoPe) : aplicarAjusteDoPe(partes, athlete.ajusteDoPe)
             const intervaloBal = athlete.level === 'iniciante' ? cfgMt.balizadora?.diasIniciante ?? 21 : cfgMt.balizadora?.dias ?? 28
             const principal = partes.findIndex((p) => p.parte === 'principal' && !p.especifico)
             if (cfgMt.balizadora && athlete.objetivo === 'competir' && periodizacao && !periodizacao.semProva && principal >= 0 &&
@@ -2941,12 +2997,13 @@ export function generateTrainings({
                 partes = partes.map((p, k) => (k === principal ? serieBalizadora({ saida, metrosNormais: p.metros, minutosNormais: p.minutos }) : p))
                 balizadora = true
                 ultimaBalizadora = date
-            } else if (athlete.preferenciaDeNivel !== 'manter' && !novo) {
+            } else if (athlete.preferenciaDeNivel !== 'manter') {
                 const cada = athlete.estagnado ? cfgMt.cadaTreinosEstagnado ?? 2 : cfgMt.cadaTreinos ?? 4
                 if (numero % cada === 0) {
                     const comPe = athlete.level !== 'avancado' && (athlete.equipment ?? []).includes('pe_de_pato') && Math.floor(numero / cada) % 2 === 1
-                    let r = comPe ? aplicarMicroteste(partes, 'pe', cfgMt.segundos ?? 5) : { microteste: null }
-                    if (!r.microteste) r = aplicarMicroteste(partes, 'saida', cfgMt.segundos ?? 5)
+                    const microtesteDe = novo ? (tipo, s) => microtesteNovo(rules, doDia, partes, tipo, s) : (tipo, s) => aplicarMicroteste(partes, tipo, s)
+                    let r = comPe ? microtesteDe('pe', cfgMt.segundos ?? 5) : { microteste: null }
+                    if (!r.microteste) r = microtesteDe('saida', cfgMt.segundos ?? 5)
                     if (r.microteste) {
                         partes = r.partes
                         microteste = r.microteste
@@ -3019,7 +3076,7 @@ export function generateTrainings({
                 // +10" (L20.8): por quê ('primeiroA1' fica; 'readaptacao' sai quando ela termina)
                 ...(doDia.descansoExtra > 0 && { maisDez: maisDezNaAcumulacao(rules, { ...athlete, maisDez: { primeiroA1: athlete.maisDez?.primeiroA1 } }, etapa, daData.bloco) ? 'primeiroA1' : 'readaptacao' }),
                 // Borboleta de 150/200 m na principal: 'comPe' (obrigado) ou 'livre' (já liberada)
-                ...(temBorboletaLonga(rules, montagem) && { borboletaLonga: borboletaLongaComPe(rules, doDia) ? 'comPe' : 'livre' }),
+                ...((temBorboletaLonga(rules, montagem) || temBorboletaLongaNova(rules, doDia, montagem)) && { borboletaLonga: borboletaLongaComPe(rules, doDia) ? 'comPe' : 'livre' }),
                 // Uma principal só, longa (a cada 2 semanas na Acumulação)
                 ...(umaPrincipal && { umaPrincipal: true }),
                 ...(comDiaEspecial && { diaDaProva: diaEspecial }),
