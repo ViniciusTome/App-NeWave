@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { loadRules } from '../series/regras.js'
 import { prepareAthlete } from '../generator.js'
 import { cadernoDaSerie } from './caderno.js'
+import { validarSerie } from '../bibliotecaNova.js'
 
 const rules = loadRules()
 const biblioteca = JSON.parse(readFileSync(new URL('../series/biblioteca-nova.json', import.meta.url)))
@@ -93,4 +94,15 @@ test('caderno: toda a biblioteca real vira caderno sem buracos', () => {
     const c = JSON.stringify(cadernoDaSerie(rules, a, s, 0))
     assert.ok(!/undefined|NaN/.test(c), `série ${s.id}`)
   }
+})
+
+test('saída de cima: marcação do bloco (combina com o modo, ex.: RP); o modo antigo vira a marcação', () => {
+  const c = cadernoDaSerie(rules, atleta(), serie({ blocos: [bloco({ modo: 'RP', deCima: true })] }))
+  assert.match(JSON.stringify(c), /saída de cima/)
+  assert.match(JSON.stringify(c), /RP/)
+  const base = { partes: ['principal'], tipo: 'velocidade', objetivos: ['treino'], vezes: 1, variacoes: [{ equipamentos: [[]] }] }
+  const antigo = validarSerie({ ...base, blocos: [{ repeticoes: 4, distancia: 50, modo: 'saida_acima', nado: 'crawl' }] })
+  assert.deepEqual([antigo.serie.blocos[0].modo, antigo.serie.blocos[0].deCima], ['', true])
+  const as2 = validarSerie({ ...base, blocos: [{ repeticoes: 4, distancia: 50, modo: 'RP', nado: 'crawl', doMeio: true, deCima: true }] })
+  assert.ok(as2.erros.some((e) => /saída de cima/.test(e)))
 })

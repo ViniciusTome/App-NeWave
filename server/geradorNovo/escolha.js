@@ -81,7 +81,7 @@ export const temAC = (serie) => [...valoresDe(serie.blocos, 'modo')].some((m) =>
 // Gêmeas (pendência 24): séries iguais em tudo menos o nado (e o material). O gerador acha sozinho
 export function chaveDeGemea(serie) {
   const semNado = (b) => ({
-    r: b.repeticoes, d: b.tempo ? `${b.tempo}s` : b.distancia, m: b.modo, c: b.como, meio: Boolean(b.doMeio),
+    r: b.repeticoes, d: b.tempo ? `${b.tempo}s` : b.distancia, m: b.modo, c: b.como, meio: Boolean(b.doMeio), cima: Boolean(b.deCima),
     t: b.trechos?.map((x) => [x.metros, x.modo, x.como ?? null]) ?? null,
     a: b.alterna?.map((x) => [x.modo, x.como, x.vezes ?? 1, x.trechos?.map((y) => [y.metros, y.modo]) ?? null]) ?? null,
   })
