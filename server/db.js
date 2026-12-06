@@ -160,6 +160,8 @@ export function openDatabase(path) {
   if (!trainingCols.includes('missed_at')) db.exec('ALTER TABLE trainings ADD COLUMN missed_at TEXT')
   // Nado contínuo (série de teste): 1 = nadou sem parar; 0 = precisou parar; null = não tinha
   if (!trainingCols.includes('nonstop_ok')) db.exec('ALTER TABLE trainings ADD COLUMN nonstop_ok INTEGER')
+  // Nado contínuo sem parar: foi fácil, mediano ou difícil? (pendência 8)
+  if (!trainingCols.includes('continuo_facilidade')) db.exec('ALTER TABLE trainings ADD COLUMN continuo_facilidade TEXT')
 
   // Pergunta "Qual é o seu melhor estilo?" chegou depois: bancos antigos não têm a coluna
   const profileColumns = db.prepare('PRAGMA table_info(athlete_profiles)').all().map((col) => col.name)
@@ -211,6 +213,8 @@ export function openDatabase(path) {
   if (!preparationColumns.includes('with_test')) db.exec('ALTER TABLE preparations ADD COLUMN with_test INTEGER')
   // Objetivo misto (condicionamento + saúde): como o atleta mistura (JSON)
   if (!preparationColumns.includes('mix')) db.exec('ALTER TABLE preparations ADD COLUMN mix TEXT')
+  // Sugestão do teste de 400 m pelo nado contínuo (pendência 8): 'aceita' | 'recusada' | null
+  if (!preparationColumns.includes('teste400_sugerido')) db.exec('ALTER TABLE preparations ADD COLUMN teste400_sugerido TEXT')
   // Subnível do atleta quando a preparação começou (histórico do nível: o Intermediário 1
   // recém-promovido, DEC-L20 L20.8 item 3)
   if (!preparationColumns.includes('subnivel')) db.exec('ALTER TABLE preparations ADD COLUMN subnivel TEXT')

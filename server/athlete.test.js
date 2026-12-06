@@ -1069,7 +1069,7 @@ test('várias provas na mesma competição: a 1ª é a principal', async () => {
   assert.deepEqual(uma.body.competition.events, [{ distance: 200, stroke: 'crawl', goalHundredths: null }])
 })
 
-test('nado contínuo: "precisei parar" ao concluir faz os próximos treinos voltarem um passo', async () => {
+test('nado contínuo: 2 vezes "precisei parar" ao concluir fazem os próximos treinos voltarem um passo', async () => {
   const cookie = await userFor('feedback')
   await saveProfile(cookie, { ...sampleProfile, swimmingSince: 'menos_6m', continuousDistance: '100_200', reported400Hundredths: 60000 }) // iniciante
   const hoje = daysFromToday(0)
@@ -1082,11 +1082,72 @@ test('nado contínuo: "precisei parar" ao concluir faz os próximos treinos volt
   assert.equal(continuoDe(primeiro).metros, 150) // nada 100 m: começa em 150
   // Pergunta precisa ser sim ou não
   assert.equal((await api(`/api/trainings/${primeiro.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: 'talvez' } })).status, 400)
-  const res = await api(`/api/trainings/${primeiro.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: false } })
+  assert.equal((await api(`/api/trainings/${primeiro.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: false } })).status, 200)
+  // Uma vez só: fica (pendência 8)
+  const segundo = (await lista()).find(continuoDe)
+  assert.equal(continuoDe(segundo).metros, 150)
+  const res = await api(`/api/trainings/${segundo.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: false } })
   assert.equal(res.status, 200)
   assert.ok(res.body.reformulados > 0)
   const depois = (await lista()).find(continuoDe)
   assert.equal(continuoDe(depois).metros, 100)
+  // Sem parar e fácil: sobe já
+  assert.equal((await api(`/api/trainings/${depois.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: true, continuoFacilidade: 'talvez' } })).status, 400)
+  assert.equal((await api(`/api/trainings/${depois.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: true, continuoFacilidade: 'facil' } })).status, 200)
+  assert.equal(continuoDe((await lista()).find(continuoDe)).metros, 150)
+})
+
+test('nado contínuo: 400 m fácil na Acumulação sugere o teste de 400 m; o sim troca o próximo treino (pendência 8)', async () => {
+  const cookie = await userFor('feedback')
+  const { user } = (await api('/api/auth/me', { cookie })).body
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: 'menos_6m', continuousDistance: '100_200', reported400Hundredths: 60000 })
+  const hoje = daysFromToday(0)
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, name: 'Triatlo', modality: 'triatlo', distance: 1500 } } })
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  const lista = async () => (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings.filter((t) => !t.completed && t.partes)
+  const primeiro = (await lista()).find((t) => t.partes.some((p) => p.parte === 'continuo'))
+  // (o contínuo de 400 m: muda no plano, como se já tivesse chegado lá)
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  const plano = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE id = ?').get(primeiro.id).plan)
+  db.prepare('UPDATE trainings SET plan = ? WHERE id = ?').run(JSON.stringify({ ...plano, serieDeTeste: { ...plano.serieDeTeste, distancia: 400 } }), primeiro.id)
+  const sugestao = async () => (await api(`/api/test-400-suggestion?today=${hoje}`, { cookie })).body.sugestao
+  await api(`/api/trainings/${primeiro.id}/complete`, { method: 'POST', cookie, body: { difficulty: 5, nonstop: true, continuoFacilidade: 'mediano' } })
+  assert.equal(await sugestao(), null) // 400 m mediano: ainda não (450 m ou mais)
+  db.prepare("UPDATE trainings SET continuo_facilidade = 'facil' WHERE id = ?").run(primeiro.id)
+  assert.deepEqual(await sugestao(), { metros: 400, facilidade: 'facil' })
+  const r = await api(`/api/test-400-suggestion?today=${hoje}`, { method: 'POST', cookie, body: { fazer: true } })
+  assert.equal(r.status, 200)
+  const teste = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE id = ?').get(r.body.teste.id).plan)
+  assert.equal(teste.diaDeTeste, true)
+  assert.equal(teste.tipoDeTeste, 'sugerido')
+  assert.equal(await sugestao(), null) // uma vez por preparação
+  assert.equal(db.prepare('SELECT teste400_sugerido AS s FROM preparations WHERE user_id = ? ORDER BY id DESC').get(user.id).s, 'aceita')
+  db.close()
+})
+
+test('distância sem parar: 3 nados contínuos acima da ficha, com nota até 7, atualizam a ficha (pendência 13)', async () => {
+  const cookie = await userFor('feedback')
+  await saveProfile(cookie, { ...sampleProfile, swimmingSince: 'menos_6m', continuousDistance: '100_200', reported400Hundredths: 60000 })
+  const hoje = daysFromToday(0)
+  await api('/api/preparations', { method: 'POST', cookie, body: { goal: 'competir', competition: { ...sampleCompetition, name: 'Triatlo', modality: 'triatlo', distance: 1500 } } })
+  await api(`/api/trainings/generate?today=${hoje}`, { method: 'POST', cookie })
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir, 'test.db'))
+  const ficha = async () => (await api('/api/athlete-profile', { cookie })).body.profile.continuousDistance
+  const fazer = async (nota) => {
+    const t = (await api(`/api/trainings/upcoming?today=${hoje}`, { cookie })).body.trainings.find((x) => !x.completed && x.partes?.some((p) => p.parte === 'continuo'))
+    const plano = JSON.parse(db.prepare('SELECT plan FROM trainings WHERE id = ?').get(t.id).plan)
+    db.prepare('UPDATE trainings SET plan = ? WHERE id = ?').run(JSON.stringify({ ...plano, serieDeTeste: { ...plano.serieDeTeste, distancia: 250 } }), t.id)
+    assert.equal((await api(`/api/trainings/${t.id}/complete`, { method: 'POST', cookie, body: { difficulty: nota, ...(nota >= 8 && { reason: 'respiracao' }), nonstop: true, continuoFacilidade: 'dificil' } })).status, 200)
+  }
+  await fazer(6)
+  await fazer(8) // nota acima de 7: não conta
+  await fazer(7)
+  assert.equal(await ficha(), '100_200')
+  await fazer(5)
+  assert.equal(await ficha(), '200_400')
+  db.close()
 })
 
 test('teste de 400 m: quem já tem tempo escolhe se faz o teste na preparação', async () => {

@@ -112,11 +112,11 @@ test('saúde: o nado contínuo cresce aos poucos; no iniciante vai em partes', (
   const c2 = inter.partes.find((p) => p.parte === 'continuo')
   assert.ok(!c2.fracionado)
   assert.match(c2.texto, /sem parar/)
-  // 3 treinos completos e sem ficar pesado: sobe um passo; não conseguiu: desce
+  // 3 treinos sem parar: sobe um passo; 2 vezes "precisei parar": desce (pendência 8)
   const feito = (nonstop) => ({ difficulty: 6, nonstop, plan: { ...ini.plano } })
   const sobe = testSeriesDistance(rules, ATLETAS.iniciante, [feito(true), feito(true), feito(true)], 135, 600)
   assert.equal(sobe.distancia, 200)
-  assert.equal(testSeriesDistance(rules, ATLETAS.iniciante, [feito(false)], 135, 600).distancia, 100)
+  assert.equal(testSeriesDistance(rules, ATLETAS.iniciante, [feito(false), feito(false)], 135, 600).distancia, 100)
   // Quem já nada o alvo do nível: sem nado contínuo
   assert.ok(gerar({ ...ATLETAS.avancado, objetivo: 'saude' }).every((t) => !t.partes.some((p) => p.parte === 'continuo')))
 })

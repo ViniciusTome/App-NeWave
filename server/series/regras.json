@@ -347,6 +347,11 @@
     "_comentario": "Só para o treinador (o atleta vê 'Nado contínuo'). Quem tem prova mais longa do que nada sem parar ganha, em cada treino, um nado contínuo em ritmo leve que vai crescendo até a distância da prova. Começa um passo acima do que ele nada hoje (anamnese). Sobe um passo depois de 3 treinos seguidos nessa distância feitos sem parar e sem ficar pesado (o esforço de sempre). Desce um passo se não conseguiu nadar sem parar, se deu 10 onde era para ser 8 ou 9, ou se ficou pesado 3 vezes seguidas. Passos: de 'ate' em 'ate' metros, sobe 'passo'.",
     "passos": [ { "ate": 400, "passo": 50 }, { "ate": 1000, "passo": 100 }, { "ate": 2000, "passo": 250 }, { "ate": 100000, "passo": 500 } ],
     "treinosParaSubir": 3,
+    "_comentarioSubir": "Pendência 8 (usuário, 2026-12-06): sem parar e fácil sobe já; mediano, depois de 2 vezes; difícil (ou sem a resposta), depois de 3. Só desce um passo com 'falhasParaDescer' vezes \"precisei parar\" na distância. Nadou 400 m fácil ou 450 m ou mais no mediano, na Acumulação ou na 1ª semana da Transição: o app sugere o teste de 400 m ('sugerirTeste').",
+    "subirCom": { "facil": 1, "mediano": 2, "dificil": 3 },
+    "falhasParaDescer": 2,
+    "atualizarFicha": { "_comentario": "Pendência 13 (usuário, 2026-12-06): nado contínuo sem parar acima da faixa da ficha, com nota até 'notaAte', 'vezes' vezes (não precisam ser seguidas) depois da última mudança da ficha: a distância sem parar da ficha sobe para a faixa dessas distâncias.", "notaAte": 7, "vezes": 3 },
+    "sugerirTeste": { "facilAPartirDe": 400, "medianoAPartirDe": 450, "semanasDaTransicao": 1 },
     "minimo": 50,
     "parteDaAula": 0.4,
     "ritmo": 1.15

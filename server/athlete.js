@@ -675,8 +675,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   )
   // Últimos treinos feitos com o feedback e o plano interno (para ajustar os próximos)
   const feedbackHistory = db.prepare(`
-    SELECT date, difficulty, difficulty_reason, plan, nonstop_ok FROM (
-      SELECT date, id, difficulty, difficulty_reason, plan, nonstop_ok FROM trainings
+    SELECT date, difficulty, difficulty_reason, plan, nonstop_ok, continuo_facilidade FROM (
+      SELECT date, id, difficulty, difficulty_reason, plan, nonstop_ok, continuo_facilidade FROM trainings
       WHERE user_id = ? AND completed_at IS NOT NULL AND plan IS NOT NULL
       ORDER BY date DESC, id DESC LIMIT 10
     ) ORDER BY date, id
@@ -759,6 +759,59 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   const findCurrentPreparation = db.prepare(`
     SELECT * FROM preparations WHERE user_id = ? ORDER BY id DESC LIMIT 1
   `)
+
+  // Sugestão do teste de 400 m (pendência 8, usuário, 2026-12-06): o último nado contínuo feito foi de
+  // 400 m ou mais e fácil, ou de 450 m ou mais e mediano (ou fácil), e o atleta ainda está na Acumulação ou
+  // no começo da Transição (o próximo treino). Uma vez por preparação; sem teste já marcado nos próximos treinos.
+  const ultimoContinuo = db.prepare(`
+    SELECT date, plan, nonstop_ok, continuo_facilidade FROM trainings
+    WHERE user_id = ? AND completed_at IS NOT NULL AND plan LIKE '%"serieDeTeste":{%' ORDER BY date DESC, id DESC LIMIT 1
+  `)
+  const marcarTeste400 = db.prepare('UPDATE preparations SET teste400_sugerido = ? WHERE id = ?')
+  function sugestaoDoTeste400(userId, today) {
+    const cfg = rules.serieDeTeste?.sugerirTeste
+    const prep = findCurrentPreparation.get(userId)
+    if (!cfg || !prep || prep.teste400_sugerido) return null
+    const r = ultimoContinuo.get(userId)
+    const plano = r ? parsePlan(r.plan) : null
+    const metros = plano?.serieDeTeste?.distancia
+    if (!metros || plano.serieDeTeste.fracionado || r.nonstop_ok !== 1) return null
+    const ok = (r.continuo_facilidade === 'facil' && metros >= cfg.facilAPartirDe) ||
+      (['facil', 'mediano'].includes(r.continuo_facilidade) && metros >= cfg.medianoAPartirDe)
+    if (!ok) return null
+    const proximos = upcomingOrdered.all(userId, today, 6).map((x) => ({ id: x.id, plan: parsePlan(x.plan) }))
+    if (proximos.length === 0 || proximos.some((x) => x.plan?.diaDeTeste)) return null
+    const { fase, semanaDaFase } = proximos[0].plan ?? {}
+    if (!(fase === 'acumulacao' || (fase === 'transicao' && (semanaDaFase ?? 1) <= cfg.semanasDaTransicao))) return null
+    return { metros, facilidade: r.continuo_facilidade, treinoId: proximos[0].id }
+  }
+
+  // Distância que nada sem parar atualizada sozinha (pendência 13, usuário, 2026-12-06): o nado contínuo feito sem
+  // parar, com nota até 'notaAte', numa distância acima da faixa da ficha; com 'vezes' assim (não precisam ser
+  // seguidas) depois da última mudança da ficha, ela passa para a faixa dessas distâncias (a menor das 'vezes'
+  // maiores). Devolve a faixa nova ou null.
+  const continuosSemParar = db.prepare(`
+    SELECT plan, difficulty FROM trainings
+    WHERE user_id = ? AND completed_at IS NOT NULL AND nonstop_ok = 1 AND completed_at > ? AND plan LIKE '%"serieDeTeste":{%'
+  `)
+  const setContinuousDistance = db.prepare('UPDATE athlete_profiles SET continuous_distance = ?, updated_at = ? WHERE user_id = ?')
+  const ATE_DA_FAIXA = { ate_50: 50, '50_100': 100, '100_200': 200, '200_400': 400, '400_1000': 1000, '1000_2000': 2000, mais_2000: Infinity }
+  function atualizarSemParar(userId) {
+    const cfg = rules.serieDeTeste?.atualizarFicha
+    const row = findProfile.get(userId)
+    if (!cfg || !row) return null
+    const ate = ATE_DA_FAIXA[row.continuous_distance]
+    const acima = continuosSemParar.all(userId, row.updated_at)
+      .map((r) => ({ plano: parsePlan(r.plan), nota: r.difficulty }))
+      .filter(({ plano, nota }) => plano?.serieDeTeste?.distancia > ate && !plano.serieDeTeste.fracionado && Number.isInteger(nota) && nota <= cfg.notaAte)
+      .map(({ plano }) => plano.serieDeTeste.distancia)
+      .sort((a, b) => b - a)
+    if (acima.length < cfg.vezes) return null
+    const d = acima[cfg.vezes - 1]
+    const faixa = OPTIONS.continuousDistance.find((f) => d <= ATE_DA_FAIXA[f])
+    setContinuousDistance.run(faixa, new Date().toISOString(), userId)
+    return faixa
+  }
 
   // ---------- Histórico do planejamento (DEC-L42) ----------
   const findOriginal = db.prepare('SELECT trainings, created_at FROM plan_originals WHERE preparation_id = ?')
@@ -1210,7 +1263,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     }
   }
   const readHistory = (userId) => feedbackHistory.all(userId)
-    .map((r) => ({ date: r.date, difficulty: r.difficulty, reason: r.difficulty_reason, plan: parsePlan(r.plan), nonstop: r.nonstop_ok === null ? null : r.nonstop_ok === 1 }))
+    .map((r) => ({ date: r.date, difficulty: r.difficulty, reason: r.difficulty_reason, plan: parsePlan(r.plan), nonstop: r.nonstop_ok === null ? null : r.nonstop_ok === 1, facilidade: r.continuo_facilidade ?? null }))
   // Carga do atleta no próximo treino montado (DEC-L31 item 3; planos antigos: o fator aplicado)
   const nextFactor = (userId, today) => {
     const plano = parsePlan(nextPlan.get(userId, today)?.plan)
@@ -2496,6 +2549,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     reformulateIfNeeded(userId, today = new Date().toISOString().slice(0, 10)) {
       const { profile, level } = profileResponse(userId)
       if (!profile || !level) return 0
+      // Nadou sem parar acima da ficha 3 vezes: a ficha muda e os próximos treinos são refeitos (pendência 13)
+      const faixaNova = atualizarSemParar(userId)
       // Série balizadora feita (DEC-C51) e teste incompleto (DEC-C54)
       compararBalizadora(userId, today)
       tentativaDoTeste(userId, today)
@@ -2514,6 +2569,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       const historico = readHistory(userId)
       const ajuste = feedbackAdjustment(rules, { ...profile, level: level.level }, historico, nextFactor(userId, today), today)
       if (countUpcomingGenerated.get(userId, today).total === 0) return peloAlivio
+      if (faixaNova) return buildPeriodization(userId, today, 'Distância sem parar atualizada pelos treinos').trainings.length
       // Nado contínuo (série de teste): subiu ou desceu um passo -> os próximos treinos mudam
       const proximo = upcomingOrdered.all(userId, today, 6).map((r) => parsePlan(r.plan)).find((p) => p?.serieDeTeste)
       let mudouContinuo = false
@@ -2788,6 +2844,40 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     },
 
     // GET /api/level-suggestion -> sugestão de subnível (ou a estabilização/volta depois do aceite)
+    // GET /api/test-400-suggestion?today= -> { sugestao: { metros, facilidade } | null } (pendência 8)
+    getTest400Suggestion(req, res) {
+      const user = requireUser(req)
+      const s = sugestaoDoTeste400(user.id, readToday(req))
+      sendJson(res, 200, { sugestao: s && { metros: s.metros, facilidade: s.facilidade } })
+    },
+
+    // POST /api/test-400-suggestion { fazer } -> sim: o próximo treino vira o teste de 400 m; não: não pergunta
+    // de novo nesta preparação
+    async answerTest400Suggestion(req, res) {
+      const user = requireUser(req)
+      const { fazer } = await readJson(req)
+      if (typeof fazer !== 'boolean') throw new HttpError(400, 'Responda se quer fazer o teste.')
+      const s = sugestaoDoTeste400(user.id, readToday(req))
+      if (!s) throw new HttpError(404, 'Nenhuma sugestão de teste agora.')
+      const prep = findCurrentPreparation.get(user.id)
+      if (!fazer) {
+        marcarTeste400.run('recusada', prep.id)
+        return sendJson(res, 200, { teste: null })
+      }
+      const row = findTrainingRow.get(s.treinoId, user.id)
+      const plano = JSON.parse(row.plan)
+      const entrada = periodizationInput(user.id, row.date)
+      const [novo] = generateTrainings({
+        ...entrada, dias: 1, testeAgora: true,
+        periodizacao: { ...entrada.periodizacao, numeroInicial: plano.numero ?? 1 },
+      })
+      if (!novo || novo.date !== row.date || !novo.plano.diaDeTeste) throw new HttpError(409, 'Não deu para montar o teste nesse dia.')
+      const f = legacyFields(novo.partes)
+      replaceTraining.run(JSON.stringify(novo.partes), JSON.stringify({ ...novo.plano, testeConfirmado: true }), f.warmUp, f.speed, f.mainSeries, f.release, row.id, user.id)
+      marcarTeste400.run('aceita', prep.id)
+      sendJson(res, 200, { teste: { id: row.id, date: row.date } })
+    },
+
     getLevelSuggestion(req, res) {
       const user = requireUser(req)
       sendJson(res, 200, { sugestao: levelSuggestion(user.id, readToday(req)) })
