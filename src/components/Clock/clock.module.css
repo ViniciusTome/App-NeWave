@@ -270,3 +270,35 @@
     vertical-align: baseline;
     letter-spacing: 0;
 }
+
+/* Relógio de saída: laranja enquanto é o tempo do tiro, vermelho no descanso (usuário, 2026-12-06) */
+.escuro .nado {
+    color: #ff9f1a;
+}
+
+.escuro .descanso {
+    color: #ff2a2a;
+}
+
+.claro .nado {
+    color: #d96500;
+}
+
+.claro .descanso {
+    color: #d40000;
+}
+
+.dicaDasCores {
+    margin: 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--apagado);
+}
+
+.dicaDasCores b:first-child {
+    color: #ff9f1a;
+}
+
+.dicaDasCores b:last-child {
+    color: #ff2a2a;
+}

@@ -145,7 +145,11 @@ function celula(rules, athlete, serie, v, k, i) {
     depois: i < serie.blocos.length - 1 && b.intervaloDepois ? `${tempo(b.intervaloDepois)} de intervalo` : null,
     // (o relógio de saída: cada repetição com a saída ou o descanso — o texto novo não traz o a/c)
     relogio: { repeticoes: b.repeticoes, distancia: b.tempo ? null : b.distancia, nadar: b.tempo ?? null,
-      modo: b.tempo ? 'tempo' : s.saida ? 'saida' : 'descanso', segundos: s.saida ?? s.descanso ?? 0 },
+      modo: b.tempo ? 'tempo' : s.saida ? 'saida' : 'descanso', segundos: s.saida ?? s.descanso ?? 0,
+      // o tempo do tiro (até ele o relógio fica laranja; dali até a saída, vermelho = descanso — usuário,
+      // 2026-12-06); Forte: até o tempo do A3
+      alvo: athlete.semTempos || b.tempo || alterna || b.trechos ? null
+        : Math.round(s.faixa ? s.faixa.ate : tempoDeNado(rules, athlete, real, b.modo === 'forte' ? 'A3' : b.modo, fator) ?? 0) || null },
   }
 }
 

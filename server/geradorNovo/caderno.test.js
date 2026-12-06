@@ -194,4 +194,6 @@ test('caderno: o relógio de saída vem pronto — séries, repetições e a sa�
   assert.equal(r.repeticoes, 4)
   assert.ok(r.segundos > 0)
   assert.ok(['saida', 'descanso'].includes(r.modo))
+  // o tempo do tiro (laranja no relógio), menor que a saída
+  if (r.modo === 'saida') assert.ok(r.alvo > 0 && r.alvo < r.segundos)
 })

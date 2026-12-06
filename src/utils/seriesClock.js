@@ -79,7 +79,7 @@ export function planoDoCaderno(dados) {
         const doBloco = blocos.flatMap((b) => Array.from({ length: b.repeticoes }, () => b))
         doBloco.forEach((b, i) => reps.push({
             serie: k + 1, numero: i + 1, total: doBloco.length, distancia: b.distancia, nadar: b.nadar,
-            modo: b.modo, segundos: b.segundos,
+            modo: b.modo, segundos: b.segundos, alvo: b.alvo ?? null,
         }))
     })
     if (!reps.length || reps.every((r) => r.modo !== 'tempo' && !r.segundos)) return null

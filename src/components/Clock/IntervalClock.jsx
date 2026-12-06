@@ -149,13 +149,19 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
     let legenda = `${reps.length} repetições · ${rep.modo === 'saida' ? `saída a cada ${relogio(rep.segundos)}`
         : rep.modo === 'tempo' ? `${textoDaRepeticao(rep)}${rep.segundos ? `, descanso de ${relogio(rep.segundos)}` : ''}`
             : `descanso de ${relogio(rep.segundos)}`}`
+    // A cor, só no a/c com o tempo do tiro: laranja até o tempo da repetição, vermelho dali até a saída (descanso). A
+    // repetição nadando é a anterior (na contagem) ou a última (nadando). Só descanso (D) ou por tempo: como antes
+    // (usuário, 2026-12-06)
+    const naAgua = fase === 'contagem' && saiuEm !== null && (!emIntervalo || antesDoIntervalo) ? anterior : fase === 'nadando' ? rep : null
+    const cor = naAgua?.modo === 'saida' && naAgua.alvo ? (nadandoHa <= naAgua.alvo ? 'nado' : 'descanso') : null
     if (fase === 'contagem') {
         numeros = relogio(falta)
         legenda = indice === 0 && saiuEm === null ? 'Prepare-se: a 1ª saída é no zero'
             : antesDoIntervalo ? `Última da ${anterior.serie}ª série · o intervalo começa no zero`
                 : emIntervalo ? `Intervalo · a ${rep.serie}ª série sai no zero`
                 : rep.modo === 'tempo' ? `Descanso · a ${rep.numero}ª de ${rep.total} sai no zero`
-                    : `Próxima saída: ${rep.numero}ª de ${rep.total}`
+                    : cor === 'nado' ? `Tempo do tiro: ${relogio(naAgua.alvo)} · próxima saída: ${rep.numero}ª de ${rep.total}`
+                        : `Próxima saída: ${rep.numero}ª de ${rep.total}`
     } else if (fase === 'nadando' && rep.modo === 'tempo') {
         // Por tempo: quanto falta de nado
         numeros = relogio(faltaNadar ?? 0)
@@ -186,7 +192,10 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
                     {rep.nadar ? `${rep.numero}ª de ${rep.total} · ${textoDaRepeticao(rep)}` : textoDaRepeticao(rep)}
                 </p>
             )}
-            <Numeros>{numeros}</Numeros>
+            <Numeros cor={cor}>{numeros}</Numeros>
+            {fase === 'parado' && reps.some((r) => r.modo === 'saida' && r.alvo) && (
+                <p className={styles.dicaDasCores}><b>Laranja</b>: o tempo do tiro · <b>Vermelho</b>: descanso</p>
+            )}
             <p className={styles.legenda} role='status'>{pausadoEm !== null ? 'Pausado' : legenda}</p>
 
             <div className={styles.controles}>
