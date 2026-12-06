@@ -263,3 +263,6 @@ Plano aprovado pelo usuário em 2026-12-06 (3.1 a 3.5). Feito nesta parte (3.1 +
 - **Chave ligada (v0.7.2, usuário, 2026-12-06):** `rules.geradorNovo.ligado = true` — os treinos saem da biblioteca
   nova. Para voltar ao gerador antigo sem mexer no código: `GERADOR_NOVO=0` no servidor. Ainda usam a reserva da
   biblioteca antiga: a soltura na Realização e a velocidade nos dias de saúde (faltam séries).
+- **Sem a reserva antiga (v0.7.3, usuário, 2026-12-06):** solto e soltura repetem à vontade, como o aquecimento (sem
+  espera); com menos de 100 m, a menor série (100 m). 15 séries de velocidade servem também para o dia de saúde
+  (ids 109–116, 119, 121, 127, 129, 134–136; acerto único no banco de quem já tinha as séries: `acertos_feitos`).

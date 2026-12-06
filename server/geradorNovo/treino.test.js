@@ -138,3 +138,16 @@ test('quem compete só 50/100 não tem série balizadora (o balizamento são os 
   const ts = gerar(atleta({ objetivo: 'competir', prova: prova(200), provas: [prova(200)] }))
   assert.ok(ts.some((t) => t.plano.balizadora), '200 m continua com balizadora')
 })
+
+test('biblioteca nova cobre tudo: solto/soltura repetem à vontade; velocidade de saúde (15 séries)', async () => {
+  const { espera } = await import('./escolha.js')
+  const { VELOCIDADE_PARA_SAUDE } = await import('../admin.js')
+  const s = { id: 1, blocos: [] }
+  const usos = [{ id: 1, data: '2026-12-07' }]
+  for (const parte of ['aquecimento', 'solto', 'soltura']) assert.equal(espera(s, parte, { data: '2026-12-07' }, usos, new Map([[1, s]])).fora, false)
+  assert.equal(VELOCIDADE_PARA_SAUDE.length, 15)
+  assert.ok(VELOCIDADE_PARA_SAUDE.every((id) => biblioteca.find((x) => x.id === id)?.objetivos.includes('saude')))
+  for (const a of [atleta({ prova: prova(200), provas: [prova(200)] }), atleta({ objetivo: 'saude', prova: null, provas: [] })]) {
+    assert.deepEqual(gerar(a).flatMap((t) => t.plano.faltouNaBiblioteca ?? []), [])
+  }
+})

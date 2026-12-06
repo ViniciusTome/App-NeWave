@@ -149,8 +149,10 @@ export function montarTreinoNovo({
     if (velocista && parte === 'aquecimento') metros = Math.min(metros, Math.round((teto * VELOCISTA.aquecimentoDoTeto) / multiplo) * multiplo)
     if (metros <= 0) return
     const filtro = parte === 'velocidade' && semA3 ? (s) => !temA3(s) && comEstilo(parte)(s) : comEstilo(parte)
+    // (solto e soltura com menos de 100 m: a menor série, 100 m, como a biblioteca antiga fazia)
     const r = acertarVariacao(serieQueCabe(biblioteca, parte, metros, ctx, usos, doAtleta, { random, filtro }) ??
-      (parte === 'velocidade' && semA3 ? serieQueCabe(biblioteca, parte, metros, ctx, usos, doAtleta, { random, filtro: comEstilo(parte) }) : null), parte)
+      (parte === 'velocidade' && semA3 ? serieQueCabe(biblioteca, parte, metros, ctx, usos, doAtleta, { random, filtro: comEstilo(parte) }) : null) ??
+      (['solto', 'soltura'].includes(parte) && metros < 100 ? serieQueCabe(biblioteca, parte, 100, ctx, usos, doAtleta, { random, filtro }) : null), parte)
     if (!r) {
       // Nenhuma série da biblioteca nova serve: a da biblioteca antiga, só nesse caso (e o plano anota)
       faltas.push(parte)
