@@ -26,6 +26,7 @@ export const PESOS = {
   soAcumulacaoAerobicaDiaLeve: 3,
   soAcumulacaoAerobica: 1,
   soAcumulacaoResistencia: 1, // (usuário, 2026-12-05: entra, com menos chance que as da Transição)
+  soAcumulacaoOutras: 1, // (pendência 19, usuário, 2026-12-06: entram na Transição com pouca chance)
   doNivel: 2, // (usuário, 2026-12-05: as marcadas para o subnível do atleta têm o dobro de chance)
   resistenciaNaTransicao: 1.5, // para quem compete (valor inicial; ajustar nos testes)
   aerobicaNaPrimeiraAcumulacao: 1.5, // (valor inicial; ajustar nos testes)
@@ -165,6 +166,8 @@ function pesoDaFase(publico, serie, ctx) {
   if (ctx.fase === 'transicao' && fases.length === 1 && fases[0] === 'acumulacao') {
     if (serie.tipo === 'aerobica') return ctx.diaLeve ? PESOS.soAcumulacaoAerobicaDiaLeve : PESOS.soAcumulacaoAerobica
     if (serie.tipo === 'resistencia') return PESOS.soAcumulacaoResistencia
+    // (as outras, que não são aeróbicas nem de resistência: entram com pouca chance — pendência 19)
+    return PESOS.soAcumulacaoOutras
   }
   return 0
 }

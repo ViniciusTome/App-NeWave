@@ -208,7 +208,7 @@ test('valida as respostas da anamnese', async () => {
     { strokes: ['crawl', 'golfinho'] },
     { trainingDays: [] },
     { trainingDays: [7] },
-    { sessionMinutes: 50 },
+    { sessionMinutes: 55 },
     { sessionMinutes: 35 },
     { poolLength: 33 },
     { equipment: ['nadadeira'] },

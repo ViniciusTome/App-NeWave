@@ -1,5 +1,5 @@
 import { ChoiceGroup } from '../ChoiceGroup'
-import { MODALITY, POOL_MODALITIES, RACE_STROKES, distanceText, raceDistances } from '../../utils/athlete'
+import { MODALITY, POOL_MODALITIES, RACE_STROKES, raceDistanceText, raceDistances } from '../../utils/athlete'
 import { EMPTY_EVENT, MAX_EVENTS } from '../../utils/race'
 import styles from './racefields.module.css'
 
@@ -38,7 +38,7 @@ export const RaceFields = ({ value, onChange }) => {
                             <ChoiceGroup label='Estilo da prova' options={RACE_STROKES} value={e.stroke} onChange={(stroke) => setEvent(i, { stroke })} />
                         )}
                         {(!piscina || e.stroke) && (
-                            <ChoiceGroup label='Distância' options={distancias.map((d) => ({ value: d, label: distanceText(d) }))}
+                            <ChoiceGroup label='Distância' options={distancias.map((d) => ({ value: d, label: raceDistanceText(value.modality, d) }))}
                                 value={e.distance} onChange={(distance) => setEvent(i, { distance })} />
                         )}
                         {e.distance && (

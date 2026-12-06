@@ -2008,7 +2008,7 @@ test('AC pela distância (DEC-L26): 50 → 5; 100 → 15, 10, 5; 200 → 20, 15,
   assert.ok(comAC > 0)
 })
 
-test('competir sem data (DEC-C76): Acumulação com 1 treino de Transição a cada 3 semanas; depois da prova: recuperação e Acumulação', () => {
+test('competir sem data (DEC-C76): Acumulação com 1 treino de Transição a cada 3 semanas; depois da prova: o 1º treino leve e Acumulação', () => {
   const ts = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, semData: true } })
   const fases = ts.map((t) => t.plano.fase)
   assert.ok(!fases.includes('realizacao'))
@@ -2016,21 +2016,32 @@ test('competir sem data (DEC-C76): Acumulação com 1 treino de Transição a ca
   assert.equal(transicoes.length, 2, transicoes.map((t) => t.date).join(', '))
   assert.ok(transicoes.every((t) => t.date >= '2026-12-14'))
   assert.ok(fases.filter((f) => f === 'acumulacao').length > ts.length * 0.8)
-  // Depois da prova (2026-11-22): a 1ª semana de recuperação, o resto Acumulação
-  const pos = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, posProva: '2026-11-22' } })
-  assert.ok(pos.filter((t) => t.date <= '2026-11-29').every((t) => t.plano.etapa === 'recuperacao'))
-  assert.ok(pos.filter((t) => t.date > '2026-11-29').every((t) => t.plano.fase === 'acumulacao'))
+  // Depois da prova (2026-11-22): sem semana de recuperação; emendada, o 1º treino (3x por semana) leve, o resto Acumulação
+  const pos = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, posProva: '2026-11-22', emendada: true } })
+  assert.deepEqual(pos.filter((t) => t.plano.etapa === 'recuperacao').map((t) => t.date), ['2026-11-23'])
+  assert.ok(pos.filter((t) => t.date > '2026-11-23').every((t) => t.plano.fase === 'acumulacao'))
+  // 4x ou mais por semana: 2 treinos leves; sem emendar (descanso completo): nenhum
+  const quatro = generateTrainings({ rules, library, athlete: { ...avancado, trainingDays: [1, 2, 4, 5] }, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, posProva: '2026-11-22', emendada: true } })
+  assert.deepEqual(quatro.filter((t) => t.plano.etapa === 'recuperacao').map((t) => t.date), ['2026-11-23', '2026-11-24'])
+  const leve = quatro.find((t) => t.plano.etapa === 'recuperacao')
+  assert.ok(leve.plano.intensidade !== 'A3' && leve.plano.intensidade !== 'A2', leve.plano.intensidade)
+  const solta = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, posProva: '2026-11-22' } })
+  assert.ok(solta.every((t) => t.plano.etapa !== 'recuperacao'))
+  // Hoje já depois dos primeiros treinos: não fica leve de novo
+  const depois = generateTrainings({ rules, library, athlete: avancado, today: '2026-11-25', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, posProva: '2026-11-22', emendada: true } })
+  assert.ok(depois.every((t) => t.plano.etapa !== 'recuperacao'))
 })
 
-test('misto (DEC-L18 item 4): A1 14 + A2 14 + T 21 + recuperação 7, sem Realização', () => {
+test('misto (DEC-L18 item 4): A1 14 + A2 21 + T 21, sem Realização nem semana de recuperação', () => {
   const ts = generateTrainings({ rules, library, athlete: { ...avancado, objetivo: 'misto', misto: { modo: 'alternar' } }, today: '2026-11-23', random: seeded(3), periodizacao: { inicio: '2026-11-23', fim: '2027-01-17', semProva: true, misto: true } })
   const doCondicionamento = ts.filter((t) => !t.plano.saude)
   assert.ok(doCondicionamento.length > 0)
   assert.ok(!ts.some((t) => t.plano.fase === 'realizacao'))
   const etapa = (d) => doCondicionamento.filter((t) => t.date >= d[0] && t.date < d[1]).map((t) => t.plano.etapa)
   assert.ok(etapa(['2026-11-23', '2026-12-07']).every((e) => e === 'acumulacao1'))
-  assert.ok(etapa(['2026-12-21', '2027-01-11']).every((e) => e === 'transicao1'))
-  assert.ok(etapa(['2027-01-11', '2027-01-18']).every((e) => e === 'recuperacao'))
+  assert.ok(etapa(['2026-12-07', '2026-12-28']).every((e) => e === 'acumulacao2'))
+  assert.ok(etapa(['2026-12-28', '2027-01-18']).every((e) => e === 'transicao1'))
+  assert.ok(!doCondicionamento.some((t) => t.plano.etapa === 'recuperacao'))
 })
 
 test('dia de saúde (DEC-L12): sem A3 quando amanhã tem treino ou a etapa não deixa', () => {

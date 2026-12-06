@@ -23,7 +23,7 @@ test('escolha: nível marcado de outro subnível nunca entra; do subnível tem o
   assert.ok(pesoBase(serie(1, { niveis: ['iniciante1'], outrosPublicos: [{ fases: [], niveis: ['intermediario2'], provas: [] }] }), 'principal', ctx()) > 0)
 })
 
-test('escolha: fases (Realização: as dela e as sem fase; só Acumulação na Transição: aeróbica e resistência com peso menor)', () => {
+test('escolha: fases (Realização: as dela e as sem fase; só Acumulação na Transição: com peso menor)', () => {
   assert.equal(pesoBase(serie(1, { fases: ['transicao'] }), 'principal', ctx()), PESOS.marcadaParaFase)
   assert.equal(pesoBase(serie(1), 'principal', ctx({ fase: 'realizacao' })), PESOS.semFase)
   assert.equal(pesoBase(serie(1, { fases: ['transicao'] }), 'principal', ctx({ fase: 'realizacao' })), 0)
@@ -31,7 +31,8 @@ test('escolha: fases (Realização: as dela e as sem fase; só Acumulação na T
   assert.equal(pesoBase(serie(1, { fases: ['acumulacao'] }), 'principal', ctx()), PESOS.soAcumulacaoAerobica)
   assert.equal(pesoBase(serie(1, { fases: ['acumulacao'] }), 'principal', ctx({ diaLeve: true })), PESOS.soAcumulacaoAerobicaDiaLeve)
   assert.equal(pesoBase(serie(1, { fases: ['acumulacao'], tipo: 'resistencia' }), 'principal', ctx()), PESOS.soAcumulacaoResistencia * PESOS.resistenciaNaTransicao)
-  assert.equal(pesoBase(serie(1, { fases: ['acumulacao'], tipo: 'velocidade' }), 'principal', ctx()), 0)
+  assert.equal(pesoBase(serie(1, { fases: ['acumulacao'], tipo: 'velocidade' }), 'principal', ctx()), PESOS.soAcumulacaoOutras)
+  assert.ok(PESOS.soAcumulacaoOutras < PESOS.marcadaParaFase)
   assert.equal(pesoBase(serie(1, { fases: ['transicao'] }), 'principal', ctx({ fase: 'acumulacao' })), 0)
 })
 

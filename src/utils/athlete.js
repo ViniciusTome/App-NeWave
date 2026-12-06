@@ -49,7 +49,7 @@ export const WEEK_DAYS = options([
 ])
 
 export const SESSION_MINUTES = options([
-    [30, '30 min'], [40, '40 min'], [45, '45 min'], [60, '1 h'], [75, '1h15'], [90, '1h30'], [120, '2 h'],
+    [30, '30 min'], [40, '40 min'], [45, '45 min'], [50, '50 min'], [60, '1 h'], [75, '1h15'], [90, '1h30'], [120, '2 h'],
 ])
 
 export const POOL_LENGTH = options([[25, '25 m'], [50, '50 m']])
@@ -87,10 +87,13 @@ const POOL_DISTANCES = {
     medley: [100, 200, 400],
 }
 const OPEN_WATER_DISTANCES = {
-    triatlo: [750, 1500, 1900, 3800],
+    triatlo: [400, 750, 1500, 1900, 3800],
     maratona_aquatica: [1000, 1500, 2000, 3000, 5000, 10000, 25000],
 }
 export const distanceText = (m) => (m >= 1000 ? `${String(m / 1000).replace('.', ',')} km` : `${m} m`)
+// Nome da distância do triatlo (a natação de cada prova)
+const TRIATHLON_NAMES = { 400: 'Super Sprint', 750: 'Sprint', 1500: 'Olímpico', 1900: '70.3', 3800: 'Ironman' }
+export const raceDistanceText = (modality, m) => (modality === 'triatlo' && TRIATHLON_NAMES[m] ? `${distanceText(m)} (${TRIATHLON_NAMES[m]})` : distanceText(m))
 // Distâncias que aparecem para escolher, conforme a modalidade e o estilo
 export function raceDistances(modality, stroke) {
     if (!modality) return []

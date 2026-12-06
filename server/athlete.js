@@ -20,7 +20,7 @@ export const OPTIONS = {
   recentBreak: ['nao', 'menos_1m', '1_3m', '4_6m', '6m_1a', '1_2a', 'mais_2a', 'mais_6m', '1_6m'],
   continuousDistance: ['ate_50', '50_100', '100_200', '200_400', '400_1000', '1000_2000', 'mais_2000'],
   strokes: ['crawl', 'costas', 'peito', 'borboleta'],
-  sessionMinutes: [30, 40, 45, 60, 75, 90, 120],
+  sessionMinutes: [30, 40, 45, 50, 60, 75, 90, 120],
   poolLength: [25, 50],
   equipment: ['pe_de_pato', 'palmar', 'prancha', 'pull_buoy', 'snorkel', 'paraquedas'],
   modality: ['triatlo', 'maratona_aquatica', 'piscina_25', 'piscina_50'],
@@ -1890,6 +1890,27 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
   // Monta (ou refaz) todos os treinos da periodização, de hoje até o fim, e guarda no
   // banco com o plano interno de cada um. Os dias com treino concluído ficam como estão.
   // Periodização: do dia da preparação até a prova alvo; sem prova, `semanasSemProva` semanas.
+  // Entre periodizações não há mais semana de recuperação (usuário, 2026-12-06): se a nova começa no dia
+  // seguinte ao fim da anterior (sem nenhum dia de treino no meio), os primeiros treinos ficam mais leves.
+  // Depois da prova alvo: sempre emendada (menos com o descanso completo); misto: a cada bloco novo.
+  const previousPreparation = db.prepare('SELECT id, status, goal, created_at FROM preparations WHERE user_id = ? AND id < ? ORDER BY id DESC LIMIT 1')
+  const ultimoTreinoDaPreparacao = db.prepare('SELECT MAX(date) AS d FROM trainings WHERE preparation_id = ?')
+  function periodizacaoEmendada(userId, { posProva, descansoCompleto, misto, inicio, profile }) {
+    if (posProva) return !descansoCompleto
+    if (misto) return true
+    const atual = findCurrentPreparation.get(userId)
+    const anterior = atual ? previousPreparation.get(userId, atual.id) : null
+    const ultimo = anterior ? ultimoTreinoDaPreparacao.get(anterior.id)?.d : null
+    if (!ultimo || ultimo >= inicio) return false
+    // (a anterior chegou ao fim: a prova passou ou as semanas da periodização sem prova se cumpriram)
+    const semanas = rules.periodizacao?.semanasSemProva ?? 8
+    if (anterior.status !== 'encerrada' && diasEntre(anterior.created_at.slice(0, 10), ultimo) < semanas * 7 - 7) return false
+    for (let d = maisDias(ultimo, 1); d < inicio; d = maisDias(d, 1)) {
+      if ((profile?.trainingDays ?? []).includes(new Date(`${d}T12:00:00Z`).getUTCDay())) return false
+    }
+    return true
+  }
+
   // Tudo o que o gerador precisa para montar os treinos do atleta a partir de hoje
   function periodizationInput(userId, today) {
     const { profile, trainingTime400: time400, level } = profileResponse(userId)
@@ -1961,8 +1982,11 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         posProva,
         // (DEC-C77: a semana de recuperação sem treinos, se ele escolheu descanso completo)
         descansoCompleto: Boolean(posProva && findCurrentPreparation.get(userId)?.descanso_pos_prova),
-        // Misto: A 28 + T 21 + recuperação 7, sem Realização (DEC-L18 item 4)
+        // Misto: A 35 + T 21, sem Realização (DEC-L18 item 4; sem a semana de recuperação, usuário 2026-12-06)
         misto: ativa?.goal === 'misto',
+        // Começou logo depois do fim da anterior (usuário, 2026-12-06): os 1 ou 2 primeiros treinos mais leves
+        emendada: periodizacaoEmendada(userId, { posProva, descansoCompleto: Boolean(posProva && findCurrentPreparation.get(userId)?.descanso_pos_prova),
+          misto: ativa?.goal === 'misto' && blocoDeHoje > desde, inicio, profile }),
         // As importantes (prioridade A ou B), menos a prova alvo
         provas: competitionsBetween.all(userId, today, fim)
           .filter((c) => c.id !== ativa?.competition?.id && (rules.periodizacao?.provaIntermediaria?.prioridades ?? []).includes(c.priority))
