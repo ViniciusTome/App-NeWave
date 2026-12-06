@@ -86,7 +86,13 @@ As DEC-L32 e DEC-L25 se completam:
 Para aplicar isso, cada série da biblioteca precisa ter o seu **tipo** marcado (aeróbica, resistência, velocidade, muscular...). O treinador pediu para deixar para depois, **mas obrigatoriamente antes de terminar o app**. Ver o aviso no topo de `docs/PENDENCIAS.md`.
 
 - **Etapa 2a:** estimativa entre distâncias para quem não tem o 400 (o 400 estimado a partir do 200, do 100 ou do 50); testes dos estilos; crawl +30%. · feita
-- **Etapa 2b (depois da marcação):** tabela de degraus nas séries de AC/velocidade.
+- **Etapa 2b (depois da marcação):** tabela de degraus nas séries de AC/velocidade. · feita (v0.7.4, usuário, 2026-12-06):
+  - só as séries do **tipo velocidade** (as de resistência e as aeróbicas continuam pelo 400);
+  - só as repetições de **50, 100 e 200 m** (25, 75, 150, 300... continuam pela tabela do 400);
+  - A1/A2/A3 (e NEG/POS, que saem do A2) = melhor tempo da distância × (1 + (100 − %) ÷ 100), no degrau atual;
+  - melhor tempo: o teste de crawl da distância (na piscina do treino); sem ele, estimado pelo teste curto mais
+    próximo (do 400 não se estima para baixo); sem nenhum teste curto, fica a tabela do 400;
+  - o AC não muda (já era pela distância, R4).
 - **AC nos 100 m:** 15, 10 e 5 (o 15 liberado pelo usuário; antes só na progressão por material).
 - **Degrau** (2026-11-30): recomeça no inicial também na mudança de nível e na volta de uma parada.
 - **Volta ao subnível de antes da parada** (pedido do usuário, 2026-11-30; complementa a DEC-L21 item 4): quem caiu por parada volta pelos treinos.

@@ -8,7 +8,7 @@
 // - Na 1ª preparação, uma frase por extenso embaixo (o card mostra só quando `extenso`).
 import { bestTimeFor } from '../generator.js'
 import { repSeconds } from '../series/regras.js'
-import { fatorDoBloco, saidaDoBloco } from './tempo.js'
+import { atletaDoBloco, fatorDoBloco, saidaDoBloco } from './tempo.js'
 
 const tempo = (s) => {
   const r = Math.round(s)
@@ -38,7 +38,7 @@ const material = (lista, como = null) => (lista?.length
 export function tempoDeNado(rules, athlete, bloco, modo, fator = 1) {
   if (!athlete.tabela) return null
   const m = modo || 'A1'
-  if (/^A[123]$/.test(m)) return (repSeconds(rules, athlete.tabela, bloco.distancia, m) ?? NaN) * fator || null
+  if (/^A[123]$/.test(m)) return (repSeconds(rules, atletaDoBloco(athlete, bloco).tabela, bloco.distancia, m) ?? NaN) * fator || null
   const ac = /^(\d+) AC$/.exec(m)
   if (ac) {
     const melhor = bestTimeFor(rules, athlete, bloco.distancia)
@@ -173,7 +173,7 @@ const menor = (texto) => ({ texto, menor: true })
 // decrescente também em chave. O a/c sempre no fim da linha; igual em todas as linhas: uma vez só, no fim.
 export function cadernoDaSerie(rules, athleteDaSerie, serie, variacao = 0, { semTempos = false } = {}) {
   // (aquecimento, solto e soltura: sem o tempo do nado e sem o a/c — usuário, 2026-12-06)
-  const athlete = semTempos ? { ...athleteDaSerie, semTempos: true } : athleteDaSerie
+  const athlete = { ...athleteDaSerie, serieDeVelocidade: serie.tipo === 'velocidade', ...(semTempos && { semTempos: true }) }
   const v = serie.variacoes?.[variacao] ?? { equipamentos: serie.blocos.map(() => []) }
   const vezes = serie.vezes
   const cel = Array.from({ length: vezes }, (_, k) => serie.blocos.map((_, i) => celula(rules, athlete, serie, v, k, i)))

@@ -136,3 +136,14 @@ test('alternando: o modo igual sai da chave; 1 repetição só não abre chave; 
   assert.equal(aq.saida, null)
   assert.equal(aq.esquerda.modo, 'A1')
 })
+
+test('ritmo pelo tipo: velocidade de 50/100/200 pelo teste da distância com degrau; aeróbica e 25 m pelo 400', () => {
+  const a = atleta({ ritmoDaVelocidade: { melhores: { 50: 30, 100: 65, 200: 140 }, pcts: [70, 75, 80] } })
+  const tempoDe = (tipo, distancia, modo) => cadernoDaSerie(rules, a, serie({ tipo, blocos: [bloco({ repeticoes: 4, distancia, modo })] })).esquerda.modo
+  assert.equal(tempoDe('velocidade', 50, 'A3'), 'A3 (36")') // 30 × 1,20
+  assert.equal(tempoDe('velocidade', 100, 'A1'), "A1 (1'25\")") // 65 × 1,30 = 84,5
+  assert.notEqual(tempoDe('aerobica', 50, 'A3'), 'A3 (36")')
+  assert.equal(tempoDe('resistencia', 50, 'A3'), tempoDe('aerobica', 50, 'A3'))
+  assert.equal(tempoDe('velocidade', 25, 'A3'), tempoDe('aerobica', 25, 'A3'))
+  assert.equal(tempoDe('velocidade', 50, '10 AC'), tempoDe('aerobica', 50, '10 AC')) // o AC não muda
+})
