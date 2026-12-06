@@ -126,13 +126,14 @@ const comBlocos = (serie, blocos, extra = {}) => ({ ...serie, ...extra, blocos }
 // Repetições de todos os blocos na mesma proporção (cada bloco com pelo menos 1); a alternância e o
 // material por repetição continuam valendo (a sequência é cortada no fim)
 // (alternando nados: o corte mantém o ciclo inteiro — 2 x 200 CR/CO não vira 1 x 200 com "1º CR, 2º CO")
-// (as repetições cortadas mantêm a paridade da série de referência: pares continuam pares — 2 x 6 x 25 vira 2 x 4,
-// nunca 2 x 5 —, ímpares continuam ímpares — 5 vira 3; o número de séries pode ser qualquer um — usuário, 2026-12-06)
+// (série de referência com repetições pares: o corte continua par — 2 x 6 x 25 vira 2 x 4, nunca 2 x 5; com
+// repetições ímpares: o corte pode ser par ou ímpar — 5 vira 4 ou 3; o número de séries pode ser qualquer um —
+// usuário, 2026-12-06)
 function repeticoesNaProporcao(serie, k) {
   return serie.blocos.map((b) => {
     const ciclo = b.alterna?.length ? b.alterna.reduce((t, x) => t + (x.vezes ?? 1), 0) : 1
     const doCiclo = b.repeticoes % ciclo === 0 ? ciclo : 1
-    const serve = (n) => n % doCiclo === 0 && n % 2 === b.repeticoes % 2
+    const serve = (n) => n % doCiclo === 0 && (b.repeticoes % 2 === 1 || n % 2 === 0)
     let n = Math.floor(b.repeticoes * k)
     while (n >= 1 && !serve(n)) n--
     // (nenhuma menor serve: a menor que serve acima, até a original)

@@ -162,7 +162,7 @@ test('alívio (pendência 17): descanso a mais pela distância; forte, RP e AC n
   assert.equal(semTempo(1) - semTempo(0), 10)
 })
 
-test('as repetições cortadas mantêm a paridade da série de referência (pares → pares, ímpares → ímpares) — usuário, 2026-12-06', () => {
+test('repetições cortadas: referência par continua par; referência ímpar pode ficar par ou ímpar — usuário, 2026-12-06', () => {
   const biblioteca = JSON.parse(readFileSync(new URL('../series/biblioteca-nova.json', import.meta.url)))
   let vistas = 0
   for (const serie of biblioteca) {
@@ -172,14 +172,14 @@ test('as repetições cortadas mantêm a paridade da série de referência (pare
         const antes = serie.blocos[i].repeticoes
         if (b.repeticoes === antes) return
         vistas++
-        assert.equal(b.repeticoes % 2, antes % 2, `série ${serie.id}: ${antes} → ${b.repeticoes}`)
+        if (antes % 2 === 0) assert.equal(b.repeticoes % 2, 0, `série ${serie.id}: ${antes} → ${b.repeticoes}`)
       })
     }
   }
   assert.ok(vistas > 100)
   const perna = (repeticoes) => ({ id: 1, vezes: 2, intervaloSeries: 60, blocos: [{ repeticoes, distancia: 25, modo: 'A2', nado: 'crawl', descanso: 20, como: 'perna' }], variacoes: [{ equipamentos: [[]] }] })
   const reps = (s) => [...new Set(versoesDaSerie(s).map((v) => `${v.serie.vezes}x${v.serie.blocos[0].repeticoes}`))].sort()
-  // 2 x 6 x 25: 2 x 4 ou 2 x 2, nunca 2 x 5; 2 x 5 x 25: 2 x 3 ou 2 x 1
+  // 2 x 6 x 25: 2 x 4 ou 2 x 2, nunca 2 x 5; 2 x 5 x 25: 2 x 4, 2 x 3 ou 2 x 2
   assert.deepEqual(reps(perna(6)), ['1x2', '1x4', '1x6', '2x2', '2x4', '2x6'])
-  assert.deepEqual(reps(perna(5)), ['1x1', '1x3', '1x5', '2x1', '2x3', '2x5'])
+  assert.deepEqual(reps(perna(5)), ['1x2', '1x3', '1x4', '1x5', '2x2', '2x3', '2x4', '2x5'])
 })
