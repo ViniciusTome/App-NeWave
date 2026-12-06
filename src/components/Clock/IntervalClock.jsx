@@ -153,7 +153,9 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
     // repetição nadando é a anterior (na contagem) ou a última (nadando). Só descanso (D) ou por tempo: como antes
     // (usuário, 2026-12-06)
     const naAgua = fase === 'contagem' && saiuEm !== null && (!emIntervalo || antesDoIntervalo) ? anterior : fase === 'nadando' ? rep : null
-    const cor = naAgua?.modo === 'saida' && naAgua.alvo ? (nadandoHa <= naAgua.alvo ? 'nado' : 'descanso') : null
+    // O intervalo entre as séries também é descanso: vermelho, regressivo, com o aviso em cima (usuário, 2026-12-06)
+    const noIntervalo = emIntervalo && !antesDoIntervalo
+    const cor = noIntervalo ? 'descanso' : naAgua?.modo === 'saida' && naAgua.alvo ? (nadandoHa <= naAgua.alvo ? 'nado' : 'descanso') : null
     if (fase === 'contagem') {
         numeros = relogio(falta)
         legenda = indice === 0 && saiuEm === null ? 'Prepare-se: a 1ª saída é no zero'
@@ -192,6 +194,7 @@ export const IntervalClock = ({ titulo, texto, plano: pronto = null, onClose }) 
                     {rep.nadar ? `${rep.numero}ª de ${rep.total} · ${textoDaRepeticao(rep)}` : textoDaRepeticao(rep)}
                 </p>
             )}
+            {noIntervalo && <p className={styles.avisoDoIntervalo}>Intervalo de descanso</p>}
             <Numeros cor={cor}>{numeros}</Numeros>
             {fase === 'parado' && reps.some((r) => r.modo === 'saida' && r.alvo) && (
                 <p className={styles.dicaDasCores}><b>Laranja</b>: o tempo do tiro · <b>Vermelho</b>: descanso</p>

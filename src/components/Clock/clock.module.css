@@ -251,6 +251,16 @@
         --altura-dos-numeros: 44dvh;
     }
 
+    /* Intervalo deitado: o aviso em cima, os números um pouco menores para o botão caber */
+    .tela:has(.avisoDoIntervalo) {
+        --altura-dos-numeros: 44dvh;
+    }
+
+    .avisoDoIntervalo {
+        font-size: 15px;
+        padding: 3px 14px;
+    }
+
     .parciais li {
         font-size: 15px;
         padding: 3px 4px;
@@ -301,4 +311,22 @@
 
 .dicaDasCores b:last-child {
     color: #ff2a2a;
+}
+
+/* O aviso do intervalo entre as séries, em cima dos números */
+.avisoDoIntervalo {
+    margin: 0 auto;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background-color: #ff2a2a;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+.claro .avisoDoIntervalo {
+    background-color: #d40000;
 }
