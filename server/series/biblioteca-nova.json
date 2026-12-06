@@ -28448,48 +28448,10 @@
     "intervaloSeriesACada": false,
     "nadosPorSerie": [
       [
-        {
-          "alterna": [
-            {
-              "modo": "A2",
-              "nado": "crawl",
-              "troca": null,
-              "como": "perna",
-              "trechos": null,
-              "vezes": 1
-            },
-            {
-              "modo": "A2",
-              "nado": "crawl",
-              "troca": null,
-              "como": "perna",
-              "trechos": null,
-              "vezes": 1
-            }
-          ]
-        }
+        "crawl"
       ],
       [
-        {
-          "alterna": [
-            {
-              "modo": "A2",
-              "nado": "melhor_estilo",
-              "troca": null,
-              "como": "perna",
-              "trechos": null,
-              "vezes": 1
-            },
-            {
-              "modo": "A2",
-              "nado": "melhor_estilo",
-              "troca": null,
-              "como": "perna",
-              "trechos": null,
-              "vezes": 1
-            }
-          ]
-        }
+        "melhor_estilo"
       ]
     ],
     "piramide": false,
@@ -28502,7 +28464,7 @@
         "repeticoes": 8,
         "tempo": null,
         "distancia": 25,
-        "modo": "",
+        "modo": "A2",
         "nado": "crawl",
         "descanso": 20,
         "faixa": null,
@@ -28624,7 +28586,7 @@
         "repeticoes": 8,
         "tempo": null,
         "distancia": 25,
-        "modo": "",
+        "modo": "A2",
         "nado": "crawl",
         "descanso": 20,
         "faixa": null,
@@ -28685,7 +28647,7 @@
         "repeticoes": 4,
         "tempo": null,
         "distancia": 25,
-        "modo": "",
+        "modo": "A2",
         "nado": "crawl",
         "descanso": 20,
         "faixa": null,
