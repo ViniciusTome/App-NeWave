@@ -562,6 +562,8 @@ export function createApp({
     ['PUT', '/api/athlete-profile/priorities', athlete.savePriorities],
     ['PATCH', '/api/preparations/current/styles', athlete.saveStyles],
     ['POST', '/api/trainings/:id/ajuste', athlete.requestAdjustment],
+    ['GET', '/api/test-400-suggestion', athlete.getTest400Suggestion],
+    ['POST', '/api/test-400-suggestion', athlete.answerTest400Suggestion],
     ['GET', '/api/level-suggestion', athlete.getLevelSuggestion],
     ['POST', '/api/level-suggestion', athlete.answerLevelSuggestion],
     ['POST', '/api/health', athlete.reportHealth],

@@ -2222,9 +2222,9 @@ const descer = (cfg, d) => Math.max(cfg.minimo ?? 50, d - passoDe(cfg, d - 1))
 
 // Distância do nado contínuo dos próximos treinos (ou null: não precisa). A prova mais
 // longa da competição alvo é o alvo; começa um passo acima do que nada hoje (anamnese).
-// Pelos treinos feitos (`historico`, do mais antigo ao mais novo) nessa distância:
-// - não nadou sem parar, ou deu 10 onde era 8 ou 9: desce um passo;
-// - 3 seguidos pesados: desce; 3 seguidos sem parar e sem ficar pesado: sobe.
+// Pelos treinos feitos (`historico`, do mais antigo ao mais novo) nessa distância (pendência 8,
+// usuário, 2026-12-06): sem parar e fácil sobe já; mediano, depois de 2 vezes; difícil, depois de 3
+// ('subirCom'); só desce um passo com 'falhasParaDescer' vezes "precisei parar" nessa distância.
 // `alvoFixo`: o alvo sem prova (treino de saúde: a distância que o nado contínuo pode alcançar)
 export function testSeriesDistance(rules, athlete, historico = [], pace = null, alvoFixo = null) {
     const cfg = rules.serieDeTeste
@@ -2241,17 +2241,15 @@ export function testSeriesDistance(rules, athlete, historico = [], pace = null, 
     const atual = feitos.at(-1).plan.serieDeTeste.distancia
     const nessa = []
     for (let k = feitos.length - 1; k >= 0 && feitos[k].plan.serieDeTeste.distancia === atual; k--) nessa.unshift(feitos[k])
-    const fb = rules.feedback ?? {}
-    const limite = fb.pesadoAPartirDe?.[athlete.level] ?? fb.pesadoAPartirDe?.padrao ?? 8
-    const ultimo = nessa.at(-1)
-    // (nota 10 não é falha: o atleta pode dar 10 num treino forte ou de teste; regra do usuário, 2026-11-30)
-    const falhou = ultimo.nonstop === false
-    const pesado = (t) => Number.isInteger(t.difficulty) && t.difficulty >= limite && (t.plan.esforcoEsperado ?? 0) < limite
-    const ultimos = nessa.slice(-(cfg.treinosParaSubir ?? 3))
-    const completos = ultimos.length === (cfg.treinosParaSubir ?? 3)
+    // (sem parar, do fim para trás até o último "precisei parar"; sem resposta de facilidade: como difícil)
+    const seguidos = []
+    for (let k = nessa.length - 1; k >= 0 && nessa[k].nonstop !== false; k--) seguidos.unshift(nessa[k])
+    const precisa = (t) => cfg.subirCom?.[t.facilidade] ?? cfg.treinosParaSubir ?? 3
+    const sobe = [1, 2, 3].some((n) => seguidos.length >= n && seguidos.slice(-n).every((t) => t.nonstop === true && precisa(t) <= n))
+    const falhas = nessa.filter((t) => t.nonstop === false).length
     let distancia = atual
-    if (falhou || (completos && ultimos.every(pesado))) distancia = descer(cfg, atual)
-    else if (completos && ultimos.every((t) => t.nonstop !== false && Number.isInteger(t.difficulty) && !pesado(t))) distancia = subir(cfg, atual)
+    if (falhas >= (cfg.falhasParaDescer ?? 2)) distancia = descer(cfg, atual)
+    else if (sobe) distancia = subir(cfg, atual)
     return { distancia: Math.min(alvo, distancia), alvo }
 }
 
@@ -2682,6 +2680,8 @@ export function generateTrainings({
     saude = ['saude', 'misto'].includes(athlete.objetivo) ? saudeDoApp() : null,
     // Biblioteca nova (séries do admin): com a chave ligada, o treino sai dela (Etapa 3)
     bibliotecaNova = null,
+    // Teste de 400 m agora, no 1º dia (o atleta aceitou a sugestão pelo nado contínuo, pendência 8)
+    testeAgora = false,
 }) {
     const tempo400 = athlete.time400?.hundredths ?? DEFAULT_400[athlete.level]
     const pace = tempo400 / 4 / 100 // segundos por 100 m
@@ -2904,7 +2904,8 @@ export function generateTrainings({
         const fatorSaude = Math.round(fatorDaSaude * 100) / 100
         // Teste de quem não tem tempo (depois de 1 mês) e o teste da periodização (no
         // começo da Transição). Quem não nada 400 m sem parar não faz teste (condicionamento).
-        const testeSemTempo = !semTeste && semReferencia && !condicionamento && !testeMarcado && date >= testeAPartirDe
+        const testeSugerido = testeAgora && i === 0
+        const testeSemTempo = testeSugerido || (!semTeste && semReferencia && !condicionamento && !testeMarcado && date >= testeAPartirDe)
         const testeNaTransicao = !semTeste && periodizacao?.testeNaTransicao && !semReferencia && !condicionamento &&
             !testeDaPeriodizacao && fase === 'transicao'
         if (testeSemTempo) testeMarcado = true
@@ -3074,7 +3075,7 @@ export function generateTrainings({
                 tipoPrincipal: principais.map((p) => p.intensidades?.tipo ?? null),
                 diaDeTeste,
                 // Qual teste: o de quem não tem tempo (depois de 1 mês) ou o da periodização
-                ...(diaDeTeste && { tipoDeTeste: testeSemTempo ? 'semTempo' : 'periodizacao' }),
+                ...(diaDeTeste && { tipoDeTeste: testeSugerido ? 'sugerido' : testeSemTempo ? 'semTempo' : 'periodizacao' }),
                 recuperacao: Boolean(recuperacao),
                 material: [...new Set(principais.flatMap((p) => p.material ?? []))],
                 fatorPrincipal,

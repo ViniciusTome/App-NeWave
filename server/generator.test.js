@@ -1659,21 +1659,21 @@ test('séries de teste: o nado contínuo cresce aos poucos até a distância da 
   assert.deepEqual(testSeriesDistance(rules, atleta, []), { distancia: 150, alvo: 750 })
   // Já nada a distância da prova: não precisa
   assert.equal(testSeriesDistance(rules, { ...atleta, continuousDistance: '1000_2000' }, []), null)
-  const feito = (distancia, difficulty, nonstop = true, esforcoEsperado = 6) => ({ difficulty, nonstop, plan: { esforcoEsperado, serieDeTeste: { distancia } } })
-  // 3 seguidos sem parar e no esforço de sempre: sobe (+50 até 400 m; +100 até 1 km)
-  assert.equal(testSeriesDistance(rules, atleta, [feito(150, 6), feito(150, 5), feito(150, 6)]).distancia, 200)
-  assert.equal(testSeriesDistance(rules, atleta, [feito(400, 6), feito(400, 5), feito(400, 6)]).distancia, 500)
-  // Só 2: mantém
-  assert.equal(testSeriesDistance(rules, atleta, [feito(150, 6), feito(150, 6)]).distancia, 150)
-  // Não nadou sem parar: desce um passo na hora
-  assert.equal(testSeriesDistance(rules, atleta, [feito(300, 6), feito(300, 6, false)]).distancia, 250)
-  // Nota 10 não é falha (regra do usuário, 2026-11-30): um 10 num treino de 8 ou 9 não desce
-  assert.equal(testSeriesDistance(rules, atleta, [feito(300, 10, true, 8)]).distancia, 300)
-  assert.equal(testSeriesDistance(rules, atleta, [feito(300, 10, true, 6)]).distancia, 300)
-  // 3 seguidos pesados: desce
-  assert.equal(testSeriesDistance(rules, atleta, [feito(300, 9), feito(300, 8), feito(300, 9)]).distancia, 250)
+  const feito = (distancia, facilidade, nonstop = true) => ({ difficulty: 6, nonstop, facilidade, plan: { esforcoEsperado: 6, serieDeTeste: { distancia } } })
+  // Pendência 8 (usuário, 2026-12-06): fácil sobe já; mediano depois de 2; difícil (ou sem resposta) depois de 3
+  assert.equal(testSeriesDistance(rules, atleta, [feito(150, 'facil')]).distancia, 200)
+  assert.equal(testSeriesDistance(rules, atleta, [feito(150, 'mediano')]).distancia, 150)
+  assert.equal(testSeriesDistance(rules, atleta, [feito(150, 'mediano'), feito(150, 'facil')]).distancia, 200)
+  assert.equal(testSeriesDistance(rules, atleta, [feito(150, 'dificil'), feito(150, 'mediano')]).distancia, 150)
+  assert.equal(testSeriesDistance(rules, atleta, [feito(150, 'dificil'), feito(150, 'dificil'), feito(150, 'mediano')]).distancia, 200)
+  assert.equal(testSeriesDistance(rules, atleta, [feito(400, null), feito(400, null), feito(400, null)]).distancia, 500)
+  // "Precisei parar" interrompe a contagem para subir
+  assert.equal(testSeriesDistance(rules, atleta, [feito(300, 'mediano'), feito(300, null, false), feito(300, 'mediano')]).distancia, 300)
+  // Só volta um passo com 2 vezes "precisei parar" (não precisa ser seguido)
+  assert.equal(testSeriesDistance(rules, atleta, [feito(300, 'dificil'), feito(300, null, false)]).distancia, 300)
+  assert.equal(testSeriesDistance(rules, atleta, [feito(300, null, false), feito(300, 'dificil'), feito(300, null, false)]).distancia, 250)
   // Nunca passa da prova
-  assert.equal(testSeriesDistance(rules, atleta, [feito(700, 5), feito(700, 5), feito(700, 5)]).distancia, 750)
+  assert.equal(testSeriesDistance(rules, atleta, [feito(700, 'facil')]).distancia, 750)
   // No treino: "Nado contínuo" antes da série principal, e fica no plano
   const iniciante = {
     level: 'iniciante', sessionMinutes: 45, trainingDays: [1, 3, 5], poolLength: 25, continuousDistance: '100_200',

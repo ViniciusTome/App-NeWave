@@ -27,6 +27,14 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 
 ## Prioridade 1: erros
 
+> **Conferência dos itens 1 a 15 no código (2026-12-06):** 1 ✅; 2 ✅ no gerador novo (o nado vem de cada bloco;
+> o antigo, desligado, ainda sorteia por repetição); 3 ✅ em parte (trocar a meta, trocar a prova alvo e treinar
+> sem prova pelo "Gerar treinos"; excluir direto a prova alvo não); 6 ⚠️ falta o feedback rápido (volta já no
+> próximo treino); 7 ⚠️ falta mais material (pé de pato) nos primeiros treinos da volta; 8 ✅ (v0.7.10); 9 e 10 ➖ no
+> gerador novo dependem das séries cadastradas; 11 ✅ em parte (Virada é modo e está no glossário; intercalar
+> depende das séries); 12 ✅ ("continuar a preparação"); 13 ✅ (v0.7.10, só pelo nado contínuo); 14 ❌; 15 ⚠️ falta
+> o aviso específico do nado contínuo / em partes.
+
 1. **Numeração dos treinos.** Depois de concluir treinos e gerar de novo, saíram só os
    ímpares (1, 3, 5, 7...). Gerando de novo para competir, saiu 1, 1, 3, 2, 5, 3...
    - Achar a causa, não só a tela.
@@ -76,7 +84,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
      dia) com mais material, principalmente pé de pato.
    - Mais de 6 meses: umas 2 semanas (menos para quem nada todo dia, que volta à forma em
      1 semana).
-8. **Nado contínuo** (o que já existe ficou bom). Perguntar também se foi fácil:
+8. ✅ **Feito (v0.7.10):** "Como foi o nado contínuo?" (fácil, mediano, difícil) depois do "sem parar";
+   `regras.json serieDeTeste.subirCom`, `falhasParaDescer`, `sugerirTeste` (card no Início; o sim troca o próximo
+   treino pelo teste de 400 m; uma vez por preparação). **Nado contínuo** (o que já existe ficou bom). Perguntar também se foi fácil:
    - fácil → sobe já;
    - mediano → sobe depois de 2 vezes;
    - difícil → sobe depois de 3 vezes.
@@ -122,7 +132,9 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
 
 ## Prioridade 4: acompanhamento automático
 
-13. **Atualizar sozinho a distância que nada sem parar** (principalmente o iniciante).
+13. ✅ **Feito (v0.7.10)** pelo nado contínuo (`serieDeTeste.atualizarFicha`): a ficha sobe e os próximos treinos
+    são refeitos. Nas séries da principal o app não sabe se o atleta parou, então elas não contam.
+    **Atualizar sozinho a distância que nada sem parar** (principalmente o iniciante).
     - Ex.: disse 50 m e, num treino com 75 ou 100 m sem parar, conseguiu e deu nota 7 ou menos.
     - Com 3 vezes assim, atualiza a ficha. Não precisa ser em treinos seguidos.
     - Não atualizar com uma vez só.

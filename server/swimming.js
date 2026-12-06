@@ -78,17 +78,22 @@ function readFeedback(body) {
     throw new HttpError(400, 'Diga se conseguiu nadar o contínuo sem parar.')
   }
   const nonstop = typeof body.nonstop === 'boolean' ? body.nonstop : null
-  if (body.difficulty === undefined || body.difficulty === null) return { difficulty: null, reason: null, nonstop }
+  // Sem parar: foi fácil, mediano ou difícil? (pendência 8; opcional)
+  const f = body.continuoFacilidade
+  if (f !== undefined && f !== null && !FACILIDADES.includes(f)) throw new HttpError(400, 'Diga se o nado contínuo foi fácil, mediano ou difícil.')
+  const facilidade = nonstop === true && f ? f : null
+  if (body.difficulty === undefined || body.difficulty === null) return { difficulty: null, reason: null, nonstop, facilidade }
   const { difficulty, reason } = body
   if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 10) {
     throw new HttpError(400, 'Diga de 1 a 10 como foi a série principal.')
   }
-  if (difficulty < FEEDBACK.motivoAPartirDe) return { difficulty, reason: null, nonstop }
+  if (difficulty < FEEDBACK.motivoAPartirDe) return { difficulty, reason: null, nonstop, facilidade }
   if (!FEEDBACK.motivos.includes(reason)) {
     throw new HttpError(400, 'Conte se foi difícil pela respiração ou pela força.')
   }
-  return { difficulty, reason, nonstop }
+  return { difficulty, reason, nonstop, facilidade }
 }
+const FACILIDADES = ['facil', 'mediano', 'dificil']
 
 // Tempo incoerente com os testes anteriores do mesmo estilo (DEC-C59): mesma distância, mais de 15% mais
 // rápido ou 25% mais lento que o melhor; ou o ritmo de uma distância maior mais rápido que o de uma menor
@@ -260,7 +265,7 @@ export function createSwimmingRoutes({
   `)
   // (concluído tira a falta: o treino nunca fica concluído e falta juntos, DEC-L43)
   const completeTraining = db.prepare(`
-    UPDATE trainings SET completed_at = ?, difficulty = ?, difficulty_reason = ?, nonstop_ok = ?, missed_at = NULL
+    UPDATE trainings SET completed_at = ?, difficulty = ?, difficulty_reason = ?, nonstop_ok = ?, continuo_facilidade = ?, missed_at = NULL
     WHERE id = ? AND user_id = ? AND completed_at IS NULL
   `)
 
@@ -420,13 +425,13 @@ export function createSwimmingRoutes({
       const trainingId = parseId(id)
       const comCorpo = (req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')
       const corpo = comCorpo ? await readJson(req) : {}
-      const { difficulty, reason, nonstop } = readFeedback(corpo)
+      const { difficulty, reason, nonstop, facilidade } = readFeedback(corpo)
       // Série balizadora (DEC-C51): o tempo médio dos 100 m (centésimos), se o atleta anotou
       const balizadora = corpo.balizadoraCentesimos === undefined || corpo.balizadoraCentesimos === null ? null : Number(corpo.balizadoraCentesimos)
       if (balizadora !== null && (!Number.isInteger(balizadora) || balizadora < 3000 || balizadora > 60000)) {
         throw new HttpError(400, 'Informe o tempo médio dos 100 m (entre 30" e 10\').')
       }
-      if (completeTraining.run(new Date().toISOString(), difficulty, reason, nonstop === null ? null : Number(nonstop), trainingId, user.id).changes === 0) {
+      if (completeTraining.run(new Date().toISOString(), difficulty, reason, nonstop === null ? null : Number(nonstop), facilidade, trainingId, user.id).changes === 0) {
         // Filtrar pelo usuário impede concluir o treino de outra pessoa
         if (!findTraining.get(trainingId, user.id)) throw new HttpError(404, 'Treino não encontrado.')
         throw new HttpError(409, 'Esse treino já foi concluído.')

@@ -15,6 +15,8 @@ const MOTIVOS = [
 const SIM_NAO = [{ value: true, label: 'Sim, sem parar' }, { value: false, label: 'Não, precisei parar' }]
 // Nado em partes (iniciante no treino de saúde): conseguiu nadar todas as repetições?
 const SIM_NAO_TESTE = [{ value: true, label: 'Sim, completei' }, { value: false, label: 'Não completei' }]
+// Nado contínuo sem parar: como foi? (pendência 8: fácil sobe já, mediano depois de 2 vezes, difícil depois de 3)
+const FACILIDADES = [{ value: 'facil', label: 'Fácil' }, { value: 'mediano', label: 'Mediano' }, { value: 'dificil', label: 'Difícil' }]
 const SIM_NAO_PARTES = [{ value: true, label: 'Sim, todas' }, { value: false, label: 'Não, parei antes' }]
 
 // Explicação da nota: aberta sozinha na 1ª vez (o aparelho lembra); depois, pelo link
@@ -75,6 +77,7 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
     const [difficulty, setDifficulty] = useState(null)
     const [reason, setReason] = useState(null)
     const [nonstop, setNonstop] = useState(null)
+    const [facilidade, setFacilidade] = useState(null)
     // Explicação da nota: aberta na 1ª vez; as regras (números do nível) vêm do servidor
     const [explicando, setExplicando] = useState(() => !jaViu())
     const [regras, setRegras] = useState(null)
@@ -97,7 +100,8 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
     const perguntaParar = continuo ?? teste
     const motivoAPartirDe = regras?.perguntarMotivoAPartirDe ?? MOTIVO_PADRAO
     const precisaMotivo = difficulty !== null && difficulty >= motivoAPartirDe
-    const pronto = difficulty !== null && (!precisaMotivo || reason !== null) && (!perguntaParar || nonstop !== null)
+    const perguntaFacilidade = Boolean(continuo) && nonstop === true
+    const pronto = difficulty !== null && (!precisaMotivo || reason !== null) && (!perguntaParar || nonstop !== null) && (!perguntaFacilidade || facilidade !== null)
 
     const handleSubmit = (event) => {
         event.preventDefault()
@@ -105,7 +109,7 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
         const seg = Number(String(segBal).replace(',', '.'))
         const tempoBal = balizadora && (minBal !== '' || segBal !== '') && Number.isFinite(seg)
             ? Math.round((Number(minBal || 0) * 60 + seg) * 100) : null
-        onSubmit({ difficulty, ...(precisaMotivo && { reason }), ...(perguntaParar && { nonstop }), ...(tempoBal && { balizadoraCentesimos: tempoBal }) })
+        onSubmit({ difficulty, ...(precisaMotivo && { reason }), ...(perguntaParar && { nonstop }), ...(perguntaFacilidade && { continuoFacilidade: facilidade }), ...(tempoBal && { balizadoraCentesimos: tempoBal }) })
     }
 
     return (
@@ -139,7 +143,18 @@ export const CompleteTraining = ({ training = null, onSubmit, submitting, error 
                     hint='Precisar parar não tem problema: os próximos treinos se ajustam a você.'
                     options={continuo.fracionado ? SIM_NAO_PARTES : SIM_NAO}
                     value={nonstop}
-                    onChange={setNonstop}
+                    onChange={(v) => {
+                        setNonstop(v)
+                        if (!v) setFacilidade(null)
+                    }}
+                />
+            )}
+            {perguntaFacilidade && (
+                <ChoiceGroup
+                    label={continuo.fracionado ? 'Como foi o nado em partes?' : 'Como foi o nado contínuo?'}
+                    options={FACILIDADES}
+                    value={facilidade}
+                    onChange={setFacilidade}
                 />
             )}
             {!continuo && teste && (
