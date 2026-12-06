@@ -199,7 +199,8 @@ export function montarTreinoNovo({
       const t = montarTecnica({ tecnica, athlete, parte, pace, random, recentes, estado: estadoTecnica })
       if (t) {
         tecnicas.set(i, t)
-        usado += t.segundos
+        // (a técnica é uma parte a mais no card: mais uma troca)
+        usado += t.segundos + tempoMorto(rules)
       }
     }
   })
@@ -231,6 +232,29 @@ export function montarTreinoNovo({
   let p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, opcoes)
   if (!p.series.length) p = montarPrincipal(biblioteca, metrosDaPrincipal, ctx, usos, doAtleta, { ...opcoes, filtro: comEstilo('principal') })
   if (!p.series.length) return null
+  // A principal escolhida pelos metros passa do tempo da aula (os intervalos entre as séries, o descanso do nível):
+  // escolhe de novo com menos metros, na proporção do que passou (simulação da Etapa 3.5: o Iniciante 1 de 45 min
+  // chegava a 48–54 min)
+  // (cada série a mais é uma parte a mais no card: mais uma troca)
+  const segundosDa = (pp) => pp.series.reduce((t, r) => t + segundosDaSerie(rules, doAtleta, r.serie), 0) +
+    (pp.velocidadeDaSobra ? segundosDaSerie(rules, doAtleta, pp.velocidadeDaSobra.serie) : 0) +
+    (pp.series.length - 1 + (pp.velocidadeDaSobra ? 1 : 0)) * tempoMorto(rules)
+  if (!volume && segundosDa(p) > tempoDasPrincipais + 60) {
+    // (algumas metragens menores; fica a que chega mais perto do tempo sem passar — ou, se nenhuma couber, a mais curta)
+    const proporcao = tempoDasPrincipais / segundosDa(p)
+    const tentativas = [...new Set([proporcao, proporcao + 0.08, proporcao + 0.16, proporcao - 0.08]
+      .map((k) => Math.floor((metrosDaPrincipal * k) / 25) * 25).filter((m) => m >= 100 && m < metrosDaPrincipal))]
+    let melhor = { p, metros: metrosDaPrincipal, s: segundosDa(p) }
+    for (const m of tentativas) {
+      const q = montarPrincipal(biblioteca, m, ctx, usos, doAtleta, opcoes)
+      if (!q.series.length) continue
+      const sq = segundosDa(q)
+      const cabe = (x) => x <= tempoDasPrincipais + 60
+      if ((cabe(sq) && (!cabe(melhor.s) || sq > melhor.s)) || (!cabe(sq) && !cabe(melhor.s) && sq < melhor.s)) melhor = { p: q, metros: m, s: sq }
+    }
+    p = melhor.p
+    metrosDaPrincipal = melhor.metros
+  }
   p.series = p.series.map((r) => acertarVariacao(r, 'principal'))
   // Dia de volume (pendência 35): a série não chega no tempo da aula → mais uma (até 2), com os metros pelo
   // tempo que sobra no ritmo real da série já escolhida (com os intervalos dela)
@@ -242,8 +266,16 @@ export function montarTreinoNovo({
       const resto = segundosLivres - usado - reducaoTotal - gastos - tempoMorto(rules)
       const metros = Math.floor((resto * (metrosGastos / Math.max(1, gastos))) / 50) * 50
       if (metros < 300) break
-      const r = acertarVariacao(serieQueCabe(biblioteca, 'principal', metros, ctx, usadosNoDia, doAtleta, { random, filtro: filtroDaPrincipal }), 'principal')
-      if (!r || segundosDaSerie(rules, doAtleta, r.serie) > resto * 1.05) break
+      // (a série que passa do tempo que sobra: tenta uma menor, até 300 m)
+      let r = null
+      for (const m of [metros, Math.floor((metros * 0.75) / 50) * 50, Math.floor((metros * 0.5) / 50) * 50].filter((m) => m >= 300)) {
+        const c = acertarVariacao(serieQueCabe(biblioteca, 'principal', m, ctx, usadosNoDia, doAtleta, { random, filtro: filtroDaPrincipal }), 'principal')
+        if (c && segundosDaSerie(rules, doAtleta, c.serie) <= resto * 1.05) {
+          r = c
+          break
+        }
+      }
+      if (!r) break
       p.series.push(r)
       usadosNoDia.push({ id: r.original.id, data, variacao: r.variacao, fase: ctx.fase, parte: 'principal' })
     }

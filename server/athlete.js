@@ -1823,6 +1823,8 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
     const pesado = cfg.pesadoAPartirDe?.[athlete.level] ?? cfg.pesadoAPartirDe?.padrao ?? 8
     const ultimos = recentSince.all(userId, estado.primeiroTreino, today, n)
     if (ultimos.length < n || !ultimos.every((t) => t.completed_at && Number.isInteger(t.difficulty) && t.difficulty < pesado)) return false
+    // (volta de 3 meses ou mais: os treinos estavam só com crawl; terminando, os próximos são refeitos com os estilos)
+    const voltaSoCrawl = estado.motivo === 'anamnese' && paradaDe3Meses(findProfile.get(userId)?.recent_break)
     setReadaptationEnd.run(today, userId)
     // Os +10" da readaptação saem a partir do treino seguinte (DEC-L21 item 3): os treinos que
     // faltam ficam com o descanso normal, com as mesmas séries
@@ -1836,7 +1838,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       replaceTraining.run(JSON.stringify(partes), JSON.stringify(novoPlano), f.warmUp, f.speed, f.mainSeries, f.release, row.id, userId)
     }
     logChange(userId, today, 'Readaptação concluída', `${n} treinos seguidos sem nota pesada: volta à carga normal do nível (sem os +10" na Acumulação)`)
-    return true
+    return voltaSoCrawl ? 'refazer' : true
   }
   // Sem resposta há mais de 21 dias: a falta provisória vira definitiva
   const markOldMissed = db.prepare(`
@@ -1934,7 +1936,7 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
         peDePatoNosProximos(userId, today)
       }
       // Readaptação: terminou? (a cada treino concluído com nota)
-      checkReadaptationEnd(userId, today, athlete)
+      const fimDaReadaptacao = checkReadaptationEnd(userId, today, athlete)
       const regra = absenceRule(userId, today, athlete)
       let a = reliefOf(userId)
       if (a && !regra) {
@@ -1952,6 +1954,9 @@ export function createAthleteRoutes({ db, requireUser, library, rules }) {
       }
       const aplicados = applyAbsenceRelief(userId, today)
       db.exec('COMMIT')
+      // Volta de 3 meses ou mais (usuário, 2026-12-06): só crawl até a readaptação acabar — acabou, os treinos que faltam
+      // são refeitos com os estilos (voltando aos poucos: voltaDosEstilos)
+      if (fimDaReadaptacao === 'refazer') buildPeriodization(userId, today, 'Readaptação concluída: os estilos voltam aos treinos')
       return aplicados
     } catch (err) {
       db.exec('ROLLBACK')

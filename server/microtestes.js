@@ -24,7 +24,7 @@ const linhaElegivel = (linha, comPe) => RE_SAIDA.test(linha) && /\bA[12]\b/.test
 // Ajuste do pé de pato (C13): todas as linhas A1/A2 com pé de pato saem `ajuste` segundos mais rápido
 export function aplicarAjusteDoPe(partes, ajuste) {
     if (!ajuste) return partes
-    return partes.map((p) => (p.parte !== 'principal' || p.especifico || !p.texto ? p : {
+    return partes.map((p) => (p.parte !== 'principal' || p.especifico || p.balizadora || !p.texto ? p : {
         ...p, texto: p.texto.split('\n').map((l) => (linhaElegivel(l, true) ? mudarSaida(l, -ajuste) : l)).join('\n'),
     }))
 }
@@ -33,7 +33,7 @@ export function aplicarAjusteDoPe(partes, ajuste) {
 export function aplicarMicroteste(partes, tipo, segundos = 5) {
     let feito = false
     const novas = partes.map((p) => {
-        if (feito || p.parte !== 'principal' || p.especifico || !p.texto) return p
+        if (feito || p.parte !== 'principal' || p.especifico || p.balizadora || !p.texto) return p
         const linhas = p.texto.split('\n')
         const i = linhas.findIndex((l) => linhaElegivel(l, tipo === 'pe' ? true : null))
         if (i < 0) return p
@@ -101,5 +101,15 @@ export function serieBalizadora({ saida, metrosNormais, minutosNormais, vezes = 
         minutos: Math.max(Math.round((vezes * 4 * saida + (vezes - 1) * intervalo) / 60), minutosNormais),
         intensidades: { tipo: 'intensidades', valores: ['A2'] },
         balizadora: true,
+        // No formato do caderno, como as outras séries (antes saía em tabela — simulação da Etapa 3.5), com o relógio
+        // de saída pronto; a sobra solta vai na observação
+        caderno: {
+            frase: `${vezes > 1 ? `${vezes} séries de 4 repetições` : '4 repetições'} de 100 m crawl em A2${vezes > 1 ? `, com ${textoDaSaida(intervalo)} de intervalo entre as séries` : ''}.`,
+            colunas: null, saida: `a/c ${textoDaSaida(saida)}`, marca: null,
+            esquerda: { quantidade: `${vezes > 1 ? `${vezes} x ` : ''}4 x 100`, nado: 'CR', modo: 'A2', material: null, intervalo: vezes > 1 ? `c/${textoDaSaida(intervalo)}` : null },
+            linhas: [],
+            relogio: { intervalo: vezes > 1 ? intervalo : 0, series: Array.from({ length: vezes }, () => [{ repeticoes: 4, distancia: 100, nadar: null, modo: 'saida', segundos: saida, alvo: null }]) },
+        },
+        ...(sobra && { observacao: `Depois, ${sobra} m solto (A1).` }),
     }
 }

@@ -363,3 +363,17 @@
     flex: 0 0 auto;
     max-width: 50%;
 }
+
+/* A chave na frente da série ("1ª série: PR CR" → "2x A2 (22")"): a chave e o a/c do tamanho do texto; quem quebra
+   a linha é o rótulo (antes o a/c ficava por cima do tempo — simulação da Etapa 3.5) */
+.grande .comSeta > .antesDaSeta {
+    flex: 0 1 auto;
+    min-width: 6.5em;
+}
+
+.grande .comSeta > .grupo {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
