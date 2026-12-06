@@ -417,3 +417,10 @@ melhor estilo. No exemplo "(3x) 3 x 200 · 1ª série BO | CR | MD; 2ª série C
       direto para Iniciante 2); o condicionamento continua por distância — o Intermediário 1 que nada de 200 a 400 m
       segue sem o teste de 400 m até nadar 400 m sem parar.
     - Quem já usa o app não muda sozinho: na próxima preparação recebe a sugestão de subir (reclassificação).
+
+42. **Teto de metragem para quem compete só 50/100** (usuário, 2026-12-06) — para a Etapa 3. Teto por treino:
+    1.000 m para quem compete só 50 m; 1.500 m com 100 m (ou 50 e 100). A conta da fase continua (Acumulação >
+    Transição > Realização) e o teto vale por cima dela. O tempo da aula que sobra: **o treino fica mais curto**;
+    pode aumentar um pouco o descanso entre as repetições e entre as séries, nada exagerado — valor inicial do app
+    (o usuário ajusta): +5" no descanso de cada repetição e +30" no intervalo entre as séries.
+    - Antes da Etapa 3 o usuário cadastra as séries de Realização de todas as metragens.
